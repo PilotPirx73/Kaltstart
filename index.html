@@ -6,20 +6,25 @@
 canvas{display:block;width:100vw;height:100vh}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0c1826cc;overflow:auto}
 #menu[hidden]{display:none}
-#box{width:min(720px,94vw);padding:28px 32px;background:#13263a;border-radius:10px}
+#net{margin:0 0 16px;padding:14px 16px;background:#0f2031;border-radius:8px}#net p{margin:0 0 10px;font-size:14px}#net button{margin-bottom:8px}textarea{width:100%;height:58px;margin:0 0 8px;padding:8px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:none}label{font-size:14px;font-weight:600}
+#box{margin:auto;width:min(720px,94vw);padding:28px 32px;background:#13263a;border-radius:10px}
 h1{margin:0 0 6px;font-size:46px;line-height:1.1}p{margin:0 0 16px;color:#b9cedd}
 button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border:0;border-radius:6px;background:#ff9a3d;color:#1b1206;cursor:pointer}
 button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 </style></head><body><canvas id="c"></canvas>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
-<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button>
+<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
+<div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
+<button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
+<div id="outbox" hidden><label for="nout">Dein Code</label><textarea id="nout" readonly></textarea><button id="ncopy">Code kopieren</button></div>
+<div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
 <table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
 <tr><td>Turm drehen</td><td>F / G</td><td>Komma / Punkt</td><td>Rechter Stick</td></tr>
 <tr><td>Schießen</td><td>Leertaste</td><td>Enter</td><td>A oder rechter Trigger</td></tr>
 <tr><td>Mine legen</td><td>Q</td><td>Rechte Umschalttaste</td><td>B</td></tr></table>
-<p style="margin:14px 0 0;font-size:14px">P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div>
+<p style="margin:14px 0 0;font-size:14px">Online und gegen den Computer steuerst du allein: Pfeiltasten oder W A S D, schießen mit Leertaste oder Enter.<br>P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div>
 <script>
 'use strict';
 const TITLE='Kaltstart';
@@ -39,6 +44,7 @@ const turnTo=(a,b,m)=>a+clamp(angd(a,b),-m,m);
 /* ---------- Ton ---------- */
 let ac;
 function snd(kind){
+  emit({k:'s',v:kind});
   if(muted||!ac)return;
   const t=ac.currentTime,v=ac.createGain();v.connect(ac.destination);
   if(kind==='core'||kind==='win'){
@@ -103,19 +109,20 @@ function generate(){
 /* ---------- Spielzustand ---------- */
 function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,seen:new Uint8Array(W*H),
   note:'Hol Reaktorkerne in deine Basis',noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
-function start(one){
-  solo=one;const w=generate();
-  S={...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false}};
+function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false}});
+function start(one,net){
+  if(!net)hangup();solo=one;S=blank(generate());
   for(let i=0;i<5;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=false;$('menu').hidden=true;time=0;
-  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  audio();
 }
-function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;$('menu').hidden=false;paused=true}
+function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;$('menu').hidden=false;paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
 function solid(x,y,r){for(const dx of[-r,r])for(const dy of[-r,r])if(tile(x+dx,y+dy)>=ROCK)return true;return false}
 function sight(a,b){const n=Math.ceil(dist(a,b)/14);for(let i=1;i<n;i++){const t=tile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);if(t===ROCK||t===WALL)return false}return true}
-function burst(x,y,n,c){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=30+Math.random()*170;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.3+Math.random()*.5,c,r:2+Math.random()*4})}}
-function scar(x,y){S.scars.push({x,y,h:Math.random()*TAU});if(S.scars.length>80)S.scars.shift()}
+function burst(x,y,n,c){emit({k:'b',x,y,n,c});for(let i=0;i<n;i++){const a=Math.random()*TAU,v=30+Math.random()*170;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.3+Math.random()*.5,c,r:2+Math.random()*4})}}
+function scar(x,y){emit({k:'c',x,y});S.scars.push({x,y,h:Math.random()*TAU});if(S.scars.length>80)S.scars.shift()}
 function fire(o,a,side){S.shells.push({x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});snd('shot')}
 function hurt(p,d,by){
   if(p.dead>0)return;p.hp-=d;if(d>5)p.shake=11;if(p.hp>0)return;
@@ -128,10 +135,10 @@ function hurt(p,d,by){
 const KEY=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',tl:'KeyF',tr:'KeyG',f:'Space',m:'KeyQ'},
  {u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',tl:'Comma',tr:'Period',f:'Enter',m:'ShiftRight'}];
 function input(p){
-  const k=KEY[p.i],on=c=>keys[c]?1:0;
+  const alone=solo||online,sets=alone?KEY:[KEY[p.i]],k={u:'u',d:'d',l:'l',r:'r',tl:'tl',tr:'tr',f:'f',m:'m'},on=n=>sets.some(q=>keys[q[n]])?1:0;
   const kx=on(k.r)-on(k.l),ky=on(k.d)-on(k.u);
   const o={go:kx||ky?1:0,turn:0,tur:on(k.tr)-on(k.tl),fire:on(k.f),mine:on(k.m),dir:kx||ky?Math.atan2(ky,kx):null,aim:null};
-  const gp=[...(navigator.getGamepads?.()||[])].filter(Boolean)[p.i];
+  const gp=[...(navigator.getGamepads?.()||[])].filter(Boolean)[alone?0:p.i];
   if(gp){const[x,y,x2=0,y2=0]=gp.axes;
     if(Math.hypot(x,y)>.3){o.dir=Math.atan2(y,x);o.go=Math.min(1,Math.hypot(x,y))}
     if(Math.hypot(x2,y2)>.35)o.aim=Math.atan2(y2,x2);
@@ -213,20 +220,33 @@ function sonar(p,dt){
 }
 
 /* ---------- Simulation ---------- */
-function step(dt){
-  time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);
-  for(const p of S.players){
-    p.noteT-=dt;p.shake*=.88;const home=S.bases[p.i];
-    if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:p.i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,dead:0,path:null});continue}
-    const o=solo&&p.i===1?bot(p,dt):input(p),carry=S.cores.find(c=>c.by===p.i),before=p.a;
+function drive(p,o,carry,dt){
+    const before=p.a;
     if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
     if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
     const ice=tile(p.x,p.y)===ICE,sp=(carry?140:190)*o.go*(solo&&p.i===1?.7:1),k=1-Math.exp(-(ice?1:3)*dt);
     p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
     if(!solid(p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
     if(!solid(p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
-    p.cd-=dt;p.mcd-=dt;
+}
+function track(p){
     if(Math.hypot(p.x-p.mx,p.y-p.my)>11){if(tile(p.x,p.y)===SNOW)S.marks.push({x:p.x,y:p.y,a:p.a});p.mx=p.x;p.my=p.y;if(S.marks.length>1400)S.marks.shift()}
+}
+function explore(p){
+    const px=p.x/T|0,py=p.y/T|0;for(let y=py-8;y<=py+8;y++)for(let x=px-8;x<=px+8;x++)if(inside(x,y)&&(x-px)**2+(y-py)**2<68)p.seen[idx(x,y)]=1;
+}
+function sparks(dt){
+  for(const f of S.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy*=.95}
+  S.fx=S.fx.filter(f=>f.t>0);
+}
+function step(dt){
+  time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);
+  for(const p of S.players){
+    p.noteT-=dt;p.shake*=.88;const home=S.bases[p.i];
+    if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:p.i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,dead:0,path:null});continue}
+    const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);
+    p.cd-=dt;p.mcd-=dt;
+    track(p);
     for(const k of S.kits)if(dist(p,k)<30){k.off=1;p.hp=Math.min(100,p.hp+40);p.heat=Math.min(100,p.heat+40);p.mines=Math.min(5,p.mines+2);snd('core');say(p,'Vorräte aufgenommen')}
     S.kits=S.kits.filter(k=>!k.off);
     if(o.fire&&p.cd<=0){p.cd=solo&&p.i===1?.9:.6;fire(p,p.a+p.ta,p.i);p.shake=Math.max(p.shake,4);p.vx-=Math.cos(p.a+p.ta)*28;p.vy-=Math.sin(p.a+p.ta)*28}
@@ -247,7 +267,7 @@ function step(dt){
     }else for(const c of S.cores)if(c.by<0&&c.home!==p.i&&dist(p,c)<30){
       if(c.home>=0)say(S.players[c.home],'Alarm! Ein Kern wurde gestohlen');
       c.by=p.i;c.home=-1;snd('core');say(p,'Kern geladen. Zurück zur Basis!');break}
-    const px=p.x/T|0,py=p.y/T|0;for(let y=py-8;y<=py+8;y++)for(let x=px-8;x<=px+8;x++)if(inside(x,y)&&(x-px)**2+(y-py)**2<68)p.seen[idx(x,y)]=1;
+    explore(p);
   }
   const[a,b]=S.players;if(!(a.dead>0)&&!(b.dead>0)){const d=dist(a,b);if(d<34&&d>0){const q=(34-d)/2,nx=(a.x-b.x)/d,ny=(a.y-b.y)/d;
     for(const[p,s]of[[a,1],[b,-1]])if(!solid(p.x+nx*q*s,p.y+ny*q*s,15)){p.x+=nx*q*s;p.y+=ny*q*s}}}
@@ -259,7 +279,7 @@ function step(dt){
   for(const s of S.shells){
     s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const k=tile(s.x,s.y);
     if(k===ROCK||k===WALL){s.t=0;burst(s.x,s.y,6,'#d6f1ff');snd('hit');
-      if(k===WALL){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);if(--wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,'#a9dcf2')}}}
+      if(k===WALL){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,'#a9dcf2')}}}
     for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;burst(s.x,s.y,10,'#ffd27a');snd('hit');hurt(p,20,s.side)}
     for(const t of S.turrets)if(s.t>0&&t.side!==s.side&&!(t.dead>0)&&dist(s,t)<20){s.t=0;t.hp-=20;burst(s.x,s.y,10,'#ffd27a');snd('hit');
       if(t.hp<=0){t.dead=t.side<0?1e9:40;burst(t.x,t.y,35,'#ffb35c');scar(t.x,t.y);snd('boom')}}
@@ -270,9 +290,107 @@ function step(dt){
   S.shells=S.shells.filter(s=>s.t>0);
   for(const m of S.mines){m.t+=dt;for(const p of S.players)if(!m.off&&p.i!==m.side&&!(p.dead>0)&&dist(m,p)<28){m.off=1;burst(m.x,m.y,30,'#ffb35c');snd('boom');hurt(p,55,m.side)}for(const e of S.patrols)if(!m.off&&!(e.dead>0)&&dist(m,e)<26){m.off=1;wreck(e)}}
   S.mines=S.mines.filter(m=>!m.off);
-  for(const f of S.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy*=.95}
-  S.fx=S.fx.filter(f=>f.t>0);
+  sparks(dt);
 }
+
+/* ---------- Online: direkte WebRTC-Verbindung. Der Gastgeber rechnet, der Gast sendet Eingaben ---------- */
+let online=null,pc=null,chE=null,chS=null,evq=[],seq=0,seen=0,remote=null,remoteAt=0,tick=0,connected=false;
+const ICE_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const emit=e=>{if(online==='host')evq.push(e)};
+const pack=o=>JSON.stringify(o,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v);
+const sendE=o=>{if(chE&&chE.readyState==='open')chE.send(pack(o))};
+const sendS=o=>{if(chS&&chS.readyState==='open'&&chS.bufferedAmount<60000)chS.send(pack(o))};
+async function squeeze(bytes,Kind){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Kind('deflate-raw'))).arrayBuffer())}
+async function toCode(d){const b=await squeeze(new TextEncoder().encode(JSON.stringify([d.type,d.sdp])),CompressionStream);return'KALT-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
+async function fromCode(t,type){
+  t=t.replace(/\s/g,'');if(!t.startsWith('KALT-'))throw 0;
+  const b=Uint8Array.from(atob(t.slice(5).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const[k,sdp]=JSON.parse(new TextDecoder().decode(await squeeze(b,DecompressionStream)));if(k!==type)throw 0;return{type:k,sdp};
+}
+function hangup(){const c=pc;pc=chE=chS=null;online=null;connected=false;remote=null;evq=[];if(c)c.close()}
+function lost(c){if(c!==pc)return;hangup();menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
+function peer(role){
+  hangup();online=role;const c=pc=new RTCPeerConnection(ICE_CFG);
+  chE=c.createDataChannel('ereignisse',{negotiated:true,id:1});chS=c.createDataChannel('stand',{negotiated:true,id:2,ordered:false,maxRetransmits:0});
+  let open=0;const ready=()=>{if(++open===2&&c===pc){connected=true;if(role==='host')startOnline()}};
+  chE.onopen=chS.onopen=ready;chE.onclose=()=>lost(c);
+  c.onconnectionstatechange=()=>{if(c.connectionState==='failed'&&c===pc){if(connected)lost(c);else netMsg('Keine direkte Verbindung möglich. Versucht es mit neuen Codes oder einem anderen Netz, zum Beispiel einem Handy-Hotspot.')}};
+  chE.onmessage=e=>{if(c===pc)onEvent(JSON.parse(e.data))};chS.onmessage=e=>{if(c===pc)onState(JSON.parse(e.data))};
+  return c;
+}
+const gathered=c=>new Promise(done=>{if(c.iceGatheringState==='complete')return done();const t=setTimeout(done,5000);c.addEventListener('icegatheringstatechange',()=>{if(c.iceGatheringState==='complete'){clearTimeout(t);done()}})});
+function startOnline(){
+  start(false,true);evq=[];seq=0;remote=null;
+  sendE({k:'start',map:map.join(''),hp:wallHp.join(''),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots});
+}
+function snapshot(){
+  if(evq.length){sendE({k:'ev',l:evq});evq=[]}
+  sendS({q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,dead:p.dead,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
+    s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,u:S.turrets.map(t=>[t.a,t.dead>0?1:0]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))});
+}
+function onEvent(m){
+  if(m.k==='pause')return setPause(m.v,true);
+  if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();return}
+  if(m.k==='start'){
+    chunks.clear();map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);vents=m.vents;pads=m.pads;
+    S=blank(m);solo=false;time=0;seen=0;paused=false;$('menu').hidden=true;
+  }else if(m.k==='ev'&&S)for(const e of m.l){
+    if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v);else if(e.k==='c')scar(e.x,e.y);
+    else if(e.k==='w'){wallHp[e.n]=e.h;if(!e.h)map[e.n]=SNOW;dirty(e.n%W,e.n/W|0)}
+  }else if(m.k==='over'){S.over=m.w;S.players.forEach((p,i)=>p.kills=m.kills[i]);finish()}
+}
+function onState(m){
+  if(online==='host'){if(!remote||m.q>remote.q){remote=m;remoteAt=performance.now()}return}
+  if(!S||m.q<=seen)return;seen=m.q;time=m.t;
+  S.players.forEach((p,i)=>{
+    const n=m.p[i],jump=(p.dead>0)!==(n.dead>0)||Math.hypot(n.x-p.x,n.y-p.y)>130,own=i===1,old={x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,shake:p.shake};Object.assign(p,n);p.shake=Math.max(n.shake,old.shake);
+    if(!jump){const k=own?.12:.4;p.x=old.x+(n.x-old.x)*k;p.y=old.y+(n.y-old.y)*k;p.a=old.a+angd(old.a,n.a)*k;p.ta=old.ta+angd(old.ta,n.ta)*k;if(own){p.vx=old.vx+(n.vx-old.vx)*k;p.vy=old.vy+(n.vy-old.vy)*k}}
+  });
+  S.shells=m.s;S.mines=m.m;S.kits=m.k;S.cores=m.c;S.storm=m.w;m.u.forEach(([a,d],i)=>{S.turrets[i].a=a;S.turrets[i].dead=d});m.d.forEach((h,i)=>S.depots[i].hp=h);
+  S.patrols=m.e.map((n,i)=>{const o=S.patrols[i];return o&&Math.hypot(o.x-n.x,o.y-n.y)<130?{...n,x:o.x+(n.x-o.x)*.4,y:o.y+(n.y-o.y)*.4}:n});
+}
+/* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
+function guestStep(dt){
+  time+=dt;const me=S.players[1],o=input(me);sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:o.fire,mine:o.mine});
+  for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
+    if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!solid(p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!solid(p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
+    track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
+  if(!(me.dead>0))explore(me);sonar(me,dt);
+  for(const s of S.shells){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}S.shells=S.shells.filter(s=>s.t>0&&tile(s.x,s.y)!==ROCK&&tile(s.x,s.y)!==WALL);
+  sparks(dt);
+}
+const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
+const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
+function setPause(v,far){if(!S||S.over>=0)return;if(v)menu('Pause. Mit P geht es weiter.');else{paused=false;$('menu').hidden=true}if(connected&&!far)sendE({k:'pause',v})}
+function finish(){
+  const p=S.players,me=online==='guest'?1:0,head=connected||solo?(S.over===me?'Du gewinnst':(solo?'Der Computer':NAME[S.over])+' gewinnt'):NAME[S.over]+' gewinnt';
+  menu(`${head} mit ${NEED} Kernen. Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`);
+}
+
+/* ---------- Online-Menü ---------- */
+const netMsg=t=>{$('nmsg').textContent=t};
+function netStep(o){$('net').hidden=false;netMsg(o.msg);$('nout').value=o.out||'';$('outbox').hidden=!o.out;$('inbox').hidden=!o.go;$('nin').value='';$('ngo').onclick=o.go||null;$('ngo').textContent=o.label||'Weiter'}
+async function hostGame(){
+  audio();netStep({msg:'Einladung wird erstellt …'});const c=peer('host');
+  try{await c.setLocalDescription(await c.createOffer());await gathered(c);if(c!==pc)return;
+    netStep({msg:'1. Schick diesen Einladungscode an deinen Mitspieler. 2. Füg unten den Antwortcode ein, den du zurückbekommst. Lass dieses Fenster solange offen.',out:await toCode(c.localDescription),label:'Verbinden',go:async()=>{
+      let d;try{d=await fromCode($('nin').value,'answer')}catch(e){return netMsg('Das ist kein gültiger Antwortcode. Bitte kopier ihn noch einmal vollständig.')}
+      try{await c.setRemoteDescription(d);netMsg('Verbindung wird aufgebaut …')}catch(e){netMsg('Der Antwortcode passt nicht zu dieser Einladung. Erstellt bitte neue Codes.')}}});
+  }catch(e){netMsg('Dieser Browser konnte keine Online-Verbindung vorbereiten.')}
+}
+function joinGame(){
+  audio();hangup();netStep({msg:'Füg den Einladungscode ein, den du bekommen hast.',label:'Antwortcode erstellen',go:async()=>{
+    let d;try{d=await fromCode($('nin').value,'offer')}catch(e){return netMsg('Das ist kein gültiger Einladungscode. Bitte kopier ihn noch einmal vollständig.')}
+    try{const c=peer('guest');netMsg('Antwort wird erstellt …');await c.setRemoteDescription(d);await c.setLocalDescription(await c.createAnswer());await gathered(c);if(c!==pc)return;
+      netStep({msg:'Schick diesen Antwortcode zurück. Das Spiel startet von selbst, sobald er eingefügt wurde.',out:await toCode(c.localDescription)});
+    }catch(e){hangup();netMsg('Die Verbindung konnte nicht vorbereitet werden. Versucht es mit neuen Codes.')}}});
+}
+$('b3').onclick=()=>{$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
+$('nh').onclick=hostGame;$('nj').onclick=joinGame;
+$('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Code kopieren',2000)};
+$('bgo').onclick=e=>{e.target.blur();if(S.over<0)setPause(false);else if(online==='host')startOnline();else{sendE({k:'again'});$('msg').textContent='Die nächste Runde startet gleich …'}};
+$('bend').onclick=()=>{hangup();menu('Verbindung getrennt.')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&connected&&!paused)setPause(true)});
 
 /* ---------- Darstellung ---------- */
 const hash=(x,y)=>((x*73856093^y*19349663)>>>0)%997/997;
@@ -384,7 +502,7 @@ function view(p,vx,vw,vh){
   S.bases.forEach((b,i)=>{g.fillStyle=COL[i]+'38';g.strokeStyle=COL[i];g.lineWidth=5;g.beginPath();g.arc(b.x,b.y,BASER,0,TAU);g.fill();g.stroke();
     g.fillStyle='#31475a';for(const d of[0,-44,44]){g.beginPath();g.arc(b.x-(i?-1:1)*50,b.y+d,17,0,TAU);g.fill()}});
   g.fillStyle='#2b4a6440';for(const o of[...S.turrets,...S.depots.filter(d=>d.hp>0),...S.players.filter(o=>!(o.dead>0)),...S.patrols.filter(o=>!(o.dead>0))])if(near(o)){g.beginPath();g.ellipse(o.x+6,o.y+8,23,17,0,0,TAU);g.fill()}
-  for(const m of S.mines){g.fillStyle='#24313d';g.beginPath();g.arc(m.x,m.y,8,0,TAU);g.fill();g.fillStyle=COL[m.side];g.beginPath();g.arc(m.x,m.y,3,0,TAU);g.fill()}
+  for(const m of S.mines)if(!connected||m.side===p.i||dist(m,p)<140){g.fillStyle='#24313d';g.beginPath();g.arc(m.x,m.y,8,0,TAU);g.fill();g.fillStyle=COL[m.side];g.beginPath();g.arc(m.x,m.y,3,0,TAU);g.fill()}
   for(const t of S.turrets){g.fillStyle=t.dead>0?'#7d8c97':'#31475a';g.beginPath();g.arc(t.x,t.y,18,0,TAU);g.fill();if(t.dead>0)continue;
     g.save();g.translate(t.x,t.y);g.rotate(t.a);g.fillStyle=t.side<0?'#d63f4f':COL[t.side];g.fillRect(0,-4,26,8);g.beginPath();g.arc(0,0,10,0,TAU);g.fill();g.restore()}
   for(const e of S.patrols)if(!(e.dead>0)&&near(e)){
@@ -427,13 +545,14 @@ function render(){
   const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
   g.setTransform(r,0,0,r,0,0);
-  if(solo)view(S.players[0],0,w,h);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
+  if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w,h);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
 }
 addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA')return;
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   keys[e.code]=true;if(e.repeat)return;
   if(e.code==='KeyM')muted=!muted;
-  if(e.code==='KeyP'&&S&&S.over<0){if(paused){paused=false;$('menu').hidden=true}else menu('Pause. Mit P geht es weiter.')}
+  if(e.code==='KeyP')setPause(!paused);
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -441,8 +560,10 @@ $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.b
 let last=0,acc=0;
 function loop(t){
   acc+=Math.min(.1,(t-last)/1000||0);last=t;
-  while(acc>=1/60){acc-=1/60;if(!paused&&S.over<0){step(1/60);if(S.over>=0){const p=S.players;
-    menu(`${NAME[S.over]} gewinnt mit ${NEED} Kernen. Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`)}}}
+  while(acc>=1/60){acc-=1/60;if(paused||S.over>=0)continue;
+    if(online==='guest'&&connected){guestStep(1/60);continue}
+    step(1/60);if(online==='host'&&(++tick%2===0||S.over>=0))snapshot();
+    if(S.over>=0){sendE({k:'over',w:S.over,kills:S.players.map(p=>p.kills)});finish()}}
   render();requestAnimationFrame(loop);
 }
 start(false);menu(`Fünf Reaktorkerne liegen im Eis verstreut. Wer zuerst ${NEED} davon in seiner Basis hat, gewinnt. Ihr könnt sie euch auch gegenseitig stehlen. Wer einen Kern trägt, wird dem Gegner durch einen grünen Pfeil verraten. Zerschossene gelbe Depots geben Vorräte frei. Euer Sonar zeigt den Gegner auf der Karte, sobald ihn die Welle trifft. Rote Eispatrouillen greifen euch beide an. Im Schneesturm seht ihr weniger und kühlt schneller aus, dafür verschwindet auch der verräterische Pfeil. Draußen kühlt euer Fahrzeug aus: Wärmt euch in der Basis oder an den glühenden Quellen auf.`);

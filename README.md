@@ -1,10 +1,10 @@
 # Kaltstart
 
-Ein Panzerduell im Eis für zwei Personen an einem Bildschirm. Läuft direkt im Browser, ohne Installation.
+Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läuft direkt im Browser, ohne Installation.
 
 ## Starten
 
-`index.html` im Browser öffnen und „Zu zweit spielen“ oder „Gegen den Computer“ wählen.
+`index.html` im Browser öffnen und „Zu zweit spielen“, „Gegen den Computer“ oder „Online spielen“ wählen.
 
 ## Ziel
 
@@ -28,6 +28,18 @@ Die Landschaft wird für jede Partie neu erzeugt und ist für beide Seiten gleic
 | Mine legen | Q | Rechte Umschalttaste | B |
 
 P: Pause, M: Ton aus.
+
+Online und gegen den Computer gelten Pfeiltasten und W A S D gleichermaßen, geschossen wird mit Leertaste oder Enter.
+
+## Online spielen
+
+Beide brauchen dieselbe Fassung von `index.html`.
+
+1. Person A wählt „Online spielen“ → „Spiel eröffnen“ und schickt den Einladungscode an Person B.
+2. Person B wählt „Online spielen“ → „Beitreten“, fügt den Code ein und schickt den Antwortcode zurück.
+3. Person A fügt den Antwortcode ein und klickt auf „Verbinden“. Das Spiel startet von selbst.
+
+Die Codes gelten für eine Sitzung und enthalten die Internetadressen beider Seiten, deshalb nur privat verschicken. Die Spieldaten laufen direkt zwischen den Browsern (WebRTC). Beim Aufbau fragt der Browser öffentliche STUN-Server von Google und Cloudflare nach der eigenen Adresse. In manchen Netzen klappt die direkte Verbindung nicht, dann hilft oft ein anderes Netz.
 
 ## Technik
 

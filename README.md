@@ -1,4 +1,4 @@
-# Kernraub
+# Kaltstart
 
 Ein Panzerduell im Eis für zwei Personen an einem Bildschirm. Läuft direkt im Browser, ohne Installation.
 
@@ -11,6 +11,7 @@ Ein Panzerduell im Eis für zwei Personen an einem Bildschirm. Läuft direkt im 
 Fünf Reaktorkerne liegen in bewachten Stationen. Wer zuerst drei davon in der eigenen Basis hat, gewinnt. Kerne lassen sich auch aus der gegnerischen Basis stehlen.
 
 - **Kälte:** Unterwegs kühlt das Fahrzeug aus. Die Basis und heiße Quellen wärmen es wieder auf.
+- **Sonar:** Eine Welle läuft regelmäßig über die Karte und zeigt kurz, wo der Gegner ist. Im Schneesturm ist es gestört.
 - **Depots:** Zerschossene gelbe Lager geben Vorräte frei.
 - **Eispatrouillen:** Rote Kufenfahrzeuge greifen beide Seiten an.
 - **Schneestürme:** Weniger Sicht und mehr Kälte, dafür verrät kein Pfeil den Kernträger.
@@ -34,4 +35,4 @@ Eine einzige HTML-Datei mit Canvas und Web Audio, ohne Abhängigkeiten. Grafik, 
 
 ## Inspiration
 
-Kernraub ist vom Amiga-Klassiker *Firepower* (1987) inspiriert. Es ist ein eigenständiges Spiel mit eigenem Code, eigener Grafik, eigenen Karten und Klängen, enthält kein Material aus dem Original und steht in keiner Verbindung zu dessen Rechteinhabern.
+Kaltstart ist vom Amiga-Klassiker *Firepower* (1987) inspiriert. Es ist ein eigenständiges Spiel mit eigenem Code, eigener Grafik, eigenen Karten und Klängen, enthält kein Material aus dem Original und steht in keiner Verbindung zu dessen Rechteinhabern.

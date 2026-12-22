@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Kernraub</title>
+<title>Kaltstart</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c1826;color:#e8f2f8;font:16px/1.5 "Avenir Next",system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100vw;height:100vh}
@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <p style="margin:14px 0 0;font-size:14px">P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div>
 <script>
 'use strict';
-const TITLE='Kernraub';
+const TITLE='Kaltstart';
 document.title=TITLE;
 const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
 const T=48,W=136,H=100,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,NEED=3,BASER=110;
@@ -100,7 +100,7 @@ function generate(){
 
 /* ---------- Spielzustand ---------- */
 function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,seen:new Uint8Array(W*H),
-  note:'Hol Reaktorkerne in deine Basis',noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y}}
+  note:'Hol Reaktorkerne in deine Basis',noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 function start(one){
   solo=one;const w=generate();
   S={...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false}};
@@ -199,9 +199,20 @@ function weather(dt){
   if(w.t<=0){w.on=!w.on;w.warned=false;w.t=w.on?20:50+Math.random()*30}
 }
 
+/* ---------- Sonar: Welle läuft vom Fahrzeug aus und zeigt den Gegner dort, wo sie ihn trifft ---------- */
+const WAVE=2600,WMAX=Math.hypot(W,H)*T;
+function sonar(p,dt){
+  if(p.blip&&(p.blip.t-=dt)<=0)p.blip=null;
+  if(p.dead>0){p.wave=0;p.blip=null;return}
+  if(p.wave===0){p.wx=p.x;p.wy=p.y}
+  const foe=S.players[1-p.i],d=Math.hypot(foe.x-p.wx,foe.y-p.wy),old=p.wave;p.wave+=WAVE*dt;
+  if(!(foe.dead>0)&&S.storm.k<.5&&d>=old&&d<p.wave)p.blip={x:foe.x,y:foe.y,t:3.2};
+  if(p.wave>WMAX)p.wave=0;
+}
+
 /* ---------- Simulation ---------- */
 function step(dt){
-  time+=dt;weather(dt);for(const e of S.patrols)patrol(e,dt);
+  time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=S.bases[p.i];
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:p.i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,dead:0,path:null});continue}
@@ -319,11 +330,16 @@ function view(p,vx,vw,vh){
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,70,158,30);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Minen '+p.mines,vx+24,90);
   const own=S.cores.filter(c=>c.home===p.i).length;for(let i=0;i<NEED;i++){g.fillStyle=i<own?'#4dffcf':'#3a5062';g.beginPath();g.arc(vx+108+i*21,85,7,0,TAU);g.fill()}
   // Karte: zeigt nur, was dieser Spieler schon erkundet hat
-  const ms=clamp((vw-205)/W,.6,1.5),mx=vx+vw-W*ms-14,my=14,cc=['#dfeaf0','#a5d8e8','#53687a','#6fb6d2','#17415e'];g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
+  const ms=clamp((vw-205)/W,.6,2),mx=vx+vw-W*ms-14,my=14,cc=['#dfeaf0','#a5d8e8','#53687a','#6fb6d2','#17415e'];g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(p.seen[idx(x,y)]){g.fillStyle=cc[map[idx(x,y)]];g.fillRect(mx+x*ms,my+y*ms,ms,ms)}
   const dot=(o,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(mx+o.x/T*ms,my+o.y/T*ms,r,0,TAU);g.fill()},known=o=>p.seen[idx(o.x/T|0,o.y/T|0)];
-  S.bases.forEach((b,i)=>dot(b,COL[i],5));vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.cores.forEach(c=>c.by<0&&known(c)&&dot(c,'#0aa883',3.5));
-  if(!(p.dead>0))dot(p,'#000',4),dot(p,'#fff',2.5);
+  S.bases.forEach((b,i)=>{const q=5;g.fillStyle='#0c1826';g.fillRect(mx+b.x/T*ms-q-1,my+b.y/T*ms-q-1,q*2+2,q*2+2);g.fillStyle=COL[i];g.fillRect(mx+b.x/T*ms-q,my+b.y/T*ms-q,q*2,q*2)});vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.cores.forEach(c=>c.by<0&&known(c)&&dot(c,'#0aa883',3.5));
+  g.save();g.beginPath();g.rect(mx,my,W*ms,H*ms);g.clip();
+  if(!(p.dead>0)&&S.storm.k<.5){g.strokeStyle=`rgba(77,255,207,${.75*(1-p.wave/WMAX)+.1})`;g.lineWidth=2;g.beginPath();g.arc(mx+p.wx/T*ms,my+p.wy/T*ms,p.wave/T*ms,0,TAU);g.stroke()}
+  if(p.blip){const q=p.blip.t/3.2,c=COL[1-p.i];g.globalAlpha=Math.min(1,q*1.6);dot(p.blip,'#0c1826',6);dot(p.blip,c,4.5);g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.arc(mx+p.blip.x/T*ms,my+p.blip.y/T*ms,6+(1-q)*9,0,TAU);g.stroke();g.globalAlpha=1}
+  g.restore();
+  if(S.storm.k>=.5){g.fillStyle='#0c1826cc';g.fillRect(mx,my+H*ms-20,W*ms,20);g.fillStyle='#fff';g.font='600 12px system-ui';g.textAlign='center';g.fillText('Sonar gestört',mx+W*ms/2,my+H*ms-6);g.textAlign='left'}
+  if(!(p.dead>0))dot(p,'#0c1826',5.5),dot(p,'#fff',4),dot(p,COL[p.i],2.5);
   const b=S.bases[p.i];if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   const foe=S.players[1-p.i];
   if(S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
@@ -353,7 +369,7 @@ function loop(t){
     menu(`${NAME[S.over]} gewinnt mit ${NEED} Kernen. Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`)}}}
   render();requestAnimationFrame(loop);
 }
-start(false);menu(`Fünf Reaktorkerne liegen im Eis verstreut. Wer zuerst ${NEED} davon in seiner Basis hat, gewinnt. Ihr könnt sie euch auch gegenseitig stehlen. Wer einen Kern trägt, wird dem Gegner durch einen grünen Pfeil verraten. Zerschossene gelbe Depots geben Vorräte frei. Rote Eispatrouillen greifen euch beide an. Im Schneesturm seht ihr weniger und kühlt schneller aus, dafür verschwindet auch der verräterische Pfeil. Draußen kühlt euer Fahrzeug aus: Wärmt euch in der Basis oder an den glühenden Quellen auf.`);
+start(false);menu(`Fünf Reaktorkerne liegen im Eis verstreut. Wer zuerst ${NEED} davon in seiner Basis hat, gewinnt. Ihr könnt sie euch auch gegenseitig stehlen. Wer einen Kern trägt, wird dem Gegner durch einen grünen Pfeil verraten. Zerschossene gelbe Depots geben Vorräte frei. Euer Sonar zeigt den Gegner auf der Karte, sobald ihn die Welle trifft. Rote Eispatrouillen greifen euch beide an. Im Schneesturm seht ihr weniger und kühlt schneller aus, dafür verschwindet auch der verräterische Pfeil. Draußen kühlt euer Fahrzeug aus: Wärmt euch in der Basis oder an den glühenden Quellen auf.`);
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys};
 </script></body></html>

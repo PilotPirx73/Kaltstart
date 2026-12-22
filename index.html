@@ -103,7 +103,8 @@ function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100
   note:'Hol Reaktorkerne in deine Basis',noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y}}
 function start(one){
   solo=one;const w=generate();
-  S={...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1};
+  S={...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false}};
+  for(let i=0;i<5;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=false;$('menu').hidden=true;time=0;
   try{ac=ac||new AudioContext();ac.resume()}catch(e){}
 }
@@ -137,11 +138,11 @@ function input(p){
 }
 
 /* ---------- Computergegner: Dijkstra-Feld vom Ziel aus, Eiswände sind teuer, aber passierbar ---------- */
-function field(tx,ty){
+function field(tx,ty,walls=true){
   const d=new Uint16Array(W*H).fill(65535),q=[[idx(tx,ty)]];d[idx(tx,ty)]=0;
   for(let c=0;c<q.length;c++){const l=q[c];if(!l)continue;for(let i=0;i<l.length;i++){const n=l[i];if(d[n]!==c)continue;
     const x=n%W,y=n/W|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!inside(x+a,y+b))continue;const m=idx(x+a,y+b),t=map[m];
-      if(t===ROCK||t===GAP)continue;const e=c+(t===WALL?7:1);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
+      if(t===ROCK||t===GAP||(t===WALL&&!walls))continue;const e=c+(t===WALL?7:1);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
   return d;
 }
 function bot(p,dt){
@@ -159,15 +160,48 @@ function bot(p,dt){
   if(n){o.dir=Math.atan2(n.y-p.y,n.x-p.x);o.go=n.w?0:1}
   if(p.back>0){p.back-=dt;o.dir=null;o.go=-.6;o.turn=.7}
   else if(o.go&&Math.hypot(p.vx,p.vy)<12){p.stuck+=dt;if(p.stuck>1.4){p.stuck=0;p.back=.5}}else p.stuck=0;
-  let t=null,td=430;for(const e of[foe,...S.turrets])if(e!==p&&!(e.dead>0)&&e.side!==p.i&&dist(p,e)<td&&sight(p,e)){t=e;td=dist(p,e)}
+  let t=null,td=430*vis();for(const e of[foe,...S.turrets,...S.patrols])if(e!==p&&!(e.dead>0)&&e.side!==p.i&&dist(p,e)<td&&sight(p,e)){t=e;td=dist(p,e)}
   if(!t&&n&&n.w)t=n;
   if(t){o.aim=Math.atan2(t.y-p.y,t.x-p.x)+Math.sin(time*2.3)*.06;if(Math.abs(angd(p.a+p.ta,o.aim))<.1)o.fire=1}
   return o;
 }
 
+/* ---------- Eispatrouillen und Schneesturm ---------- */
+const vis=()=>1-.5*S.storm.k;
+function waypoint(far){
+  const reach=S.reach||(S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false));
+  for(let i=0;i<400;i++){const x=3+Math.random()*(W-6)|0,y=3+Math.random()*(H-6)|0,p={x:(x+.5)*T,y:(y+.5)*T};
+    if(reach[idx(x,y)]<65535&&S.bases.every(b=>dist(b,p)>750)&&(!far||S.players.every(q=>dist(q,p)>800)))return p}
+  return{x:S.cores[2].x+72,y:S.cores[2].y};
+}
+function patrol(e,dt){
+  if(e.dead>0){e.dead-=dt;if(e.dead<=0){const w=waypoint(true);Object.assign(e,{x:w.x,y:w.y,hp:40,dead:0,path:null})}return}
+  e.cd-=dt;e.life-=dt;let foe=null,d=380*vis();
+  for(const p of S.players)if(!(p.dead>0)&&dist(p,S.bases[p.i])>330&&dist(p,e)<d&&sight(e,p)){foe=p;d=dist(p,e)}
+  let dir=null;
+  if(foe){
+    const w=Math.atan2(foe.y-e.y,foe.x-e.x);e.ta=turnTo(e.ta,w,2.4*dt);dir=d>210?w:d<130?w+Math.PI:w+Math.PI/2;e.path=null;
+    if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.6;fire(e,e.ta,-1)}
+  }else{
+    const x=e.x/T|0,y=e.y/T|0;
+    if(!e.path||e.path[idx(x,y)]<2||e.path[idx(x,y)]===65535||e.life<0){const w=waypoint(false);e.path=field(w.x/T|0,w.y/T|0,false);e.life=45}
+    let b=e.path[idx(x,y)],n=null;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+i,y+j)&&e.path[idx(x+i,y+j)]<b){b=e.path[idx(x+i,y+j)];n={x:(x+i+.5)*T,y:(y+j+.5)*T}}
+    if(n)dir=Math.atan2(n.y-e.y,n.x-e.x);e.ta=turnTo(e.ta,e.a,2*dt);
+  }
+  if(dir===null)return;
+  e.a=turnTo(e.a,dir,4*dt);const v=105*Math.max(0,Math.cos(angd(e.a,dir)))*dt,mx=Math.cos(e.a)*v,my=Math.sin(e.a)*v;
+  if(!solid(e.x+mx,e.y,13))e.x+=mx;if(!solid(e.x,e.y+my,13))e.y+=my;
+}
+function wreck(e){e.dead=40;burst(e.x,e.y,35,'#ffb35c');scar(e.x,e.y);snd('boom');if(Math.random()<.5)S.kits.push({x:e.x,y:e.y})}
+function weather(dt){
+  const w=S.storm;w.t-=dt;w.k=clamp(w.k+(w.on?.4:-.4)*dt,0,1);
+  if(!w.on&&!w.warned&&w.t<5){w.warned=true;S.players.forEach(p=>say(p,'Schneesturm zieht auf!'))}
+  if(w.t<=0){w.on=!w.on;w.warned=false;w.t=w.on?20:50+Math.random()*30}
+}
+
 /* ---------- Simulation ---------- */
 function step(dt){
-  time+=dt;
+  time+=dt;weather(dt);for(const e of S.patrols)patrol(e,dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=S.bases[p.i];
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:p.i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,dead:0,path:null});continue}
@@ -187,7 +221,7 @@ function step(dt){
     const atHome=dist(p,home)<BASER;
     if(atHome){p.heat=Math.min(100,p.heat+40*dt);p.hp=Math.min(100,p.hp+18*dt);p.mines=3}
     else if(vents.some(v=>dist(p,v)<70))p.heat=Math.min(100,p.heat+28*dt);
-    else p.heat=Math.max(0,p.heat-1.1*dt);
+    else p.heat=Math.max(0,p.heat-(1.1+S.storm.k)*dt);
     if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärm dich auf');
     if(p.heat<=0)hurt(p,5*dt,-1);
     if(p.dead>0)continue;
@@ -206,7 +240,7 @@ function step(dt){
     for(const[p,s]of[[a,1],[b,-1]])if(!solid(p.x+nx*q*s,p.y+ny*q*s,15)){p.x+=nx*q*s;p.y+=ny*q*s}}}
   for(const t of S.turrets){
     if(t.dead>0){t.dead-=dt;if(t.dead<=0&&t.side>=0){t.hp=60;t.dead=0}else if(t.dead<=0)t.dead=1e9;continue}
-    t.cd-=dt;let f=null,d=330;for(const p of S.players)if(!(p.dead>0)&&p.i!==t.side&&dist(p,t)<d&&sight(t,p)){f=p;d=dist(p,t)}
+    t.cd-=dt;let f=null,d=330*vis();for(const p of S.players)if(!(p.dead>0)&&p.i!==t.side&&dist(p,t)<d&&sight(t,p)){f=p;d=dist(p,t)}
     if(f){const w=Math.atan2(f.y-t.y,f.x-t.x);t.a=turnTo(t.a,w,1.9*dt);if(t.cd<=0&&Math.abs(angd(t.a,w))<.12){t.cd=1.25;fire(t,t.a,t.side)}}
   }
   for(const s of S.shells){
@@ -219,8 +253,9 @@ function step(dt){
   }
   for(const s of S.shells)for(const d of S.depots)if(s.t>0&&d.hp>0&&dist(s,d)<24){s.t=0;d.hp-=20;burst(s.x,s.y,10,'#ffd27a');snd('hit');
     if(d.hp<=0){burst(d.x,d.y,40,'#ffb35c');scar(d.x,d.y);snd('boom');S.kits.push({x:d.x,y:d.y})}}
+  for(const s of S.shells)for(const e of S.patrols)if(s.t>0&&s.side>=0&&!(e.dead>0)&&dist(s,e)<20){s.t=0;e.hp-=20;burst(s.x,s.y,10,'#ffd27a');snd('hit');if(e.hp<=0)wreck(e)}
   S.shells=S.shells.filter(s=>s.t>0);
-  for(const m of S.mines){m.t+=dt;for(const p of S.players)if(!m.off&&p.i!==m.side&&!(p.dead>0)&&dist(m,p)<28){m.off=1;burst(m.x,m.y,30,'#ffb35c');snd('boom');hurt(p,55,m.side)}}
+  for(const m of S.mines){m.t+=dt;for(const p of S.players)if(!m.off&&p.i!==m.side&&!(p.dead>0)&&dist(m,p)<28){m.off=1;burst(m.x,m.y,30,'#ffb35c');snd('boom');hurt(p,55,m.side)}for(const e of S.patrols)if(!m.off&&!(e.dead>0)&&dist(m,e)<26){m.off=1;wreck(e)}}
   S.mines=S.mines.filter(m=>!m.off);
   for(const f of S.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy*=.95}
   S.fx=S.fx.filter(f=>f.t>0);
@@ -265,11 +300,20 @@ function view(p,vx,vw,vh){
   for(const m of S.mines){g.fillStyle='#24313d';g.beginPath();g.arc(m.x,m.y,8,0,TAU);g.fill();g.fillStyle=COL[m.side];g.beginPath();g.arc(m.x,m.y,3,0,TAU);g.fill()}
   for(const t of S.turrets){g.fillStyle=t.dead>0?'#7d8c97':'#31475a';g.beginPath();g.arc(t.x,t.y,18,0,TAU);g.fill();if(t.dead>0)continue;
     g.save();g.translate(t.x,t.y);g.rotate(t.a);g.fillStyle=t.side<0?'#d63f4f':COL[t.side];g.fillRect(0,-4,26,8);g.beginPath();g.arc(0,0,10,0,TAU);g.fill();g.restore()}
+  for(const e of S.patrols)if(!(e.dead>0)&&near(e)){
+    g.save();g.translate(e.x,e.y);g.rotate(e.a);g.fillStyle='#24313d';g.fillRect(-20,-17,34,4);g.fillRect(-20,13,34,4);g.fillRect(6,-2,20,4);g.fillRect(-8,-15,4,30);
+    poly([[13,0],[-16,-10],[-11,0],[-16,10]],'#d63f4f');g.rotate(e.ta-e.a);g.fillStyle='#fff';g.fillRect(0,-2,17,4);g.beginPath();g.arc(0,0,5,0,TAU);g.fill();g.restore()}
   for(const c of S.cores)if(c.by<0)coreAt(c.x,c.y);
   for(const q of S.players)if(!(q.dead>0)){crawler(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   g.fillStyle='#1b2733';for(const s of S.shells){g.beginPath();g.arc(s.x,s.y,4.5,0,TAU);g.fill()}
   for(const f of S.fx){g.globalAlpha=Math.min(1,f.t*2.5);g.fillStyle=f.c;g.fillRect(f.x-f.r/2,f.y-f.r/2,f.r,f.r)}g.globalAlpha=1;
   g.restore();
+  const sk=S.storm.k;
+  if(sk>0){
+    const ox=vx+vw/2,oy=vh/2,R=190*z,gr=g.createRadialGradient(ox,oy,R*.55,ox,oy,R*1.75);gr.addColorStop(0,'rgba(226,237,244,0)');gr.addColorStop(1,`rgba(214,228,238,${sk*.97})`);g.fillStyle=gr;g.fillRect(vx,0,vw,vh);
+    g.strokeStyle=`rgba(255,255,255,${sk*.8})`;g.lineWidth=2;g.beginPath();
+    for(let i=0;i<110;i++){const v=420+hash(i,3)*380,x=vx+((hash(i,1)*vw*3-time*v-p.x*.5)%vw+vw)%vw,y=((hash(i,2)*vh*3+time*v*.35-p.y*.5)%vh+vh)%vh;g.moveTo(x,y);g.lineTo(x+16,y-6)}g.stroke();
+  }
   if(p.heat<35){const q=(35-p.heat)/35,gr=g.createRadialGradient(vx+vw/2,vh/2,vh*.25,vx+vw/2,vh/2,vh*.75);gr.addColorStop(0,'#bfe9ff00');gr.addColorStop(1,`rgba(120,200,240,${q*.8})`);g.fillStyle=gr;g.fillRect(vx,0,vw,vh)}
   bar(vx+18,18,150,p.hp,'#3f9b57','Panzerung');bar(vx+18,46,150,p.heat,p.heat<30?'#3d8fd0':'#d9642b','Wärme');
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,70,158,30);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Minen '+p.mines,vx+24,90);
@@ -282,7 +326,7 @@ function view(p,vx,vw,vh){
   if(!(p.dead>0))dot(p,'#000',4),dot(p,'#fff',2.5);
   const b=S.bases[p.i];if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   const foe=S.players[1-p.i];
-  if(S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
+  if(S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
   const msg=p.dead>0?'Zerstört. Neustart in '+Math.ceil(p.dead):p.noteT>0?p.note:'';
   if(msg){g.font='600 17px system-ui';g.textAlign='center';const w=g.measureText(msg).width;g.fillStyle='#0c1826dd';g.fillRect(vx+vw/2-w/2-14,vh-64,w+28,36);g.fillStyle='#fff';g.fillText(msg,vx+vw/2,vh-40)}
   g.restore();
@@ -309,7 +353,7 @@ function loop(t){
     menu(`${NAME[S.over]} gewinnt mit ${NEED} Kernen. Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`)}}}
   render();requestAnimationFrame(loop);
 }
-start(false);menu(`Fünf Reaktorkerne liegen im Eis verstreut. Wer zuerst ${NEED} davon in seiner Basis hat, gewinnt. Ihr könnt sie euch auch gegenseitig stehlen. Wer einen Kern trägt, wird dem Gegner durch einen grünen Pfeil verraten. Zerschossene gelbe Depots geben Vorräte frei. Draußen kühlt euer Fahrzeug aus: Wärmt euch in der Basis oder an den glühenden Quellen auf.`);
+start(false);menu(`Fünf Reaktorkerne liegen im Eis verstreut. Wer zuerst ${NEED} davon in seiner Basis hat, gewinnt. Ihr könnt sie euch auch gegenseitig stehlen. Wer einen Kern trägt, wird dem Gegner durch einen grünen Pfeil verraten. Zerschossene gelbe Depots geben Vorräte frei. Rote Eispatrouillen greifen euch beide an. Im Schneesturm seht ihr weniger und kühlt schneller aus, dafür verschwindet auch der verräterische Pfeil. Draußen kühlt euer Fahrzeug aus: Wärmt euch in der Basis oder an den glühenden Quellen auf.`);
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys};
 </script></body></html>

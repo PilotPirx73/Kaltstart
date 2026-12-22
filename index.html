@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0c1826">
 <title>Kaltstart</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c1826;color:#e8f2f8;font:16px/1.5 "Avenir Next",system-ui,sans-serif;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0c1826cc;overflow:auto}
 #menu[hidden]{display:none}
 #net{margin:0 0 16px;padding:14px 16px;background:#0f2031;border-radius:8px}#net p{margin:0 0 10px;font-size:14px}#net button{margin-bottom:8px}textarea{width:100%;height:58px;margin:0 0 8px;padding:8px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:12px/1.4 ui-monospace,monospace;resize:none}label{font-size:14px;font-weight:600}
@@ -12,19 +12,25 @@ h1{margin:0 0 6px;font-size:46px;line-height:1.1}p{margin:0 0 16px;color:#b9cedd
 button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border:0;border-radius:6px;background:#ff9a3d;color:#1b1206;cursor:pointer}
 button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
+#pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden]{display:none}
+#pad #tp{left:12px;top:142px}#pad #tm{right:14px;bottom:132px;width:62px;height:62px;font-size:14px;background:#7d2f2fd9}#pad #tm.on{background:#d9542b}#pad svg{width:18px;height:18px;fill:#fff}
+#thelp{display:none}.touch #thelp{display:block}.touch #keys,.touch #b2{display:none}.touch #b1{background:#ff9a3d;color:#1b1206}.touch textarea{font-size:16px}
+@media(max-width:600px),(max-height:500px){#box{padding:18px 20px}h1{font-size:34px}#box p{font-size:15px;line-height:1.4}}
 </style></head><body><canvas id="c"></canvas>
+<div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
-<div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button></div>
+<div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
-<table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
+<div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
+<div id="keys"><table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
 <tr><td>Turm drehen</td><td>F / G</td><td>Komma / Punkt</td><td>Rechter Stick</td></tr>
 <tr><td>Schießen</td><td>Leertaste</td><td>Enter</td><td>A oder rechter Trigger</td></tr>
 <tr><td>Mine legen</td><td>Q</td><td>Rechte Umschalttaste</td><td>B</td></tr></table>
-<p style="margin:14px 0 0;font-size:14px">Online und gegen den Computer steuerst du allein: Pfeiltasten oder W A S D, schießen mit Leertaste oder Enter.<br>P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div>
+<p style="margin:14px 0 0;font-size:14px">Online und gegen den Computer steuerst du allein: Pfeiltasten oder W A S D, schießen mit Leertaste oder Enter.<br>P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div></div>
 <script>
 'use strict';
 const TITLE='Kaltstart';
@@ -123,10 +129,10 @@ function generate(){
 
 /* ---------- Spielzustand ---------- */
 const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
-function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,ammo:AMMO,aboard:0,saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
+function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,ammo:AMMO,aboard:0,looks:[],saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25});
+const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[]});
 function start(one,net){
   if(!net)hangup();solo=one;S=blank(generate());
   for(let i=0;i<5;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
@@ -147,12 +153,36 @@ function hurt(p,d,by){
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
   // Mitfahrer steigen unverletzt aus und warten auf den Nächsten
-  for(;p.aboard>0;p.aboard--){let q=null;for(let i=0;i<30&&!q;i++){const a=Math.random()*TAU,l=30+Math.random()*50,x=p.x+Math.cos(a)*l,y=p.y+Math.sin(a)*l;if(!solid(x,y,10))q=person(x,y)}S.people.push(q||person(p.x,p.y))}
+  for(;p.aboard>0;p.aboard--){let q=null;for(let i=0;i<30&&!q;i++){const a=Math.random()*TAU,l=30+Math.random()*50,x=p.x+Math.cos(a)*l,y=p.y+Math.sin(a)*l;if(!solid(x,y,10))q=person(x,y)}q=q||person(p.x,p.y);q.look=p.looks.pop()??q.look;S.people.push(q)}
 }
 
 /* ---------- Eingabe ---------- */
 const KEY=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',tl:'KeyF',tr:'KeyG',f:'Space',m:'KeyQ'},
  {u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',tl:'Comma',tr:'Period',f:'Enter',m:'ShiftRight'}];
+// Touch: linke Hälfte fährt, rechte zielt. Die Steuerkreuze entstehen dort, wo der Finger aufsetzt
+let touch=false,tapT=0,mineT=0;
+const stick={l:null,r:null},RING=46,single=()=>solo||online&&connected;
+function setTouch(v){touch=v;document.documentElement.classList.toggle('touch',v);if(!v)stick.l=stick.r=null}
+setTouch(matchMedia('(hover:none) and (pointer:coarse)').matches);
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'||paused||!single())return;if(!touch)setTouch(true);e.preventDefault();
+  const n=e.clientX<innerWidth/2?'l':'r';if(stick[n])return;stick[n]={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0,t:performance.now(),far:0};
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{for(const n of['l','r']){const q=stick[n];if(q&&q.id===e.pointerId){q.x=e.clientX-q.ox;q.y=e.clientY-q.oy;q.far=Math.max(q.far,Math.hypot(q.x,q.y))}}});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{for(const n of['l','r']){const q=stick[n];if(!q||q.id!==e.pointerId)continue;
+  if(n==='r'&&t==='pointerup'&&q.far<10&&performance.now()-q.t<300)tapT=performance.now()+130;stick[n]=null}});
+$('tm').addEventListener('pointerdown',e=>{e.preventDefault();mineT=performance.now()+130;$('tm').classList.add('on');setTimeout(()=>$('tm').classList.remove('on'),160)});
+$('tp').onclick=()=>setPause(true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&touch&&!paused)setPause(true)});
+function drawSticks(w,h){
+  for(const n of['l','r']){const q=stick[n],l=n==='l',x=q?q.ox:l?92:w-150,y=q?q.oy:h-84,d=q?Math.hypot(q.x,q.y):0,k=d>RING+8?(RING+8)/d:1,hot=!l&&d>=RING;
+    g.globalAlpha=q?.85:.38;circ(x,y,RING+8,'#0c182699');g.lineWidth=3;g.strokeStyle=hot?'#ff7a4d':'#ffffffb0';g.beginPath();g.arc(x,y,RING+8,0,TAU);g.stroke();
+    if(!l){g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.arc(x,y,RING-14,0,TAU);g.stroke();g.setLineDash([])}
+    circ(x+(q?q.x*k:0),y+(q?q.y*k:0),19,hot?'#ff7a4d':'#e8f2f8');
+    if(!q){g.globalAlpha=.8;g.fillStyle='#13263a';g.font='700 11px system-ui';g.textAlign='center';g.fillText(l?'Fahren':'Zielen',x,y+4);g.textAlign='left'}
+    g.globalAlpha=1}
+}
 function input(p){
   const alone=solo||online,sets=alone?KEY:[KEY[p.i]],k={u:'u',d:'d',l:'l',r:'r',tl:'tl',tr:'tr',f:'f',m:'m'},on=n=>sets.some(q=>keys[q[n]])?1:0;
   const kx=on(k.r)-on(k.l),ky=on(k.d)-on(k.u);
@@ -162,6 +192,11 @@ function input(p){
     if(Math.hypot(x,y)>.3){o.dir=Math.atan2(y,x);o.go=Math.min(1,Math.hypot(x,y))}
     if(Math.hypot(x2,y2)>.35)o.aim=Math.atan2(y2,x2);
     if(gp.buttons[0]?.pressed||gp.buttons[7]?.pressed)o.fire=1;if(gp.buttons[1]?.pressed)o.mine=1}
+  if(touch&&alone){const q=stick.l,a=stick.r,now=performance.now();
+    if(q){const d=Math.hypot(q.x,q.y);if(d>9){o.dir=Math.atan2(q.y,q.x);o.go=clamp(d/RING,.3,1)}}
+    // erst schießen, wenn der Turm in die gezogene Richtung zeigt, das spart Munition
+    if(a){const d=Math.hypot(a.x,a.y);if(d>13){o.aim=Math.atan2(a.y,a.x);if(d>=RING&&Math.abs(angd(p.a+p.ta,o.aim))<.16)o.fire=1}}
+    if(now<tapT)o.fire=1;if(now<mineT)o.mine=1}
   return o;
 }
 
@@ -266,15 +301,30 @@ function outposts(dt){
     if(o.cap>=1){if(o.side>=0)say(S.players[o.side],'Ein Außenposten ging verloren');o.side=c.i;o.cap=0;o.by=-1;Object.assign(S.turrets[o.gun],{side:c.i,hp:60,dead:0});snd('core');say(c,'Außenposten erobert')}
   }
 }
+// Gerettete steigen aus, jubeln neben dem Fahrzeug und gehen dann ins Warme
+const JOY=5.4;
+function welcome(p){
+  const c=dist(p,S.bases[p.i])<BASER?S.bases[p.i]:S.posts.find(o=>o.side===p.i&&dist(p,o)<POSTR)||p,w=Math.atan2(c.y-p.y,c.x-p.x),n=p.aboard;
+  for(let i=0;i<n;i++){let x,y;for(let k=0;k<12;k++){const a=w+(i-(n-1)/2)*.95+(k%2?1:-1)*Math.ceil(k/2)*.5;x=p.x+Math.cos(a)*50;y=p.y+Math.sin(a)*50;if(!solid(x,y,9))break}
+    S.cheer.push({x0:p.x,y0:p.y,x1:x,y1:y,x2:c.x,y2:c.y,look:p.looks[i]??i%4,t:-i*.3})}
+  p.looks=[];
+}
+function joy(h){
+  const t=h.t;if(t<0)return;const go=clamp(t/.7,0,1),home=clamp((t-4.1)/1.3,0,1),party=t>.7&&t<4.1,x=h.x0+(h.x1-h.x0)*go+(h.x2-h.x1)*home*.8,y=h.y0+(h.y1-h.y0)*go+(h.y2-h.y1)*home*.8;
+  const up=party?Math.abs(Math.sin((t-.7)*Math.PI*1.47))*24:0,a=t<.7?Math.atan2(h.y1-h.y0,h.x1-h.x0):Math.atan2(h.y2-h.y1,h.x2-h.x1);
+  g.globalAlpha=clamp(t*5,0,1)*(1-clamp((home-.75)*4,0,1));technician({x,y,look:h.look,a,walk:party?0:t*42,joy:party?1:2,up});
+  if(party)for(let i=0;i<6;i++){const u=(t*.9+i/6)%1,q=i*TAU/6+t;g.globalAlpha=1-u;g.save();g.translate(x+Math.cos(q)*(9+u*20),y-20-u*24+Math.sin(q)*6);g.rotate(t*4+i);box(-2,-1.3,4,2.6,['#ffd98a','#4dffcf','#f07cc4'][i%3]);g.restore()}
+  g.globalAlpha=1;
+}
 function crew(dt){
   for(const p of S.players){if(p.dead>0)continue;
-    if(p.aboard&&(dist(p,S.bases[p.i])<BASER||S.posts.some(o=>o.side===p.i&&dist(p,o)<POSTR))){p.saved+=p.aboard;say(p,p.aboard>1?`${p.aboard} Techniker gerettet`:'Techniker gerettet');p.aboard=0;snd('core');checkWin(p)}
+    if(p.aboard&&(dist(p,S.bases[p.i])<BASER||S.posts.some(o=>o.side===p.i&&dist(p,o)<POSTR))){p.saved+=p.aboard;say(p,p.aboard>1?`${p.aboard} Techniker gerettet`:'Techniker gerettet');welcome(p);p.aboard=0;snd('core');checkWin(p)}
   }
   for(const h of S.people){
     let n=null,d=135;for(const p of S.players)if(!(p.dead>0)){const e=dist(p,h);if(e<d){d=e;n=p}}
     if(!n)continue;const v=Math.hypot(n.vx,n.vy),w=Math.atan2(n.y-h.y,n.x-h.x);
     if(n.aboard>=SEATS){if(d<34&&n.noteT<0)say(n,'Kein Platz mehr an Bord')}
-    else if(d<33&&v<95){h.off=1;n.aboard++;snd('core');say(n,`Techniker an Bord (${n.aboard} von ${SEATS})`);continue}
+    else if(d<33&&v<95){h.off=1;n.aboard++;n.looks.push(h.look);snd('core');say(n,`Techniker an Bord (${n.aboard} von ${SEATS})`);continue}
     // zur Hilfe laufen, vor schnellen Fahrzeugen zur Seite springen
     const run=v<95&&n.aboard<SEATS?34:d<48&&v>=95?-150:0,a=run<0?w+(Math.sin(w-Math.atan2(n.vy,n.vx))>0?.9:-.9):w;
     if(run){const mx=Math.cos(a)*run*dt,my=Math.sin(a)*run*dt;h.a=run<0?a+Math.PI:a;h.walk+=Math.abs(run)*dt;if(!solid(h.x+mx,h.y,8))h.x+=mx;if(!solid(h.x,h.y+my,8))h.y+=my}
@@ -319,6 +369,7 @@ function explore(p){
 function sparks(dt){
   for(const f of S.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy*=.95}
   S.fx=S.fx.filter(f=>f.t>0);
+  for(const h of S.cheer)h.t+=dt;S.cheer=S.cheer.filter(h=>h.t<JOY);
 }
 function step(dt){
   time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);outposts(dt);crew(dt);
@@ -411,7 +462,7 @@ function startOnline(){
 function snapshot(){
   if(evq.length){sendE({k:'ev',l:evq});evq=[]}
   sendS({q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
-    s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))});
+    s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))});
 }
 function onEvent(m){
   if(m.k==='pause')return setPause(m.v,true);
@@ -431,7 +482,7 @@ function onState(m){
     const n=m.p[i],jump=(p.dead>0)!==(n.dead>0)||Math.hypot(n.x-p.x,n.y-p.y)>130,own=i===1,old={x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,shake:p.shake};Object.assign(p,n);p.shake=Math.max(n.shake,old.shake);
     if(!jump){const k=own?.12:.4;p.x=old.x+(n.x-old.x)*k;p.y=old.y+(n.y-old.y)*k;p.a=old.a+angd(old.a,n.a)*k;p.ta=old.ta+angd(old.ta,n.ta)*k;if(own){p.vx=old.vx+(n.vx-old.vx)*k;p.vy=old.vy+(n.vy-old.vy)*k}}
   });
-  S.shells=m.s;S.mines=m.m;S.kits=m.k;S.cores=m.c;S.storm=m.w;{const o=S.yeti,n=m.y;if(o.on&&n.on&&dist(o,n)<130){n.x=o.x+(n.x-o.x)*.4;n.y=o.y+(n.y-o.y)*.4}S.yeti=n}m.u.forEach(([a,d,e],i)=>{S.turrets[i].a=a;S.turrets[i].dead=d;S.turrets[i].side=e});m.o.forEach(([a,b,c],i)=>Object.assign(S.posts[i],{side:a,cap:b,by:c}));S.people=m.h;m.d.forEach((h,i)=>S.depots[i].hp=h);
+  S.shells=m.s;S.mines=m.m;S.kits=m.k;S.cores=m.c;S.storm=m.w;{const o=S.yeti,n=m.y;if(o.on&&n.on&&dist(o,n)<130){n.x=o.x+(n.x-o.x)*.4;n.y=o.y+(n.y-o.y)*.4}S.yeti=n}m.u.forEach(([a,d,e],i)=>{S.turrets[i].a=a;S.turrets[i].dead=d;S.turrets[i].side=e});m.o.forEach(([a,b,c],i)=>Object.assign(S.posts[i],{side:a,cap:b,by:c}));S.people=m.h;S.cheer=m.j;m.d.forEach((h,i)=>S.depots[i].hp=h);
   S.patrols=m.e.map((n,i)=>{const o=S.patrols[i];return o&&Math.hypot(o.x-n.x,o.y-n.y)<130?{...n,x:o.x+(n.x-o.x)*.4,y:o.y+(n.y-o.y)*.4}:n});
 }
 /* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
@@ -446,7 +497,7 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0)return;if(v)menu('Pause. Mit P geht es weiter.');else{paused=false;$('menu').hidden=true}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(!S||S.over>=0)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter.');$('bgo').hidden=false;stick.l=stick.r=null}else{paused=false;$('menu').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
   const p=S.players,me=online==='guest'?1:0,head=connected||solo?(S.over===me?'Du gewinnst':(solo?'Der Computer':NAME[S.over])+' gewinnt'):NAME[S.over]+' gewinnt';
   const w=S.why,own=connected||solo,who=w&&(own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat');
@@ -481,6 +532,7 @@ addEventListener('hashchange',fromLink);
 $('b3').onclick=()=>{$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 $('nh').onclick=hostGame;$('nj').onclick=joinGame;
 $('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Kopieren',2000)};
+if(navigator.share){$('nshare').hidden=false;$('nshare').onclick=()=>navigator.share({text:$('nout').value}).catch(()=>{})}
 $('bgo').onclick=e=>{e.target.blur();if(S.over<0)setPause(false);else if(online==='host')startOnline();else{sendE({k:'again'});$('msg').textContent='Die nächste Runde startet gleich …'}};
 $('bend').onclick=()=>{hangup();menu('Verbindung getrennt.')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&connected&&!paused)setPause(true)});
@@ -644,15 +696,19 @@ function ammoDepot(d,full){
 }
 /* Yeti: zottelig, blaugrau, mit Moosbart und kurzen Stummelhörnern */
 function drawYeti(y){
-  const s=Math.sin(y.walk*.16),flip=Math.cos(y.a)<0?-1:1;g.fillStyle='#2b4a6455';g.beginPath();g.ellipse(y.x+7,y.y+24,26,10,0,0,TAU);g.fill();
-  g.save();g.translate(y.x,y.y-Math.abs(s)*2);g.scale(flip*1.3,1.3);
+  // aufrecht: lange Beine, schmale Hüfte, breite Schultern, Arme schwingen gegengleich
+  const s=Math.sin(y.walk*.13),side=.35+.65*Math.abs(Math.cos(y.a)),flip=Math.cos(y.a)<0?-1:1;g.fillStyle='#2b4a6455';g.beginPath();g.ellipse(y.x+5,y.y+27,24,8,0,0,TAU);g.fill();
+  g.save();g.translate(y.x,y.y+2-(1-Math.abs(s))*3);g.scale(flip*1.3,1.3);
   const fur=(cx,cy,a,b,n,c,o=0)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<n*2;i++){const q=i*Math.PI/n+o,l=i%2?.86:1.1;g.lineTo(cx+Math.cos(q)*a*l,cy+Math.sin(q)*b*l)}g.closePath();g.fill()};
-  for(const k of[-1,1]){fur(k*6.5,15+s*k*3,6,7,7,'#7f9fbd');g.fillStyle='#3d4c63';g.beginPath();g.ellipse(k*6.5+2,20+s*k*3,5.5,2.8,0,0,TAU);g.fill()}
-  fur(-14,3-s*4,5.5,12,8,'#86a6c3',.2);fur(0,2,15.5,16,15,'#6f90b0');fur(-1,0,13.5,14,14,'#a9c4da',.1);fur(-3,-3,9,9,11,'#cfe0ed',.2);
-  fur(14,3+s*4,5.5,12,8,'#93b1cc',.1);circ(14,14+s*4,3.6,'#3d4c63');circ(-14,14-s*4,3.6,'#3d4c63');
-  fur(3,-15,11,10,12,'#a9c4da');for(const k of[-1,1])poly([[3+k*6,-22],[3+k*12,-29],[3+k*10,-20]],'#d8c39a');
-  g.fillStyle='#46566e';g.beginPath();g.ellipse(6,-14,7,6.3,0,0,TAU);g.fill();const b=(time%3.7)<.12?.4:2.1;for(const x of[3.6,9]){g.fillStyle='#ffe27a';g.beginPath();g.ellipse(x,-16,2.1,b,0,0,TAU);g.fill();if(b>1)circ(x+.6,-15.8,.9,'#1b2530')}
-  g.fillStyle='#2b3850';g.beginPath();g.ellipse(6.6,-12.6,1.8,1.2,0,0,TAU);g.fill();fur(6,-8.5,6,3.6,8,'#7fae7c');g.restore();
+  const limb=(x0,y0,x1,y1,x2,y2,w0,w2,c)=>{for(let i=0;i<=7;i++){const t=i/7,u=1-t,w=w0+(w2-w0)*t;fur(u*u*x0+2*u*t*x1+t*t*x2,u*u*y0+2*u*t*y1+t*t*y2,w,w*1.15,7,c,i*.4)}};
+  const leg=(k,c)=>{const q=s*k,fx=k*4.5+q*8*side,fy=19-Math.max(0,q)*3.5;limb(k*4.5,1,k*5+Math.max(0,q)*5*side+1,10,fx,fy-3,5.6,3.9,c);g.fillStyle='#3d4c63';g.beginPath();g.ellipse(fx+2.4,fy,6,2.7,0,0,TAU);g.fill()};
+  const arm=(k,c)=>{const q=-s*k,hx=k*14.5+q*8*side,hy=5-Math.abs(q)*2;limb(k*11,-15,k*17+q*2,-5,hx,hy,5,3.5,c);circ(hx+.5,hy+3,3.3,'#3d4c63')};
+  arm(-1,'#7f9fbd');leg(-1,'#7f9fbd');leg(1,'#93b1cc');
+  fur(0,-1,8.6,8,11,'#6f90b0');fur(0,-10,13.4,10.5,14,'#6f90b0');fur(0,-1.5,7.4,7.4,10,'#a9c4da',.1);fur(0,-10.5,12,9.4,13,'#a9c4da',.1);fur(1.5,-7,7,8.6,10,'#cfe0ed',.2);
+  arm(1,'#93b1cc');
+  g.translate(1.5,-25);for(const k of[-1,1])poly([[k*5,-6],[k*10.5,-13],[k*8.5,-3.5]],'#d8c39a');fur(0,0,9.2,9,12,'#a9c4da');
+  g.fillStyle='#46566e';g.beginPath();g.ellipse(2,.8,6,5.6,0,0,TAU);g.fill();const b=(time%3.7)<.12?.4:1.9;for(const x of[-.2,4.6]){g.fillStyle='#ffe27a';g.beginPath();g.ellipse(x,-1,1.9,b,0,0,TAU);g.fill();if(b>1)circ(x+.5,-.8,.8,'#1b2530')}
+  g.fillStyle='#2b3850';g.beginPath();g.ellipse(2.5,1.8,1.6,1.1,0,0,TAU);g.fill();fur(2,5.8,5.2,3.2,8,'#7fae7c');g.restore();
 }
 function outpost(o){
   const c=o.side<0?'#8fa1ae':COL[o.side],l=o.side<0?'#dbe5ec':LITE[o.side],d=o.side<0?'#5d6f7d':DARK[o.side];g.save();g.translate(o.x,o.y);
@@ -666,12 +722,12 @@ function outpost(o){
 }
 const COATS=[['#2aa79b','#1b6f68'],['#e2577d','#96334f'],['#e6b92e','#957415'],['#5d8be0','#365a9e']];
 function technician(h){
-  const [c,d]=COATS[h.look],s=Math.sin(h.walk*.35),wave=Math.sin(time*7+h.x),f=Math.cos(h.a)<0?-1:1;
-  for(let i=0;i<4;i++){const u=(time*.4+i/4)%1;circ(h.x-15+Math.sin(time+i*2)*3+u*9,h.y+4-u*46,2.5+u*9,`rgba(226,84,170,${.42*(1-u)})`)}box(h.x-17,h.y+5,4,8,'#8d2465');circ(h.x-15,h.y+4,2.4,'#ffd0ee');
-  g.fillStyle='#2b4a6450';g.beginPath();g.ellipse(h.x+3,h.y+12,10,4,0,0,TAU);g.fill();g.save();g.translate(h.x,h.y);g.scale(f,1);
+  const [c,d]=COATS[h.look],s=Math.sin(h.walk*.35),up=h.up||0,wave=Math.sin(time*(h.joy===1?16:7)+(h.joy?0:h.x)),f=Math.cos(h.a)<0?-1:1;
+  if(!h.joy)for(let i=0;i<4;i++){const u=(time*.4+i/4)%1;circ(h.x-15+Math.sin(time+i*2)*3+u*9,h.y+4-u*46,2.5+u*9,`rgba(226,84,170,${.42*(1-u)})`)}if(!h.joy){box(h.x-17,h.y+5,4,8,'#8d2465');circ(h.x-15,h.y+4,2.4,'#ffd0ee')}
+  g.fillStyle='#2b4a6450';g.beginPath();g.ellipse(h.x+3,h.y+12,10-up*.15,4-up*.06,0,0,TAU);g.fill();g.save();g.translate(h.x,h.y-up);g.scale(f,1);
   box(-4.5,5,3.6,7+s*1.5,'#26333f');box(1,5,3.6,7-s*1.5,'#26333f');box(-10,-5,5,11,'#6b4d33');box(-10,-5,5,2.5,'#94714f');
   poly([[-6.5,7],[-5.5,-5],[5.5,-5],[6.5,7]],'#17212b');poly([[-5.4,6],[-4.6,-4.4],[4.6,-4.4],[5.4,6]],c);poly([[1,6],[1.4,-4.4],[4.6,-4.4],[5.4,6]],d);box(-5.2,1,10.4,1.8,'#f4f8fa');
-  g.lineCap='round';g.lineWidth=3.4;g.strokeStyle=d;g.beginPath();g.moveTo(4.4,-3);g.lineTo(9+wave*2,-12);g.stroke();g.strokeStyle=c;g.beginPath();g.moveTo(-4.6,-3);g.lineTo(-8-wave*1.5,-10);g.stroke();circ(9+wave*2,-12.5,2,'#26333f');circ(-8-wave*1.5,-10.5,2,'#26333f');g.lineCap='butt';
+  g.lineCap='round';g.lineWidth=3.4;g.strokeStyle=d;g.beginPath();g.moveTo(4.4,-3);g.lineTo(...(h.joy===2?[7+s*2,4]:[9+wave*2,h.joy?-15:-12]));g.stroke();g.strokeStyle=c;g.beginPath();g.moveTo(-4.6,-3);g.lineTo(...(h.joy===2?[-7+s*2,4]:[-8-wave*1.5,h.joy?-15:-10]));g.stroke();if(h.joy===2){circ(7+s*2,4.5,2,'#26333f');circ(-7+s*2,4.5,2,'#26333f')}else{circ(9+wave*2,h.joy?-15.5:-12.5,2,'#26333f');circ(-8-wave*1.5,h.joy?-15.5:-10.5,2,'#26333f')};g.lineCap='butt';
   circ(0,-9,5.8,'#17212b');circ(0,-9,4.9,'#eadfce');circ(.8,-8.6,3.3,'#c98f68');box(-1.4,-10.4,5.4,2.2,'#26333f');box(-.6,-10,1.8,1.1,'#8fd8ff');box(2,-10,1.6,1.1,'#8fd8ff');g.restore();
 }
 function basePad(b,i){
@@ -690,7 +746,7 @@ function bar(x,y,w,v,c,l){g.fillStyle='#0c1826cc';g.fillRect(x-4,y-4,w+8,24);g.f
   g.fillStyle='#fff';g.font='600 12px system-ui';g.textAlign='left';g.fillText(l,x+6,y+12)}
 function view(p,vx,vw,vh){
   g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();
-  const z=clamp(vw/760,.7,1.3),sh=()=>(Math.random()-.5)*(paused?0:p.shake),cx=p.x-vw/z/2+sh(),cy=p.y-vh/z/2+sh();
+  const z=touch?clamp(Math.min(vw/760,vh/560),.7,1.3):clamp(vw/760,.7,1.3),sh=()=>(Math.random()-.5)*(paused?0:p.shake),cx=p.x-vw/z/2+sh(),cy=p.y-vh/z/2+sh();
   g.save();g.translate(vx,0);g.scale(z,z);g.translate(-cx,-cy);
   ground(cx,cy,vw/z,vh/z);
   const near=o=>Math.abs(o.x-p.x)<vw/z/2+60&&Math.abs(o.y-p.y)<vh/z/2+60;
@@ -714,6 +770,7 @@ function view(p,vx,vw,vh){
   for(const c of S.cores)if(c.by<0&&near(c))coreAt(c.x,c.y);
   for(const q of S.players)if(!(q.dead>0)){crawler(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   for(const h of S.people)if(near(h))technician(h);
+  for(const h of S.cheer)joy(h);
   if(S.yeti.on&&near(S.yeti))drawYeti(S.yeti);
   for(const s of S.shells)if(near(s)){const a=Math.atan2(s.vy,s.vx),q=g.createLinearGradient(s.x-Math.cos(a)*38,s.y-Math.sin(a)*38,s.x,s.y);q.addColorStop(0,'rgba(255,170,70,0)');q.addColorStop(1,'rgba(255,205,120,.95)');g.strokeStyle=q;g.lineWidth=5;g.beginPath();g.moveTo(s.x-Math.cos(a)*38,s.y-Math.sin(a)*38);g.lineTo(s.x,s.y);g.stroke();glow(s.x,s.y,14,'255,200,110',.6);circ(s.x,s.y,4.6,'#33240f');circ(s.x,s.y,3,'#fff0c2')}
   for(const f of S.fx)if(near(f)){if(f.k==='smoke'){const u=1-f.t/f.m;circ(f.x,f.y-u*16,f.r*(1+u*1.9),`rgba(58,66,75,${.5*(1-u)})`)}else if(f.k==='flash')glow(f.x,f.y,f.r,'255,225,150',f.t/f.m);
@@ -753,18 +810,22 @@ function view(p,vx,vw,vh){
   const foe=S.players[1-p.i];
   if(S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
   const msg=p.dead>0?'Zerstört. Neustart in '+Math.ceil(p.dead):p.noteT>0?p.note:'';
-  if(msg){g.font='600 17px system-ui';g.textAlign='center';const w=g.measureText(msg).width;g.fillStyle='#0c1826dd';g.fillRect(vx+vw/2-w/2-14,vh-64,w+28,36);g.fillStyle='#fff';g.fillText(msg,vx+vw/2,vh-40)}
+  if(msg){let f=17,w;g.textAlign='center';do{g.font=`600 ${f}px system-ui`;w=g.measureText(msg).width}while(w>vw-44&&--f>10);
+    // bei Touch-Steuerung oben, damit die Daumen nichts verdecken
+    const top=touch&&single(),l=vx+180,q=mx-12,wide=top&&q-l>w+28,x=wide?(l+q)/2:vx+vw/2,y=!top?vh-64:wide?14:Math.max(168,my+H*ms+14);g.fillStyle='#0c1826dd';g.fillRect(x-w/2-14,y,w+28,36);g.fillStyle='#fff';g.fillText(msg,x,y+24)}
   g.restore();
 }
 function render(){
-  const r=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
+  const r=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight,on=touch&&single(),u=on?clamp(Math.min(w,h)/490,.78,1):1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r,0,0,r,0,0);
-  if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w,h);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
+  g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;if(on)$('tp').style.top=168*u+'px';
+  if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w/u,h/u);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
+  if(on&&!paused){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
 }
 addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA')return;
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
+  if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   keys[e.code]=true;if(e.repeat)return;
   if(e.code==='KeyM')muted=!muted;
   if(e.code==='KeyP')setPause(!paused);
@@ -784,5 +845,5 @@ function loop(t){
 start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Zum Einsteigen langsam heranfahren. Kerne kannst du auch stehlen und Außenposten erobern, indem du vier Sekunden in ihrem Kreis bleibst. Munition gibt es nur an den Depots mit gelbem Kreis, Wärme in Basen, eigenen Außenposten und an heißen Quellen. Den Yeti weder überfahren noch erschießen, sonst hast du sofort verloren.`);
 fromLink();
 requestAnimationFrame(loop);
-window.game={get S(){return S},step,start,field,get map(){return map},keys};
+window.game={get S(){return S},step,start,field,get map(){return map},keys,stick};
 </script></body></html>

@@ -35,6 +35,15 @@ P: Pause, M: Ton aus.
 
 Online und gegen den Computer gelten Pfeiltasten und W A S D gleichermaßen, geschossen wird mit Leertaste oder Enter.
 
+### Handy und Tablet
+
+Gegen den Computer und online lässt sich das Spiel mit den Fingern steuern, am besten im Querformat:
+
+- **Links ziehen:** fahren
+- **Rechts ziehen:** Turm drehen, bis zum äußeren Ring ziehen: schießen
+- **Rechts kurz tippen:** ein Schuss
+- **Knöpfe:** Mine legen und Pause
+
 ## Online spielen
 
 Beide brauchen dieselbe Fassung von `index.html`.

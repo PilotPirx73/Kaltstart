@@ -31,3 +31,7 @@ P: Pause, M: Ton aus.
 ## Technik
 
 Eine einzige HTML-Datei mit Canvas und Web Audio, ohne Abhängigkeiten. Grafik, Karten und Klänge entstehen im Code.
+
+## Inspiration
+
+Kernraub ist vom Amiga-Klassiker *Firepower* (1987) inspiriert. Es ist ein eigenständiges Spiel mit eigenem Code, eigener Grafik, eigenen Karten und Klängen, enthält kein Material aus dem Original und steht in keiner Verbindung zu dessen Rechteinhabern.

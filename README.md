@@ -8,15 +8,19 @@ Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läu
 
 ## Ziel
 
-Fünf Reaktorkerne liegen in bewachten Stationen. Wer zuerst drei davon in der eigenen Basis hat, gewinnt. Kerne lassen sich auch aus der gegnerischen Basis stehlen.
+Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktorkerne in der eigenen Basis und zwei gerettete Techniker. Fünf Kerne liegen in bewachten Stationen und lassen sich auch aus der gegnerischen Basis stehlen.
 
-- **Kälte:** Unterwegs kühlt das Fahrzeug aus. Die Basis und heiße Quellen wärmen es wieder auf.
+- **Techniker:** Sie sitzen im Eis fest und machen mit rosa Rauch auf sich aufmerksam. Langsam heranfahren, bis zu drei passen an Bord, dann in die Basis oder zu einem eigenen Außenposten bringen.
+- **Außenposten:** Jede Seite beginnt mit zwei, zwei weitere sind neutral. Vier Sekunden allein im Kreis erobern sie samt Geschütz. Eigene Außenposten wärmen und reparieren.
+- **Kälte:** Unterwegs kühlt das Fahrzeug aus. Basis, eigene Außenposten und heiße Quellen wärmen es wieder auf.
 - **Sonar:** Eine Welle läuft regelmäßig über die Karte und zeigt kurz, wo der Gegner ist. Im Schneesturm ist es gestört.
-- **Depots:** Zerschossene gelbe Lager geben Vorräte frei.
+- **Munition:** Höchstens 20 Schuss. Nachgeladen wird nur an den Munitionsdepots mit gelbem Kreis.
+- **Vorratskisten:** Zerschossene Holzkisten geben Panzerung, Wärme und Minen frei.
+- **Yeti:** Er ist harmlos und scheu. Wer ihn überfährt oder erschießt, verliert sofort.
 - **Eispatrouillen:** Rote Kufenfahrzeuge greifen beide Seiten an.
 - **Schneestürme:** Weniger Sicht und mehr Kälte, dafür verrät kein Pfeil den Kernträger.
 
-Die Landschaft wird für jede Partie neu erzeugt und ist für beide Seiten gleich aufgebaut.
+Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
 
 ## Steuerung
 

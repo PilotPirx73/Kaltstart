@@ -15,12 +15,17 @@ Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktork
 - **Kälte:** Unterwegs kühlt das Fahrzeug aus. Basis, eigene Außenposten und heiße Quellen wärmen es wieder auf.
 - **Sonar:** Eine Welle läuft regelmäßig über die Karte und zeigt kurz, wo der Gegner ist. Im Schneesturm ist es gestört.
 - **Munition:** Höchstens 20 Schuss. Nachgeladen wird nur an den Munitionsdepots mit gelbem Kreis.
-- **Vorratskisten:** Zerschossene Holzkisten geben Panzerung, Wärme und Minen frei.
+- **Vorratskisten:** Holzkisten mit grünem Plus lassen sich aufschießen und geben Panzerung, Wärme und Minen frei.
+- **Gletscherspalten:** Wer hineinfährt, stürzt ab und startet in der Basis neu. Ein Warndreieck blinkt, wenn du auf eine Spalte zufährst.
 - **Yeti:** Er ist harmlos und scheu. Wer ihn überfährt oder erschießt, verliert sofort.
 - **Eispatrouillen:** Rote Kufenfahrzeuge greifen beide Seiten an.
 - **Schneestürme:** Weniger Sicht und mehr Kälte, dafür verrät kein Pfeil den Kernträger.
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
+
+## Schwierigkeit
+
+Leicht, Mittel oder Schwer, wählbar im Menü für alle Spielarten. Die Stufe bestimmt, wie stark, schnell und weit Geschütze und Patrouillen schießen, wie viele Patrouillen unterwegs sind, wie schnell man auskühlt und wie gut der Computergegner ist. Online gilt die Stufe der Person, die das Spiel eröffnet.
 
 ## Steuerung
 

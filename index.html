@@ -12,6 +12,7 @@ h1{margin:0 0 6px;font-size:46px;line-height:1.1}p{margin:0 0 16px;color:#b9cedd
 button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border:0;border-radius:6px;background:#ff9a3d;color:#1b1206;cursor:pointer}
 button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
+#lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden]{display:none}
 #pad #tp{left:12px;top:142px}#pad #tm{right:14px;bottom:132px;width:62px;height:62px;font-size:14px;background:#7d2f2fd9}#pad #tm.on{background:#d9542b}#pad svg{width:18px;height:18px;fill:#fff}
 #thelp{display:none}.touch #thelp{display:block}.touch #keys,.touch #b2{display:none}.touch #b1{background:#ff9a3d;color:#1b1206}.touch textarea{font-size:16px}
@@ -19,6 +20,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 </style></head><body><canvas id="c"></canvas>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
+<div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
@@ -40,6 +42,11 @@ const T=48,W=136,H=100,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,NEED=3,BASER=110,AMMO=20
 const COL=['#ff9a3d','#b07cff'],NAME=['Orange','Violett'],TAU=Math.PI*2;
 let map,wallHp,vents,pads=[],S=null,solo=false,paused=true,muted=false,time=0;
 const keys={};
+// dmg: Schaden durch Geschütze, Patrouillen und Computergegner; react: Zielzeit in Sekunden; bot: Fahrtempo des Computergegners
+const LEVELS=[{name:'Leicht',dmg:.4,cd:2,range:.7,react:1.1,turn:.7,pat:2,bot:.5,bcd:1.8,wob:.2,cold:.65},
+ {name:'Mittel',dmg:.7,cd:1.4,range:.85,react:.5,turn:.85,pat:3,bot:.6,bcd:1.2,wob:.11,cold:.85},
+ {name:'Schwer',dmg:1,cd:1,range:1,react:0,turn:1,pat:5,bot:.7,bcd:.9,wob:.06,cold:1}];
+let L=LEVELS[0];
 const idx=(x,y)=>y*W+x, inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const tile=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return inside(x,y)?map[idx(x,y)]:ROCK};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -54,6 +61,7 @@ function snd(kind){
   if(muted||!ac)return;
   const t=ac.currentTime,v=ac.createGain();v.connect(ac.destination);
   if(kind==='yeti'){const o=ac.createOscillator();o.type='sawtooth';o.connect(v);o.frequency.setValueAtTime(190,t);o.frequency.linearRampToValueAtTime(260,t+.25);o.frequency.exponentialRampToValueAtTime(60,t+1.1);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1.2);o.start(t);o.stop(t+1.2);return}
+  if(kind==='fall'){const o=ac.createOscillator();o.type='triangle';o.connect(v);o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(70,t+.9);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1);o.start(t);o.stop(t+1);return}
   if(kind==='core'||kind==='win'){
     const o=ac.createOscillator();o.type='triangle';o.connect(v);
     (kind==='win'?[330,415,494,659]:[392,587]).forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.11));
@@ -66,7 +74,7 @@ function snd(kind){
 }
 
 /* ---------- Landschaft: punktsymmetrisch, damit beide gleiche Chancen haben ---------- */
-function generate(){
+function generate(){S=null;
   chunks.clear();
   map=new Uint8Array(W*H);wallHp=new Uint8Array(W*H).fill(2);
   const grid=s=>Array.from({length:(W/s+2|0)*(H/s+2|0)},Math.random);
@@ -129,27 +137,59 @@ function generate(){
 
 /* ---------- Spielzustand ---------- */
 const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
-function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,ammo:AMMO,aboard:0,looks:[],saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
+function newPlayer(i,b){return{i,x:b.x,y:b.y,a:i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[]});
+const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
 function start(one,net){
   if(!net)hangup();solo=one;S=blank(generate());
-  for(let i=0;i<5;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
+  for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=false;$('menu').hidden=true;time=0;
   audio();
 }
-function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;$('menu').hidden=false;paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
+function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
+// Bauten sind runde Hindernisse: Fahrzeuge, Yeti und Techniker gleiten daran entlang
+function* builds(){
+  for(const t of S.turrets)yield{x:t.x,y:t.y,r:19};
+  for(const d of S.depots)if(d.hp>0)yield{x:d.x,y:d.y,r:20,crate:1};
+  for(const d of S.ammo)yield{x:d.x,y:d.y,r:25};
+  for(const o of S.posts)yield{x:o.x-6,y:o.y+3,r:25};
+}
+function bump(o,r){
+  let hit=null;
+  for(const b of builds()){
+    const dx=o.x-b.x,dy=o.y-b.y,q=b.r+r;if(Math.abs(dx)>=q||Math.abs(dy)>=q)continue;const d=Math.hypot(dx,dy);if(d>=q)continue;
+    const nx=d>.01?dx/d:1,ny=d>.01?dy/d:0,x=b.x+nx*q,y=b.y+ny*q;hit=b;
+    if(!solid(x,y,r)){o.x=x;o.y=y}else if(!solid(x,o.y,r))o.x=x;else if(!solid(o.x,y,r))o.y=y;
+    if(o.vx!==undefined){const v=o.vx*nx+o.vy*ny;if(v<0){o.vx-=v*nx;o.vy-=v*ny}}
+  }
+  return hit;
+}
 function solid(x,y,r){for(const dx of[-r,r])for(const dy of[-r,r])if(tile(x+dx,y+dy)>=ROCK)return true;return false}
 function sight(a,b){const n=Math.ceil(dist(a,b)/14);for(let i=1;i<n;i++){const t=tile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);if(t===ROCK||t===WALL)return false}return true}
 function burst(x,y,n,c){emit({k:'b',x,y,n,c});for(let i=0;i<n;i++){const a=Math.random()*TAU,v=30+Math.random()*170;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.3+Math.random()*.5,c,r:2+Math.random()*4})}
   if(n>=25){S.fx.push({x,y,vx:0,vy:0,t:.28,m:.28,k:'flash',r:95});for(let i=0;i<11;i++){const t=.8+Math.random()*.9;S.fx.push({x,y,vx:(Math.random()-.5)*95,vy:(Math.random()-.5)*95,t,m:t,k:'smoke',r:7+Math.random()*8})}}}
 function scar(x,y){emit({k:'c',x,y});S.scars.push({x,y,h:Math.random()*TAU});if(S.scars.length>80)S.scars.shift()}
-function fire(o,a,side){S.shells.push({x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});snd('shot')}
+function fire(o,a,side,npc=false){S.shells.push({npc,x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});snd('shot')}
+// Fahrzeuge der Menschen können in Spalten stürzen, der Computergegner hält vorher an
+const isBot=p=>solo&&p.i===1;
+function blocked(p,x,y,q){if(isBot(p))return solid(x,y,q);for(const dx of[-q,q])for(const dy of[-q,q]){const t=tile(x+dx,y+dy);if(t===ROCK||t===WALL)return true}return false}
+function brink(p){
+  const gap=q=>[[q,0],[-q,0],[0,q],[0,-q]].filter(([i,j])=>tile(p.x+i,p.y+j)===GAP).length;
+  if(tile(p.x,p.y)===GAP&&gap(8)===4){
+    const f={i:p.i,x:p.x,y:p.y,a:p.a,ta:p.ta};tumble(f);emit({k:'f',f});p.x=p.safe.x;p.y=p.safe.y;p.vx=p.vy=0;p.hp=0;p.fell=1;perish(p,-1);return true}
+  if(tile(p.x,p.y)!==GAP&&!gap(26))p.safe={x:p.x,y:p.y};
+  p.gw-=1/60;if(p.gw<=0&&!(p.noteT>0)&&ahead(p)){p.gw=25;say(p,'Achtung, Gletscherspalte!')}
+}
+function ahead(p){const v=Math.hypot(p.vx,p.vy);if(v<40)return null;for(let l=16;l<125;l+=8){const x=p.x+p.vx/v*l,y=p.y+p.vy/v*l,t=tile(x,y);if(t===GAP)return{x,y};if(t>=ROCK)return null}return null}
+function tumble(f){S.falls.push({...f,t:0});burst(f.x,f.y,14,'#eef6fb');snd('fall')}
 function hurt(p,d,by){
   if(p.dead>0)return;p.hp-=d;if(d>5)p.shake=11;if(p.hp>0)return;
-  burst(p.x,p.y,45,COL[p.i]);burst(p.x,p.y,25,'#fff3c4');snd('boom');scar(p.x,p.y);p.dead=3;
+  burst(p.x,p.y,45,COL[p.i]);burst(p.x,p.y,25,'#fff3c4');snd('boom');scar(p.x,p.y);p.fell=0;perish(p,by);
+}
+function perish(p,by){
+  p.dead=3;
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
   // Mitfahrer steigen unverletzt aus und warten auf den Nächsten
@@ -202,10 +242,11 @@ function input(p){
 
 /* ---------- Computergegner: Dijkstra-Feld vom Ziel aus, Eiswände sind teuer, aber passierbar ---------- */
 function field(tx,ty,walls=true){
-  const d=new Uint16Array(W*H).fill(65535),q=[[idx(tx,ty)]];d[idx(tx,ty)]=0;
+  const d=new Uint16Array(W*H).fill(65535),q=[[idx(tx,ty)]],slow=new Set();d[idx(tx,ty)]=0;
+  if(S)for(const b of builds()){const cx=b.x/T|0,cy=b.y/T|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(Math.hypot((cx+i+.5)*T-b.x,(cy+j+.5)*T-b.y)<b.r+16)slow.add(idx(cx+i,cy+j))}
   for(let c=0;c<q.length;c++){const l=q[c];if(!l)continue;for(let i=0;i<l.length;i++){const n=l[i];if(d[n]!==c)continue;
     const x=n%W,y=n/W|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!inside(x+a,y+b))continue;const m=idx(x+a,y+b),t=map[m];
-      if(t===ROCK||t===GAP||(t===WALL&&!walls))continue;const e=c+(t===WALL?7:1);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
+      if(t===ROCK||t===GAP||(t===WALL&&!walls))continue;const e=c+(t===WALL?7:1)+(slow.has(m)?8:0);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
   return d;
 }
 function bot(p,dt){
@@ -230,9 +271,9 @@ function bot(p,dt){
   if(goal.per&&dist(p,goal)<110)o.go*=.45;
   if(p.back>0){p.back-=dt;o.dir=null;o.go=-.6;o.turn=.7}
   else if(o.go&&Math.hypot(p.vx,p.vy)<12){p.stuck+=dt;if(p.stuck>1.4){p.stuck=0;p.back=.5}}else p.stuck=0;
-  let t=null,td=430*vis();for(const e of[foe,...S.turrets,...S.patrols])if(e!==p&&!(e.dead>0)&&e.side!==p.i&&dist(p,e)<td&&sight(p,e)){t=e;td=dist(p,e)}
+  let t=null,td=430*vis()*L.range;for(const e of[foe,...S.turrets,...S.patrols])if(e!==p&&!(e.dead>0)&&e.side!==p.i&&dist(p,e)<td&&sight(p,e)){t=e;td=dist(p,e)}
   if(!t&&n&&n.w)t=n;
-  if(t){o.aim=Math.atan2(t.y-p.y,t.x-p.x)+Math.sin(time*2.3)*.06;if(Math.abs(angd(p.a+p.ta,o.aim))<.1)o.fire=1}
+  if(t){o.aim=Math.atan2(t.y-p.y,t.x-p.x)+Math.sin(time*2.3)*L.wob;if(Math.abs(angd(p.a+p.ta,o.aim))<.1)o.fire=1}
   const ye=S.yeti;if(ye.on){const w=Math.atan2(ye.y-p.y,ye.x-p.x),d=dist(p,ye),q=angd(p.a+p.ta,w);
     if(Math.abs(q)<1.4&&d<560&&Math.abs(Math.sin(q))*d<60)o.fire=0;
     if(d<150&&o.dir!==null){const e=angd(w,o.dir);if(Math.abs(e)<1.3)o.dir=w+(e<0?-1.5:1.5)}if(d<75&&o.dir===null)o.go=0}
@@ -249,13 +290,13 @@ function waypoint(far){
 }
 function patrol(e,dt){
   if(e.dead>0){e.dead-=dt;if(e.dead<=0){const w=waypoint(true);Object.assign(e,{x:w.x,y:w.y,hp:40,dead:0,path:null})}return}
-  e.cd-=dt;e.life-=dt;let foe=null,d=380*vis();
+  e.cd-=dt;e.life-=dt;let foe=null,d=380*vis()*L.range;
   for(const p of S.players)if(!(p.dead>0)&&dist(p,S.bases[p.i])>330&&dist(p,e)<d&&sight(e,p)){foe=p;d=dist(p,e)}
   let dir=null;
   if(foe){
     const w=Math.atan2(foe.y-e.y,foe.x-e.x);e.ta=turnTo(e.ta,w,2.4*dt);dir=d>210?w:d<130?w+Math.PI:w+Math.PI/2;e.path=null;
-    if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.6;fire(e,e.ta,-1)}
-  }else{
+    if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.6*L.cd;fire(e,e.ta,-1,true)}
+  }else{e.cd=Math.max(e.cd,L.react);
     const x=e.x/T|0,y=e.y/T|0;
     if(!e.path||e.path[idx(x,y)]<2||e.path[idx(x,y)]===65535||e.life<0){const w=waypoint(false);e.path=field(w.x/T|0,w.y/T|0,false);e.life=45}
     let b=e.path[idx(x,y)],n=null;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+i,y+j)&&e.path[idx(x+i,y+j)]<b){b=e.path[idx(x+i,y+j)];n={x:(x+i+.5)*T,y:(y+j+.5)*T}}
@@ -263,7 +304,7 @@ function patrol(e,dt){
   }
   if(dir===null)return;
   e.a=turnTo(e.a,dir,4*dt);const v=105*Math.max(0,Math.cos(angd(e.a,dir)))*dt,mx=Math.cos(e.a)*v,my=Math.sin(e.a)*v;
-  if(!solid(e.x+mx,e.y,13))e.x+=mx;if(!solid(e.x,e.y+my,13))e.y+=my;
+  if(!solid(e.x+mx,e.y,13))e.x+=mx;if(!solid(e.x,e.y+my,13))e.y+=my;bump(e,13);
 }
 /* Der Yeti ist harmlos und scheu. Wer ihn überfährt oder erschießt, verliert sofort */
 function lose(i,how){if(S.over>=0)return;S.over=1-i;S.why={i,how};snd('yeti')}
@@ -284,7 +325,7 @@ function yeti(dt){
     if(!y.path||y.path[idx(cx,cy)]<2||y.path[idx(cx,cy)]===65535||y.life<0){const w=waypoint(false);y.path=field(w.x/T|0,w.y/T|0,false);y.life=40;y.rest=1.5+Math.random()*3}
     let b=y.path[idx(cx,cy)];for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(cx+i,cy+j)&&y.path[idx(cx+i,cy+j)]<b){b=y.path[idx(cx+i,cy+j)];dir=Math.atan2((cy+j+.5)*T-y.y,(cx+i+.5)*T-y.x)}
   }
-  if(dir!==null){y.a=turnTo(y.a,dir,6*dt);y.walk+=v*dt;const mx=Math.cos(dir)*v*dt,my=Math.sin(dir)*v*dt;if(!solid(y.x+mx,y.y,12))y.x+=mx;if(!solid(y.x,y.y+my,12))y.y+=my}
+  if(dir!==null){y.a=turnTo(y.a,dir,6*dt);y.walk+=v*dt;const mx=Math.cos(dir)*v*dt,my=Math.sin(dir)*v*dt;if(!solid(y.x+mx,y.y,12))y.x+=mx;if(!solid(y.x,y.y+my,12))y.y+=my;bump(y,12)}
   for(const p of live)if(dist(p,y)<27&&Math.hypot(p.vx,p.vy)>35)lose(p.i,'überfahren');
 }
 function checkWin(p){
@@ -327,7 +368,7 @@ function crew(dt){
     else if(d<33&&v<95){h.off=1;n.aboard++;n.looks.push(h.look);snd('core');say(n,`Techniker an Bord (${n.aboard} von ${SEATS})`);continue}
     // zur Hilfe laufen, vor schnellen Fahrzeugen zur Seite springen
     const run=v<95&&n.aboard<SEATS?34:d<48&&v>=95?-150:0,a=run<0?w+(Math.sin(w-Math.atan2(n.vy,n.vx))>0?.9:-.9):w;
-    if(run){const mx=Math.cos(a)*run*dt,my=Math.sin(a)*run*dt;h.a=run<0?a+Math.PI:a;h.walk+=Math.abs(run)*dt;if(!solid(h.x+mx,h.y,8))h.x+=mx;if(!solid(h.x,h.y+my,8))h.y+=my}
+    if(run){const mx=Math.cos(a)*run*dt,my=Math.sin(a)*run*dt;h.a=run<0?a+Math.PI:a;h.walk+=Math.abs(run)*dt;if(!solid(h.x+mx,h.y,8))h.x+=mx;if(!solid(h.x,h.y+my,8))h.y+=my;bump(h,8)}
   }
   S.people=S.people.filter(h=>!h.off);
   if(S.people.length<4&&(S.newP-=dt)<=0){S.newP=25;const w=waypoint(false);S.people.push(person(w.x,w.y))}
@@ -355,10 +396,11 @@ function drive(p,o,carry,dt){
     const before=p.a;
     if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
     if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-    const ice=tile(p.x,p.y)===ICE,sp=(carry?140:190)*o.go*(solo&&p.i===1?.7:1),k=1-Math.exp(-(ice?1:3)*dt);
+    const ice=tile(p.x,p.y)===ICE,sp=(carry?140:190)*o.go*(isBot(p)?L.bot:1),k=1-Math.exp(-(ice?1:3)*dt);
     p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
-    if(!solid(p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
-    if(!solid(p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
+    if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
+    if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
+    const b=bump(p,15);if(b&&b.crate&&!(p.noteT>0))say(p,'Vorratskiste: aufschießen und einsammeln');
 }
 function track(p){
     if(Math.hypot(p.x-p.mx,p.y-p.my)>11){if(tile(p.x,p.y)===SNOW)S.marks.push({x:p.x,y:p.y,a:p.a});p.mx=p.x;p.my=p.y;if(S.marks.length>1400)S.marks.shift()}
@@ -370,26 +412,27 @@ function sparks(dt){
   for(const f of S.fx){f.t-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.95;f.vy*=.95}
   S.fx=S.fx.filter(f=>f.t>0);
   for(const h of S.cheer)h.t+=dt;S.cheer=S.cheer.filter(h=>h.t<JOY);
+  for(const f of S.falls)f.t+=dt;S.falls=S.falls.filter(f=>f.t<1);
 }
 function step(dt){
   time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);outposts(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=S.bases[p.i];
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:p.i?Math.PI:0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,path:null});continue}
-    const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);
+    const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(!isBot(p)&&brink(p))continue;
     p.cd-=dt;p.mcd-=dt;
     track(p);
     for(const k of S.kits)if(dist(p,k)<30){k.off=1;p.hp=Math.min(100,p.hp+40);p.heat=Math.min(100,p.heat+40);p.mines=Math.min(5,p.mines+2);snd('core');say(p,'Vorräte aufgenommen')}
     S.kits=S.kits.filter(k=>!k.off);
     for(const d of S.ammo)if(dist(p,d)<62&&p.ammo<AMMO){p.ld=(p.ld||0)+dt;if(p.ld>.22){p.ld=0;p.ammo++;snd('hit');if(p.ammo===AMMO)say(p,'Munition voll')}}
     if(o.fire&&p.cd<=0&&p.ammo<=0){p.cd=.6;snd('hit');say(p,'Keine Munition! Fahr zu einem Munitionsdepot')}
-    if(o.fire&&p.cd<=0){p.ammo--;p.cd=solo&&p.i===1?.9:.6;fire(p,p.a+p.ta,p.i);p.shake=Math.max(p.shake,4);p.vx-=Math.cos(p.a+p.ta)*28;p.vy-=Math.sin(p.a+p.ta)*28}
+    if(o.fire&&p.cd<=0){p.ammo--;p.cd=isBot(p)?L.bcd:.6;fire(p,p.a+p.ta,p.i,isBot(p));p.shake=Math.max(p.shake,4);p.vx-=Math.cos(p.a+p.ta)*28;p.vy-=Math.sin(p.a+p.ta)*28}
     if(o.mine&&p.mcd<=0&&p.mines>0){p.mcd=.6;p.mines--;S.mines.push({x:p.x,y:p.y,side:p.i,t:0})}
     const atHome=dist(p,home)<BASER;
     if(atHome){p.heat=Math.min(100,p.heat+40*dt);p.hp=Math.min(100,p.hp+18*dt);p.mines=3}
     else if(S.posts.some(o=>o.side===p.i&&dist(p,o)<POSTR)){p.heat=Math.min(100,p.heat+30*dt);p.hp=Math.min(100,p.hp+7*dt)}
     else if(vents.some(v=>dist(p,v)<70))p.heat=Math.min(100,p.heat+28*dt);
-    else p.heat=Math.max(0,p.heat-(1.1+S.storm.k)*dt);
+    else p.heat=Math.max(0,p.heat-(1.1+S.storm.k)*(isBot(p)?1:L.cold)*dt);
     if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärm dich auf');
     if(p.heat<=0)hurt(p,5*dt,-1);
     if(p.dead>0)continue;
@@ -405,17 +448,17 @@ function step(dt){
     explore(p);
   }
   const[a,b]=S.players;if(!(a.dead>0)&&!(b.dead>0)){const d=dist(a,b);if(d<34&&d>0){const q=(34-d)/2,nx=(a.x-b.x)/d,ny=(a.y-b.y)/d;
-    for(const[p,s]of[[a,1],[b,-1]])if(!solid(p.x+nx*q*s,p.y+ny*q*s,15)){p.x+=nx*q*s;p.y+=ny*q*s}}}
+    for(const[p,s]of[[a,1],[b,-1]])if(!blocked(p,p.x+nx*q*s,p.y+ny*q*s,15)){p.x+=nx*q*s;p.y+=ny*q*s}}}
   for(const t of S.turrets){
     if(t.dead>0){t.dead-=dt;if(t.dead<=0&&t.side>=0){t.hp=60;t.dead=0}else if(t.dead<=0)t.dead=1e9;continue}
-    t.cd-=dt;let f=null,d=330*vis();for(const p of S.players)if(!(p.dead>0)&&p.i!==t.side&&dist(p,t)<d&&sight(t,p)){f=p;d=dist(p,t)}
-    if(f){const w=Math.atan2(f.y-t.y,f.x-t.x);t.a=turnTo(t.a,w,1.9*dt);if(t.cd<=0&&Math.abs(angd(t.a,w))<.12){t.cd=1.25;fire(t,t.a,t.side)}}
+    t.cd-=dt;let f=null,d=330*vis()*L.range;for(const p of S.players)if(!(p.dead>0)&&p.i!==t.side&&dist(p,t)<d&&sight(t,p)){f=p;d=dist(p,t)}
+    if(f){const w=Math.atan2(f.y-t.y,f.x-t.x);t.a=turnTo(t.a,w,1.9*L.turn*dt);if(t.cd<=0&&Math.abs(angd(t.a,w))<.12){t.cd=1.25*L.cd;fire(t,t.a,t.side,true)}}else t.cd=Math.max(t.cd,L.react);
   }
   for(const s of S.shells){
     s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const k=tile(s.x,s.y);
     if(k===ROCK||k===WALL){s.t=0;burst(s.x,s.y,6,'#d6f1ff');snd('hit');
       if(k===WALL){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,'#a9dcf2')}}}
-    for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;burst(s.x,s.y,10,'#ffd27a');snd('hit');hurt(p,20,s.side)}
+    for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;burst(s.x,s.y,10,'#ffd27a');snd('hit');hurt(p,s.npc&&!isBot(p)?20*L.dmg:20,s.side)}
     for(const t of S.turrets)if(s.t>0&&t.side!==s.side&&!(t.dead>0)&&dist(s,t)<20){s.t=0;t.hp-=20;burst(s.x,s.y,10,'#ffd27a');snd('hit');
       if(t.hp<=0){t.dead=t.side<0?1e9:40;burst(t.x,t.y,35,'#ffb35c');scar(t.x,t.y);snd('boom')}}
   }
@@ -461,7 +504,7 @@ function startOnline(){
 }
 function snapshot(){
   if(evq.length){sendE({k:'ev',l:evq});evq=[]}
-  sendS({q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
+  sendS({q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
     s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))});
 }
 function onEvent(m){
@@ -471,7 +514,7 @@ function onEvent(m){
     chunks.clear();map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);vents=m.vents;pads=m.pads;
     S=blank(m);solo=false;time=0;seen=0;paused=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
-    if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v);else if(e.k==='c')scar(e.x,e.y);
+    if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
     else if(e.k==='w'){wallHp[e.n]=e.h;if(!e.h)map[e.n]=SNOW;dirty(e.n%W,e.n/W|0)}
   }else if(m.k==='over'){S.over=m.w;S.why=m.why;S.players.forEach((p,i)=>p.kills=m.kills[i]);finish()}
 }
@@ -489,7 +532,7 @@ function onState(m){
 function guestStep(dt){
   time+=dt;const me=S.players[1],o=input(me);sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:o.fire,mine:o.mine});
   for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
-    if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!solid(p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!solid(p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
+    if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
     track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
   if(!(me.dead>0))explore(me);sonar(me,dt);
   for(const s of S.shells){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}S.shells=S.shells.filter(s=>s.t>0&&tile(s.x,s.y)!==ROCK&&tile(s.x,s.y)!==WALL);
@@ -682,10 +725,14 @@ function sled(e){
   g.rotate(e.ta-e.a);box(0,-2,18,4,'#17212b');box(0,-1.4,18,1.2,'#c3d0d8');circ(-1,0,5.4,'#17212b');circ(-1,0,4,'#dfe8ed');circ(-1,0,1.7,'#d63f4f');g.restore();
 }
 function depot(d){
-  const X=d.x,Y=d.y,cr=(x,y,w,h,c,l,k)=>{box(x-1.5,y-1.5,w+3,h+3,'#2a2a22');box(x,y,w,h*.55,l);box(x,y+h*.55,w,h*.45,c);for(let i=1;i<4;i++)box(x+w*i/4-.7,y,1.4,h,k);box(x,y+h*.5,w,2,k)};
-  cr(X-23,Y-17,25,24,'#b88a24','#edc956','#8d6717');cr(X+5,Y-11,19,18,'#9b7a2c','#d9b653','#785a18');cr(X-11,Y+4,24,15,'#c2952d','#f3d468','#8d6717');
-  box(X-2,Y+4,5,15,'#31475a');circ(X+.5,Y+11,2.2,'#dfe8ed');g.fillStyle='#f8fcfe';g.beginPath();g.ellipse(X-14,Y-17,9,3.4,0,0,TAU);g.ellipse(X+14,Y-11,7,2.8,0,0,TAU);g.ellipse(X+7,Y+4,5,2,0,0,TAU);g.fill();
-  if(d.hp<40){g.strokeStyle='#231c0c';g.lineWidth=2;g.beginPath();g.moveTo(X-20,Y-14);g.lineTo(X-11,Y-5);g.lineTo(X-15,Y+3);g.moveTo(X+8,Y+6);g.lineTo(X+3,Y+16);g.stroke();for(let i=0;i<2;i++){const u=(time*.6+i/2)%1;circ(X+u*8,Y-10-u*30,3+u*8,`rgba(60,60,60,${.4*(1-u)})`)}}
+  // Vorratskiste: Holz mit Metallecken, grünes Plus für Reparatur und Wärme
+  const X=d.x,Y=d.y;box(X-22,Y-19,44,39,'#2b1c10');box(X-20,Y-17,40,20,'#b97b43');box(X-20,Y+3,40,15,'#8a5529');
+  for(const y of[-11,-4])box(X-20,Y+y,40,1.4,'#8a5529');for(const y of[8,13])box(X-20,Y+y,40,1.4,'#653b1a');box(X-20,Y+2,40,2.2,'#2b1c10');
+  for(const x of[-20,14]){box(X+x,Y-17,6,35,'#d59a5e');box(X+x,Y+3,6,15,'#a86c38')}
+  for(const x of[-21,15])for(const y of[-18,13]){box(X+x,Y+y,6,6,'#5b6d7b');circ(X+x+3,Y+y+3,1.2,'#dfe8ed')}
+  circ(X,Y,12.5,'#2b1c10');circ(X,Y,11,'#f4f8fa');box(X-2.6,Y-7.5,5.2,15,'#2f9e5b');box(X-7.5,Y-2.6,15,5.2,'#2f9e5b');
+  g.fillStyle='#f8fcfe';g.beginPath();g.ellipse(X-11,Y-18,10,3.2,0,0,TAU);g.ellipse(X+11,Y-18.5,8,2.6,0,0,TAU);g.fill();
+  if(d.hp<40){g.strokeStyle='#231c0c';g.lineWidth=2;g.beginPath();g.moveTo(X-18,Y-14);g.lineTo(X-11,Y-7);g.lineTo(X-15,Y+1);g.moveTo(X+18,Y+5);g.lineTo(X+11,Y+10);g.lineTo(X+13,Y+17);g.stroke();for(let i=0;i<2;i++){const u=(time*.6+i/2)%1;circ(X+u*8,Y-10-u*30,3+u*8,`rgba(60,60,60,${.4*(1-u)})`)}}
 }
 function ammoDepot(d,full){
   const X=d.x,Y=d.y;g.save();g.translate(X,Y);g.setLineDash([9,7]);g.lineDashOffset=-time*12;g.strokeStyle='#f2c230';g.lineWidth=3;g.beginPath();g.arc(0,0,58,0,TAU);g.stroke();g.setLineDash([]);g.fillStyle='#f2c23018';g.fill();
@@ -768,6 +815,8 @@ function view(p,vx,vw,vh){
   for(const t of S.turrets)if(near(t))gun(t);
   for(const e of S.patrols)if(!(e.dead>0)&&near(e))sled(e);
   for(const c of S.cores)if(c.by<0&&near(c))coreAt(c.x,c.y);
+  for(const f of S.falls){g.save();g.globalAlpha=1-f.t*f.t;g.translate(f.x,f.y);g.rotate(f.t*2.2);g.scale(1-f.t*.8,1-f.t*.8);g.translate(-f.x,-f.y);crawler({...S.players[f.i],...f,vx:0,vy:0});g.restore()}
+  if(!(p.dead>0)&&!isBot(p)){const w=ahead(p);if(w){const k=.6+.4*Math.sin(time*14);g.save();g.translate(w.x,w.y);g.scale(1+k*.12,1+k*.12);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],k>.6?'#ffd23f':'#ff8a3d');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
   for(const q of S.players)if(!(q.dead>0)){crawler(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   for(const h of S.people)if(near(h))technician(h);
   for(const h of S.cheer)joy(h);
@@ -809,7 +858,7 @@ function view(p,vx,vw,vh){
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}
   const foe=S.players[1-p.i];
   if(S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
-  const msg=p.dead>0?'Zerstört. Neustart in '+Math.ceil(p.dead):p.noteT>0?p.note:'';
+  const msg=p.dead>0?(p.fell?'In die Spalte gestürzt':'Zerstört')+'. Neustart in '+Math.ceil(p.dead):p.noteT>0?p.note:'';
   if(msg){let f=17,w;g.textAlign='center';do{g.font=`600 ${f}px system-ui`;w=g.measureText(msg).width}while(w>vw-44&&--f>10);
     // bei Touch-Steuerung oben, damit die Daumen nichts verdecken
     const top=touch&&single(),l=vx+180,q=mx-12,wide=top&&q-l>w+28,x=wide?(l+q)/2:vx+vw/2,y=!top?vh-64:wide?14:Math.max(168,my+H*ms+14);g.fillStyle='#0c1826dd';g.fillRect(x-w/2-14,y,w+28,36);g.fillStyle='#fff';g.fillText(msg,x,y+24)}
@@ -832,6 +881,9 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+function setLevel(i){L=LEVELS[i]||LEVELS[0];[...$('lev').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',LEVELS[k]===L));try{localStorage.setItem('kaltstart-stufe',LEVELS.indexOf(L))}catch(e){}}
+[...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
+{let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
 let last=0,acc=0;
 function loop(t){
@@ -842,7 +894,7 @@ function loop(t){
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   render();requestAnimationFrame(loop);
 }
-start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Zum Einsteigen langsam heranfahren. Kerne kannst du auch stehlen und Außenposten erobern, indem du vier Sekunden in ihrem Kreis bleibst. Munition gibt es nur an den Depots mit gelbem Kreis, Wärme in Basen, eigenen Außenposten und an heißen Quellen. Den Yeti weder überfahren noch erschießen, sonst hast du sofort verloren.`);
+start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Zum Einsteigen langsam heranfahren. Kerne kannst du auch stehlen und Außenposten erobern, indem du vier Sekunden in ihrem Kreis bleibst. Munition gibt es nur an den Depots mit gelbem Kreis, Wärme in Basen, eigenen Außenposten und an heißen Quellen. Holzkisten mit grünem Plus kannst du aufschießen: Darin sind Panzerung, Wärme und Minen. Vorsicht an Gletscherspalten: Wer hineinfährt, stürzt ab. Den Yeti weder überfahren noch erschießen, sonst hast du sofort verloren.`);
 fromLink();
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys,stick};

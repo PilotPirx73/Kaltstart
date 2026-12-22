@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
-<div id="outbox" hidden><label for="nout">Dein Code</label><textarea id="nout" readonly></textarea><button id="ncopy">Code kopieren</button></div>
+<div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
 <table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
@@ -181,7 +181,9 @@ function bot(p,dt){
     let best=1e9;for(const c of S.cores)if(c.home!==p.i&&c.by<0){const d=dist(p,c)+(c.home>=0?400:0);if(d<best){best=d;goal=c}}
     const own=S.cores.filter(c=>c.home===p.i).length;if(own>=NEED)best=1e9;
     if(p.saved+p.aboard<CREW)for(const h of S.people){const d=dist(p,h);if(d<best){best=d;goal=h}}
-    if(p.aboard&&p.saved+p.aboard>=CREW)goal=home;else if(best===1e9)goal=foe;
+    // Außenposten mitnehmen, wenn sie deutlich näher liegen; angefangene Eroberungen zu Ende bringen
+    if(p.hp>55&&p.ammo>5)for(const o of S.posts)if(o.side!==p.i){const d=dist(p,o);if(d<POSTR||d<best*1.25){best=d<POSTR?0:d;goal=o}}
+    if(p.aboard&&p.saved+p.aboard>=CREW&&best>0)goal=home;else if(best===1e9)goal=foe;
   }
   if(p.ammo<5)p.load=true;if(p.ammo>17)p.load=false;
   if(p.load&&!carry&&p.hp>35&&p.heat>32)goal=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);
@@ -386,7 +388,7 @@ const sendS=o=>{if(chS&&chS.readyState==='open'&&chS.bufferedAmount<60000)chS.se
 async function squeeze(bytes,Kind){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Kind('deflate-raw'))).arrayBuffer())}
 async function toCode(d){const b=await squeeze(new TextEncoder().encode(JSON.stringify([d.type,d.sdp])),CompressionStream);return'KALT-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
 async function fromCode(t,type){
-  t=t.replace(/\s/g,'');if(!t.startsWith('KALT-'))throw 0;
+  t=(t.replace(/\s/g,'').match(/KALT-[\w-]+/)||[''])[0];if(!t)throw 0;
   const b=Uint8Array.from(atob(t.slice(5).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   const[k,sdp]=JSON.parse(new TextDecoder().decode(await squeeze(b,DecompressionStream)));if(k!==type)throw 0;return{type:k,sdp};
 }
@@ -457,7 +459,8 @@ function netStep(o){$('net').hidden=false;netMsg(o.msg);$('nout').value=o.out||'
 async function hostGame(){
   audio();netStep({msg:'Einladung wird erstellt …'});const c=peer('host');
   try{await c.setLocalDescription(await c.createOffer());await gathered(c);if(c!==pc)return;
-    netStep({msg:'1. Schick diesen Einladungscode an deinen Mitspieler. 2. Füg unten den Antwortcode ein, den du zurückbekommst. Lass dieses Fenster solange offen.',out:await toCode(c.localDescription),label:'Verbinden',go:async()=>{
+    const web=location.protocol.startsWith('http'),code=await toCode(c.localDescription);
+    netStep({msg:(web?'1. Schick diesen Einladungslink an deinen Mitspieler.':'1. Schick diesen Einladungscode an deinen Mitspieler.')+' 2. Füg unten den Antwortcode ein, den du zurückbekommst. Lass dieses Fenster solange offen.',out:web?location.href.split('#')[0]+'#'+code:code,label:'Verbinden',go:async()=>{
       let d;try{d=await fromCode($('nin').value,'answer')}catch(e){return netMsg('Das ist kein gültiger Antwortcode. Bitte kopier ihn noch einmal vollständig.')}
       try{await c.setRemoteDescription(d);netMsg('Verbindung wird aufgebaut …')}catch(e){netMsg('Der Antwortcode passt nicht zu dieser Einladung. Erstellt bitte neue Codes.')}}});
   }catch(e){netMsg('Dieser Browser konnte keine Online-Verbindung vorbereiten.')}
@@ -469,9 +472,15 @@ function joinGame(){
       netStep({msg:'Schick diesen Antwortcode zurück. Das Spiel startet von selbst, sobald er eingefügt wurde.',out:await toCode(c.localDescription)});
     }catch(e){hangup();netMsg('Die Verbindung konnte nicht vorbereitet werden. Versucht es mit neuen Codes.')}}});
 }
+// Wer über einen Einladungslink kommt, erhält sofort den Antwortcode
+function fromLink(){
+  if(!location.hash.startsWith('#KALT-'))return;const code=location.hash.slice(1);history.replaceState(null,'',location.href.split('#')[0]);
+  if(connected)return;joinGame();$('nin').value=code;$('ngo').click();
+}
+addEventListener('hashchange',fromLink);
 $('b3').onclick=()=>{$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 $('nh').onclick=hostGame;$('nj').onclick=joinGame;
-$('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Code kopieren',2000)};
+$('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Kopieren',2000)};
 $('bgo').onclick=e=>{e.target.blur();if(S.over<0)setPause(false);else if(online==='host')startOnline();else{sendE({k:'again'});$('msg').textContent='Die nächste Runde startet gleich …'}};
 $('bend').onclick=()=>{hangup();menu('Verbindung getrennt.')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&connected&&!paused)setPause(true)});
@@ -773,6 +782,7 @@ function loop(t){
   render();requestAnimationFrame(loop);
 }
 start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Zum Einsteigen langsam heranfahren. Kerne kannst du auch stehlen und Außenposten erobern, indem du vier Sekunden in ihrem Kreis bleibst. Munition gibt es nur an den Depots mit gelbem Kreis, Wärme in Basen, eigenen Außenposten und an heißen Quellen. Den Yeti weder überfahren noch erschießen, sonst hast du sofort verloren.`);
+fromLink();
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys};
 </script></body></html>

@@ -17,11 +17,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #pad #tp{left:12px;top:142px}#pad #tm{right:14px;bottom:132px;width:62px;height:62px;font-size:14px;background:#7d2f2fd9}#pad #tm.on{background:#d9542b}#pad svg{width:18px;height:18px;fill:#fff}
 #thelp{display:none}.touch #thelp{display:block}.touch #keys,.touch #b2{display:none}.touch #b1{background:#ff9a3d;color:#1b1206}.touch textarea{font-size:16px}
 @media(max-width:600px),(max-height:500px){#box{padding:18px 20px}h1{font-size:34px}#box p{font-size:15px;line-height:1.4}}
+#help{position:fixed;inset:0;z-index:5;background:#0c1826;overflow:auto;padding:0 max(16px,calc(50vw - 480px)) 32px}#help[hidden]{display:none}
+#htop{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px;background:#0c1826}#htop h2{margin:0;font-size:28px}#htop button{margin:0;white-space:nowrap}
+#help h3{margin:22px 0 8px;font-size:19px;color:#ffd98a}#help p{margin:0 0 8px}.hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.hi{display:flex;gap:12px;align-items:flex-start;padding:10px;background:#13263a;border-radius:8px;font-size:14.5px;line-height:1.4;color:#b9cedd}.hi canvas{flex:none;width:72px;height:72px;border-radius:6px;touch-action:auto}.hi b{display:block;color:#fff;font-size:15.5px}.hm canvas{width:34px;height:34px}
+#hb{position:fixed;left:12px;top:168px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;font-size:20px;-webkit-tap-highlight-color:transparent}#hb[hidden]{display:none}.touch #hb{left:68px;width:46px;height:46px}
 </style></head><body><canvas id="c"></canvas>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button></div>
+<button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="htitle" hidden><div id="htop"><h2 id="htitle">Hilfe</h2><button id="hx">Schließen</button></div><div id="hbody"></div><h3>Steuerung</h3><div id="hctl"></div></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
-<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
+<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b4">Hilfe</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
@@ -32,12 +39,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <tr><td>Turm drehen</td><td>F / G</td><td>Komma / Punkt</td><td>Rechter Stick</td></tr>
 <tr><td>Schießen</td><td>Leertaste</td><td>Enter</td><td>A oder rechter Trigger</td></tr>
 <tr><td>Mine legen</td><td>Q</td><td>Rechte Umschalttaste</td><td>B</td></tr></table>
-<p style="margin:14px 0 0;font-size:14px">Online und gegen den Computer steuerst du allein: Pfeiltasten oder W A S D, schießen mit Leertaste oder Enter.<br>P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div></div>
+<p style="margin:14px 0 0;font-size:14px">Online und gegen den Computer steuerst du allein: Pfeiltasten oder W A S D, schießen mit Leertaste oder Enter.<br>H: Hilfe, P: Pause, M: Ton aus. Das erste Gamepad steuert Orange, das zweite Violett.</p></div></div></div>
 <script>
 'use strict';
 const TITLE='Kaltstart';
 document.title=TITLE;
-const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
+const $=id=>document.getElementById(id), cv=$('c');
+let g=cv.getContext('2d');
 const T=48,W=136,H=100,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,NEED=3,BASER=110,AMMO=20,CREW=2,SEATS=3,POSTR=70;
 const COL=['#ff9a3d','#b07cff'],NAME=['Orange','Violett'],TAU=Math.PI*2;
 let map,wallHp,vents,pads=[],S=null,solo=false,paused=true,muted=false,time=0;
@@ -147,7 +155,7 @@ function start(one,net){
   paused=false;$('menu').hidden=true;time=0;
   audio();
 }
-function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
+function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;helpAuto=false;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
 // Bauten sind runde Hindernisse: Fahrzeuge, Yeti und Techniker gleiten daran entlang
 function* builds(){
@@ -540,12 +548,60 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter.');$('bgo').hidden=false;stick.l=stick.r=null}else{paused=false;$('menu').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(!S||S.over>=0)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.');$('bgo').hidden=false;stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
   const p=S.players,me=online==='guest'?1:0,head=connected||solo?(S.over===me?'Du gewinnst':(solo?'Der Computer':NAME[S.over])+' gewinnt'):NAME[S.over]+' gewinnt';
   const w=S.why,own=connected||solo,who=w&&(own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat');
   menu(`${w?`${who} den Yeti ${w.how} und damit verloren. ${head}.`:`${head}: Der Reaktor läuft.`} Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`);
 }
+
+/* ---------- Hilfe: Bilder kommen aus denselben Zeichenfunktionen wie das Spiel ---------- */
+let helpAuto=false;
+const pos0=(x=0,y=0)=>({x,y}),spin=(f,k)=>()=>{g.scale(k,k);f()};
+const HELP=[['Das Ziel',[
+  [()=>coreAt(0,0,15),`${NEED} Reaktorkerne`,'Sie liegen in den bewachten Stationen. Drüberfahren lädt einen Kern auf, dann ab in deine Basis. Du trägst immer nur einen und fährst damit langsamer. Kerne aus der gegnerischen Basis kannst du stehlen.'],
+  [spin(()=>technician({...pos0(3,2),look:1,a:0,walk:0}),1.5),`${CREW} Techniker`,`Rosa Rauch zeigt, wo sie warten. Langsam heranfahren, dann steigen sie ein, bis zu ${SEATS} auf einmal. Bring sie in deine Basis oder zu einem eigenen Außenposten.`],
+  [spin(()=>basePad(pos0(),0),.29),'Deine Basis','Hier lieferst du alles ab. Im Kreis wirst du repariert und gewärmt und bekommst neue Minen. Der Pfeil in deiner Farbe zeigt den Weg nach Hause.']]],
+ ['Das hilft dir',[
+  [()=>depot({...pos0(0,1),hp:40}),'Vorratskiste','Zweimal draufschießen, dann geht sie auf und lässt Vorräte liegen.'],
+  [()=>kitAt(pos0(0,2)),'Vorräte','Einfach drüberfahren: 40 Panzerung, 40 Wärme und 2 Minen. Manchmal lassen auch zerstörte Patrouillen welche liegen.'],
+  [spin(()=>ammoDepot(pos0()),.56),'Munitionsdepot',`Im gelben Kreis stehen bleiben, bis du wieder ${AMMO} Schuss hast. Sind es nur noch wenige, zeigt ein gelber Pfeil zum nächsten Depot.`],
+  [spin(()=>ventAt(pos0()),.72),'Heiße Quelle','Daneben anhalten und aufwärmen. Ist deine Wärme aufgebraucht, verlierst du Panzerung.'],
+  [spin(()=>outpost({...pos0(),side:0,cap:0,by:-1}),.46),'Außenposten','Bleib vier Sekunden allein im Kreis, dann gehört er samt Geschütz dir. Eigene Außenposten wärmen und reparieren dich.']]],
+ ['Vorsicht',[
+  [spin(()=>gun({...pos0(-3,0),side:-1,a:-.5,dead:0}),1.2),'Geschütz','Rot schießt auf alle, sonst zählt die Farbe des Besitzers. Drei Treffer zerstören es.'],
+  [spin(()=>sled({...pos0(),a:-.4,ta:-.4,hp:40}),1.2),'Eispatrouille','Greift beide Seiten an. Zwei Treffer oder eine Mine genügen.'],
+  [()=>{box(-36,-36,72,72,'#17415e');box(-36,-36,72,24,'#e8f1f6');box(-36,-12,72,10,'#8cc3dc');box(-36,-2,72,8,'#3f86a8');g.translate(0,4);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],'#ffd23f');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010')},'Gletscherspalte','Wer hineinfährt, stürzt ab und startet in der Basis neu. Das Warndreieck blinkt rechtzeitig. Auf Eis bremst du schlechter.'],
+  [spin(()=>drawYeti({...pos0(-1,11),a:0,walk:12}),.68),'Yeti','Weder überfahren noch erschießen, sonst hast du sofort verloren. Er läuft von allein weg.'],
+  [()=>{box(-36,-36,72,72,'#c3d3de');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const x=hash(i,1)*84-46,y=hash(i,2)*72-36;g.moveTo(x,y);g.lineTo(x+14,y-5)}g.stroke()},'Schneesturm','Alle sehen weniger weit, das Sonar ist gestört und du kühlst schneller aus. Gut zum Anschleichen.']]],
+ ['Die Karte oben rechts',[
+  [()=>{box(-9,-9,18,18,COL[0])},'Basis','Orange oder Violett'],[()=>poly([[0,-10],[10,8],[-10,8]],COL[1]),'Außenposten','in der Farbe des Besitzers, weiß ist neutral'],
+  [()=>circ(0,0,7,'#0aa883'),'Reaktorkern','sobald du ihn entdeckt hast'],[()=>circ(0,0,6,'#f07cc4'),'Techniker','sobald du ihn entdeckt hast'],
+  [()=>circ(0,0,7,'#f2c230'),'Munitionsdepot','sobald du es entdeckt hast'],[()=>circ(0,0,6,'#d9542b'),'Heiße Quelle','sobald du sie entdeckt hast'],
+  [()=>{circ(0,0,6,COL[1]);g.strokeStyle=COL[1];g.lineWidth=2.5;g.beginPath();g.arc(0,0,12,0,TAU);g.stroke()},'Gegner','leuchtet kurz auf, wenn die Sonarwelle ihn trifft'],[()=>{circ(0,0,9,'#fff');circ(0,0,5.5,COL[0])},'Du','deine eigene Position']],1],
+ ['Die Anzeigen oben links',[
+  [()=>{for(let i=0;i<3;i++)circ(-19+i*19,0,8,i<2?'#4dffcf':'#3a5062')},'Kreise neben „Minen“','So viele Kerne hast du schon in der Basis.'],
+  [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]];
+function buildHelp(){
+  const main=g,t0=time,px=2;time=1.3;
+  for(const[title,items,small]of HELP){
+    const h=document.createElement('h3'),d=document.createElement('div');h.textContent=title;d.className='hg'+(small?' hm':'');$('hbody').append(h,d);
+    for(const[draw,name,text]of items){
+      const o=document.createElement('div'),c=document.createElement('canvas'),q=document.createElement('div'),b=document.createElement('b'),n=small?34:72;
+      o.className='hi';c.width=c.height=n*px;c.setAttribute('aria-hidden','true');b.textContent=name;q.append(b,text);o.append(c,q);d.append(o);
+      g=c.getContext('2d');g.scale(px,px);box(0,0,n,n,small||title.startsWith('Die Anz')?'#0c1826':'#dfeaf1');g.translate(n/2,n/2);if(small)g.scale(.9,.9);
+      try{draw()}catch(e){console.error('Hilfebild',name,e)}
+    }
+  }
+  g=main;time=t0;
+}
+function openHelp(){
+  if(!$('help').hidden)return;const run=!paused&&S&&S.over<0;if(run)setPause(true);
+  if(!$('hbody').children.length)buildHelp();
+  $('hctl').innerHTML=touch?$('thelp').innerHTML:$('keys').innerHTML;$('hx').textContent=run?'Weiterspielen':'Schließen';$('help').hidden=false;$('help').scrollTop=0;$('hx').focus({preventScroll:true});helpAuto=run;
+}
+function closeHelp(){const go=helpAuto;helpAuto=false;$('help').hidden=true;$('hx').blur();if(go&&paused)setPause(false)}
+$('hb').onclick=e=>{e.currentTarget.blur();openHelp()};$('b4').onclick=openHelp;$('hx').onclick=closeHelp;
 
 /* ---------- Online-Menü ---------- */
 const netMsg=t=>{$('nmsg').textContent=t};
@@ -777,6 +833,12 @@ function technician(h){
   g.lineCap='round';g.lineWidth=3.4;g.strokeStyle=d;g.beginPath();g.moveTo(4.4,-3);g.lineTo(...(h.joy===2?[7+s*2,4]:[9+wave*2,h.joy?-15:-12]));g.stroke();g.strokeStyle=c;g.beginPath();g.moveTo(-4.6,-3);g.lineTo(...(h.joy===2?[-7+s*2,4]:[-8-wave*1.5,h.joy?-15:-10]));g.stroke();if(h.joy===2){circ(7+s*2,4.5,2,'#26333f');circ(-7+s*2,4.5,2,'#26333f')}else{circ(9+wave*2,h.joy?-15.5:-12.5,2,'#26333f');circ(-8-wave*1.5,h.joy?-15.5:-10.5,2,'#26333f')};g.lineCap='butt';
   circ(0,-9,5.8,'#17212b');circ(0,-9,4.9,'#eadfce');circ(.8,-8.6,3.3,'#c98f68');box(-1.4,-10.4,5.4,2.2,'#26333f');box(-.6,-10,1.8,1.1,'#8fd8ff');box(2,-10,1.6,1.1,'#8fd8ff');g.restore();
 }
+function kitAt(k){const y=k.y+Math.sin(time*3)*2;glow(k.x,k.y,30,'120,255,170',.35);box(k.x-13,y-10,26,21,'#22313e');box(k.x-11.5,y-8.5,23,10,'#fff');box(k.x-11.5,y+1,23,8.5,'#cfdbe2');box(k.x-3,y-7,6,15,'#2e9a58');box(k.x-7.5,y-2.5,15,6,'#2e9a58');box(k.x-5,y-13,10,3,'#22313e')}
+function ventAt(v){const q=.5+.5*Math.sin(time*3),el=(a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(v.x,v.y,a,b,.2,0,TAU);g.fill()};
+    g.fillStyle=`rgba(255,140,70,${.13+q*.1})`;g.beginPath();g.arc(v.x,v.y,70,0,TAU);g.fill();el(44,36,'#b9cfdb');el(37,29,'#6f7f88');el(30,23,'#4c5a63');
+    for(let i=0;i<8;i++){const a=i*TAU/8+rn(i,1,1)*.5;g.fillStyle=i%2?'#7f8f99':'#5d6d77';g.beginPath();g.ellipse(v.x+Math.cos(a)*30,v.y+Math.sin(a)*23,8,6,a,0,TAU);g.fill()}
+    el(18,13,'#b8401f');el(13+q*2,9+q,'#f0813a');el(7+q*2,5+q,'#ffd982');
+    for(let i=0;i<4;i++){const u=(time*.35+i/4)%1;g.fillStyle=`rgba(255,255,255,${.4*(1-u)})`;g.beginPath();g.arc(v.x+Math.sin(time+i*2)*8+u*14,v.y-u*62,7+u*15,0,TAU);g.fill()}}
 function basePad(b,i){
   const c=COL[i],own=time*.25*(i?-1:1);g.save();g.translate(b.x,b.y);
   g.fillStyle=c+'2e';g.beginPath();g.arc(0,0,BASER,0,TAU);g.fill();glow(0,0,BASER,'255,190,120',.2);
@@ -803,12 +865,8 @@ function view(p,vx,vw,vh){
   for(const d of S.depots)if(d.hp>0&&near(d))depot(d);
   for(const d of S.ammo)if(near(d))ammoDepot(d);
   for(const o of S.posts)if(Math.abs(o.x-p.x)<vw/z/2+90&&Math.abs(o.y-p.y)<vh/z/2+90)outpost(o);
-  for(const k of S.kits)if(near(k)){const y=k.y+Math.sin(time*3)*2;glow(k.x,k.y,30,'120,255,170',.35);box(k.x-13,y-10,26,21,'#22313e');box(k.x-11.5,y-8.5,23,10,'#fff');box(k.x-11.5,y+1,23,8.5,'#cfdbe2');box(k.x-3,y-7,6,15,'#2e9a58');box(k.x-7.5,y-2.5,15,6,'#2e9a58');box(k.x-5,y-13,10,3,'#22313e')}
-  for(const v of vents)if(near(v)){const q=.5+.5*Math.sin(time*3),el=(a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(v.x,v.y,a,b,.2,0,TAU);g.fill()};
-    g.fillStyle=`rgba(255,140,70,${.13+q*.1})`;g.beginPath();g.arc(v.x,v.y,70,0,TAU);g.fill();el(44,36,'#b9cfdb');el(37,29,'#6f7f88');el(30,23,'#4c5a63');
-    for(let i=0;i<8;i++){const a=i*TAU/8+rn(i,1,1)*.5;g.fillStyle=i%2?'#7f8f99':'#5d6d77';g.beginPath();g.ellipse(v.x+Math.cos(a)*30,v.y+Math.sin(a)*23,8,6,a,0,TAU);g.fill()}
-    el(18,13,'#b8401f');el(13+q*2,9+q,'#f0813a');el(7+q*2,5+q,'#ffd982');
-    for(let i=0;i<4;i++){const u=(time*.35+i/4)%1;g.fillStyle=`rgba(255,255,255,${.4*(1-u)})`;g.beginPath();g.arc(v.x+Math.sin(time+i*2)*8+u*14,v.y-u*62,7+u*15,0,TAU);g.fill()}}
+  for(const k of S.kits)if(near(k))kitAt(k);
+  for(const v of vents)if(near(v))ventAt(v);
   S.bases.forEach((b,i)=>{if(Math.abs(b.x-p.x)<vw/z/2+130&&Math.abs(b.y-p.y)<vh/z/2+130)basePad(b,i)});
   g.fillStyle='#2b4a6440';for(const o of[...S.turrets,...S.depots.filter(d=>d.hp>0),...S.players.filter(o=>!(o.dead>0)),...S.patrols.filter(o=>!(o.dead>0))])if(near(o)){g.beginPath();g.ellipse(o.x+6,o.y+8,23,17,0,0,TAU);g.fill()}
   for(const m of S.mines)if(!connected||m.side===p.i||dist(m,p)<140){g.fillStyle='#24313d';for(let i=0;i<6;i++){const a=i*TAU/6;circ(m.x+Math.cos(a)*9,m.y+Math.sin(a)*9,2,'#24313d')}circ(m.x,m.y,8.5,'#24313d');circ(m.x-1,m.y-1,6,'#566876');const b=Math.sin(time*5+m.x)>.2;if(b)glow(m.x,m.y,15,'255,120,90',.5);circ(m.x,m.y,3,b?'#fff':COL[m.side])}
@@ -867,7 +925,7 @@ function view(p,vx,vw,vh){
 function render(){
   const r=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight,on=touch&&single(),u=on?clamp(Math.min(w,h)/490,.78,1):1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;if(on)$('tp').style.top=168*u+'px';
+  g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;$('hb').hidden=paused;$('hb').style.top=168*u+'px';if(on)$('tp').style.top=168*u+'px';
   if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w/u,h/u);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
   if(on&&!paused){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
 }
@@ -875,7 +933,9 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA')return;
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
+  if(!$('help').hidden){if(['KeyH','KeyP','Escape'].includes(e.code)&&!e.repeat)closeHelp();return}
   keys[e.code]=true;if(e.repeat)return;
+  if(e.code==='KeyH')return openHelp();
   if(e.code==='KeyM')muted=!muted;
   if(e.code==='KeyP')setPause(!paused);
 });
@@ -894,7 +954,7 @@ function loop(t){
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   render();requestAnimationFrame(loop);
 }
-start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Zum Einsteigen langsam heranfahren. Kerne kannst du auch stehlen und Außenposten erobern, indem du vier Sekunden in ihrem Kreis bleibst. Munition gibt es nur an den Depots mit gelbem Kreis, Wärme in Basen, eigenen Außenposten und an heißen Quellen. Holzkisten mit grünem Plus kannst du aufschießen: Darin sind Panzerung, Wärme und Minen. Vorsicht an Gletscherspalten: Wer hineinfährt, stürzt ab. Den Yeti weder überfahren noch erschießen, sonst hast du sofort verloren.`);
+start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`);
 fromLink();
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys,stick};

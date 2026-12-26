@@ -109,7 +109,8 @@ const SOUND={
   metal:k=>{k.hiss(0,.05,.2,1600);for(const m of[1,1.52,2.31])k.tone(0,340*m,.28,.05,'square',330*m)},
   // Expedition: Arbeitsgeräusche
   drill:(k,n=0)=>{k.motor(0,.6,.17,150+n*3,27,1.5,2100+Math.random()*500,146+n*3);for(let i=0;i<3;i++)if(Math.random()<.6)k.hiss(.08+i*.15+Math.random()*.08,.03,.12,3000+Math.random()*1500,'bandpass',5)}, // läuft nahtlos weiter, Eissplitter knacken
-  chip:k=>{k.hiss(0,.035,.2,2500,'bandpass',5);k.tone(0,any([1250,1480,1700]),.09,.05,'triangle')},
+  chip:k=>{const h=.8+Math.random()*.5;k.hiss(0,.07,.55,260*h,'lowpass',.7);k.hiss(0,.018,.5,2600*h,'bandpass',.7);for(let i=0;i<3;i++)k.hiss(.02+i*.022+Math.random()*.012,.02,.3-i*.07,(1300+Math.random()*1500)*h,'bandpass',1.6); // Pickel trifft, Eis bricht
+    if(Math.random()<.45)k.hiss(.06,.16,.12,900*h,'bandpass',1.2,2400*h,.05);for(let i=0;i<6;i++)k.hiss(.12+i*.035+Math.random()*.03,.016,.11-i*.012,2200+Math.random()*2600,'bandpass',1.8)}, // Riss und rieselnde Brocken, ohne klingenden Ton
   bubble:k=>{for(let i=0;i<3;i++){const f=260+Math.random()*320;k.tone(i*.07+Math.random()*.03,f,.09,.09,'sine',f*1.9)}},
   crank:(k,n=0)=>{k.tone(0,62+n*7,.13,.24,'sawtooth',48+n*7);k.hiss(.02,.1,.12,480+n*70,'lowpass')},
   // Expedition: Ergebnisse

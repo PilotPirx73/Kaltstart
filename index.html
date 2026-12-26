@@ -13,6 +13,7 @@ button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border
 button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 #lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
+#bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden]{display:none}
 #pad #tp{left:12px;top:142px}#pad #tm{right:14px;bottom:132px;width:62px;height:62px;font-size:14px;background:#7d2f2fd9}#pad #tm.on{background:#d9542b}#pad svg{width:18px;height:18px;fill:#fff}
 #thelp{display:none}.touch #thelp{display:block}.touch #keys,.touch #b2{display:none}.touch #b1{background:#ff9a3d;color:#1b1206}.touch textarea{font-size:16px}
@@ -28,7 +29,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="htitle" hidden><div id="htop"><h2 id="htitle">Hilfe</h2><button id="hx">Schließen</button></div><div id="hbody"></div><h3>Steuerung</h3><div id="hctl"></div></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
-<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b4">Hilfe</button><button id="bgo" hidden>Weiter</button><button id="bend" hidden>Verbindung trennen</button>
+<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
@@ -152,10 +153,10 @@ const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines
 function start(one,net){
   if(!net)hangup();solo=one;S=blank(generate());
   for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
-  paused=false;$('menu').hidden=true;time=0;
+  paused=idle=false;$('menu').hidden=true;time=0;
   audio();
 }
-function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;helpAuto=false;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
+function menu(msg){$('title').textContent=TITLE;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3'])$(b).hidden=connected;for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
 // Bauten sind runde Hindernisse: Fahrzeuge, Yeti und Techniker gleiten daran entlang
 function* builds(){
@@ -495,7 +496,7 @@ async function fromCode(t,type){
   const[k,sdp]=JSON.parse(new TextDecoder().decode(await squeeze(b,DecompressionStream)));if(k!==type)throw 0;return{type:k,sdp};
 }
 function hangup(){const c=pc;pc=chE=chS=null;online=null;connected=false;remote=null;evq=[];if(c)c.close()}
-function lost(c){if(c!==pc)return;hangup();menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
+function lost(c){if(c!==pc)return;hangup();idle=true;menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
 function peer(role){
   hangup();online=role;const c=pc=new RTCPeerConnection(ICE_CFG);
   chE=c.createDataChannel('ereignisse',{negotiated:true,id:1});chS=c.createDataChannel('stand',{negotiated:true,id:2,ordered:false,maxRetransmits:0});
@@ -520,7 +521,7 @@ function onEvent(m){
   if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();return}
   if(m.k==='start'){
     chunks.clear();map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);vents=m.vents;pads=m.pads;
-    S=blank(m);solo=false;time=0;seen=0;paused=false;$('menu').hidden=true;
+    S=blank(m);solo=false;time=0;seen=0;paused=idle=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
     if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
     else if(e.k==='w'){wallHp[e.n]=e.h;if(!e.h)map[e.n]=SNOW;dirty(e.n%W,e.n/W|0)}
@@ -548,7 +549,7 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.');$('bgo').hidden=false;stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.');$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
   const p=S.players,me=online==='guest'?1:0,head=connected||solo?(S.over===me?'Du gewinnst':(solo?'Der Computer':NAME[S.over])+' gewinnt'):NAME[S.over]+' gewinnt';
   const w=S.why,own=connected||solo,who=w&&(own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat');
@@ -556,7 +557,7 @@ function finish(){
 }
 
 /* ---------- Hilfe: Bilder kommen aus denselben Zeichenfunktionen wie das Spiel ---------- */
-let helpAuto=false;
+let helpAuto=false,idle=true; // idle: Startmenü, es läuft keine Partie
 const pos0=(x=0,y=0)=>({x,y}),spin=(f,k)=>()=>{g.scale(k,k);f()};
 const HELP=[['Das Ziel',[
   [()=>coreAt(0,0,15),`${NEED} Reaktorkerne`,'Sie liegen in den bewachten Stationen. Drüberfahren lädt einen Kern auf, dann ab in deine Basis. Du trägst immer nur einen und fährst damit langsamer. Kerne aus der gegnerischen Basis kannst du stehlen.'],
@@ -633,7 +634,8 @@ $('nh').onclick=hostGame;$('nj').onclick=joinGame;
 $('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Kopieren',2000)};
 if(navigator.share){$('nshare').hidden=false;$('nshare').onclick=()=>navigator.share({text:$('nout').value}).catch(()=>{})}
 $('bgo').onclick=e=>{e.target.blur();if(S.over<0)setPause(false);else if(online==='host')startOnline();else{sendE({k:'again'});$('msg').textContent='Die nächste Runde startet gleich …'}};
-$('bend').onclick=()=>{hangup();menu('Verbindung getrennt.')};
+$('bend').onclick=()=>{hangup();idle=true;menu('Verbindung getrennt.')};
+$('bquit').onclick=e=>{e.target.blur();home()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&connected&&!paused)setPause(true)});
 
 /* ---------- Darstellung ---------- */
@@ -954,7 +956,8 @@ function loop(t){
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   render();requestAnimationFrame(loop);
 }
-start(false);menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`);
+function home(){start(false);idle=true;menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`);}
+home();
 fromLink();
 requestAnimationFrame(loop);
 window.game={get S(){return S},step,start,field,get map(){return map},keys,stick};

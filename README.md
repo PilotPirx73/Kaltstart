@@ -36,7 +36,7 @@ Leicht, Mittel oder Schwer, wählbar im Menü für alle Spielarten. Die Stufe be
 | Schießen | Leertaste | Enter | A oder rechter Trigger |
 | Mine legen | Q | Rechte Umschalttaste | B |
 
-H: Hilfe, P: Pause, M: Ton aus. Die Hilfe erklärt mit Bildern alles, was in der Landschaft vorkommt, und hält das Spiel solange an. Sie öffnet sich auch über das Fragezeichen im Spiel.
+H: Hilfe, P: Pause, M: Ton aus. Im Pausenmenü führt „Spiel beenden“ zurück zum Startmenü. Die Hilfe erklärt mit Bildern alles, was in der Landschaft vorkommt, und hält das Spiel solange an. Sie öffnet sich auch über das Fragezeichen im Spiel.
 
 Online und gegen den Computer gelten Pfeiltasten und W A S D gleichermaßen, geschossen wird mit Leertaste oder Enter.
 

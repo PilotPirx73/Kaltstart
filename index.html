@@ -12,6 +12,7 @@ h1{margin:0 0 6px;font-size:46px;line-height:1.1}p{margin:0 0 16px;color:#b9cedd
 button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border:0;border-radius:6px;background:#ff9a3d;color:#1b1206;cursor:pointer}
 button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
+#nown{margin:2px 0 10px}#nown summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}#nown input{display:block;width:100%;margin:4px 0 10px;padding:9px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:16px/1.3 inherit;font-family:inherit}
 #lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden]{display:none}
@@ -32,6 +33,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button>
 <div id="net" hidden><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
+<details id="nown"><summary>Über einen eigenen Spielserver eröffnen</summary><p>Hilft, wenn keine direkte Verbindung zustande kommt. Geeignet ist ein Server von Galaxy Wars, zum Beispiel auf einer Synology. Der Mitspieler braucht dann nur den Link.</p>
+<label for="nsrv">Adresse des Servers</label><input id="nsrv" type="url" placeholder="https://name.synology.me:8443" autocomplete="off" spellcheck="false">
+<label for="npw">Passwort zum Erstellen, falls eingerichtet</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
 <div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
@@ -486,8 +490,8 @@ let online=null,pc=null,chE=null,chS=null,evq=[],seq=0,seen=0,remote=null,remote
 const ICE_CFG={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const emit=e=>{if(online==='host')evq.push(e)};
 const pack=o=>JSON.stringify(o,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v);
-const sendE=o=>{if(chE&&chE.readyState==='open')chE.send(pack(o))};
-const sendS=o=>{if(chS&&chS.readyState==='open'&&chS.bufferedAmount<60000)chS.send(pack(o))};
+const sendE=o=>{if(srv)return relay({e:o});if(chE&&chE.readyState==='open')chE.send(pack(o))};
+const sendS=o=>{if(srv){if(srv.ws.bufferedAmount<60000)relay({s:o});return}if(chS&&chS.readyState==='open'&&chS.bufferedAmount<60000)chS.send(pack(o))};
 async function squeeze(bytes,Kind){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Kind('deflate-raw'))).arrayBuffer())}
 async function toCode(d){const b=await squeeze(new TextEncoder().encode(JSON.stringify([d.type,d.sdp])),CompressionStream);return'KALT-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
 async function fromCode(t,type){
@@ -495,14 +499,55 @@ async function fromCode(t,type){
   const b=Uint8Array.from(atob(t.slice(5).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   const[k,sdp]=JSON.parse(new TextDecoder().decode(await squeeze(b,DecompressionStream)));if(k!==type)throw 0;return{type:k,sdp};
 }
-function hangup(){const c=pc;pc=chE=chS=null;online=null;connected=false;remote=null;evq=[];if(c)c.close()}
+function hangup(){if(srv){const q=srv;srv=null;q.gone=true;try{q.ws.send('{"t":"leave"}')}catch(e){}q.ws.close()}const c=pc;pc=chE=chS=null;online=null;connected=false;remote=null;evq=[];if(c)c.close()}
 function lost(c){if(c!==pc)return;hangup();idle=true;menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
+/* Verbindung über einen eigenen Spielserver (der von Galaxy Wars reicht Nachrichten unverändert weiter).
+   Er nimmt höchstens 60 Nachrichten pro Sekunde an, deshalb gehen Ereignisse und Zustand gebündelt hinaus. */
+let srv=null;
+const relay=o=>{if(srv&&srv.ws.readyState===1)srv.ws.send(`{"t":"relay","data":${pack(o)}}`)};
+function serverUrl(t){
+  t=t.trim();if(!t)throw 0;const u=new URL(/^https?:\/\//i.test(t)?t:'https://'+t);
+  if(location.protocol==='https:'&&u.protocol!=='https:')throw 0;return u.origin;
+}
+function viaServer(role,origin,first,room){
+  hangup();online=role;const q=srv={origin,room,token:null,gone:false,tries:0,ws:null};
+  const open=()=>{
+    const ws=q.ws=new WebSocket(origin.replace(/^http/i,'ws')+'/ws');
+    ws.onopen=()=>ws.send(JSON.stringify(q.token?{t:'rejoin',room:q.room,seat:role==='host'?0:1,token:q.token}:first));
+    ws.onmessage=e=>{if(srv===q&&q.ws===ws)onServer(q,JSON.parse(e.data))};
+    ws.onclose=()=>{
+      if(srv!==q||q.ws!==ws||q.gone)return;
+      if(!q.token){hangup();return netMsg('Der Server ist nicht erreichbar. Prüf die Adresse und ob Galaxy Wars dort läuft.')}
+      if(++q.tries>30){if(connected){hangup();idle=true;menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}else{hangup();netMsg('Die Verbindung zum Server ist abgebrochen. Bitte eröffne das Spiel neu.')}return}
+      if(connected&&!paused&&S.over<0)setPause(true,true);if(connected)$('msg').textContent='Verbindung unterbrochen. Neuer Versuch läuft …';
+      setTimeout(()=>{if(srv===q)open()},q.tries<3?500:2000);
+    };
+  };open();
+}
+function onServer(q,m){
+  if(m.t==='relay'){const d=m.data||{};if(d.e)onEvent(d.e);if(d.l)onEvent({k:'ev',l:d.l});if(d.s)onState(d.s);return}
+  if(m.t==='created'){q.room=m.room;q.token=m.token;
+    const page=location.protocol.startsWith('http')?location.href.split('#')[0]:'https://pilotpirx73.github.io/Kaltstart/';
+    return netStep({msg:'Schick diesen Link an deinen Mitspieler. Sobald er ihn öffnet, startet das Spiel von selbst.',out:page+'#RAUM-'+m.room+'@'+encodeURIComponent(q.origin)})}
+  if(m.t==='joined'){q.token=m.token;q.tries=0;netStep({msg:m.peer?'Verbunden. Das Spiel startet gleich …':'Verbunden. Warte auf den Mitspieler …'});return sendE({k:'hello',fresh:1})}
+  if(m.t==='rejoined'){q.tries=0;if(connected)$('msg').textContent=m.peer?'Wieder verbunden.':'Der Mitspieler ist gerade nicht verbunden. Das Spiel wartet auf ihn.';
+    return online==='guest'?sendE({k:'hello',fresh:connected?0:1}):connected&&sync()}
+  // Der Gastgeber kann nach dem Gast (wieder) dazukommen, dann meldet sich der Gast noch einmal
+  if(m.t==='peer-joined'){if(online==='guest')sendE({k:'hello',fresh:connected?0:1});return}
+  if(m.t==='peer-left'&&connected){
+    if(m.final){hangup();idle=true;return menu('Der Mitspieler hat die Verbindung getrennt.')}
+    if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Der Mitspieler ist gerade nicht verbunden. Das Spiel wartet auf ihn.';return}
+  if(m.t==='closed'){const was=connected;q.gone=true;hangup();if(was){idle=true;menu('Die Verbindung wurde beendet.')}else netMsg('Dieses Spiel wurde beendet. Bitte um einen neuen Link.');return}
+  if(m.t==='error'){const was=connected;q.gone=true;hangup();const t=String(m.reason||'Der Server hat die Anfrage abgelehnt.').slice(0,160);if(was){idle=true;menu(t)}else netMsg(t)}
+}
+// nach einer Unterbrechung: Eiswände abgleichen, die Partie bleibt bis "Weiter" angehalten
+function sync(){if(!paused&&S.over<0)setPause(true,true);sendE({k:'sync',map:map.join(''),hp:wallHp.join('')});$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.'}
 function peer(role){
   hangup();online=role;const c=pc=new RTCPeerConnection(ICE_CFG);
   chE=c.createDataChannel('ereignisse',{negotiated:true,id:1});chS=c.createDataChannel('stand',{negotiated:true,id:2,ordered:false,maxRetransmits:0});
   let open=0;const ready=()=>{if(++open===2&&c===pc){connected=true;if(role==='host')startOnline()}};
   chE.onopen=chS.onopen=ready;chE.onclose=()=>lost(c);
-  c.onconnectionstatechange=()=>{if(c.connectionState==='failed'&&c===pc){if(connected)lost(c);else netMsg('Keine direkte Verbindung möglich. Versucht es mit neuen Codes oder einem anderen Netz, zum Beispiel einem Handy-Hotspot.')}};
+  c.onconnectionstatechange=()=>{if(c.connectionState==='failed'&&c===pc){if(connected)lost(c);else if(role==='host')netMsg('Eure Netze lassen keine direkte Verbindung zu. Versucht es mit einem anderen Netz, zum Beispiel einem Handy-Hotspot, oder über einen eigenen Spielserver.')}};
   chE.onmessage=e=>{if(c===pc)onEvent(JSON.parse(e.data))};chS.onmessage=e=>{if(c===pc)onState(JSON.parse(e.data))};
   return c;
 }
@@ -512,14 +557,17 @@ function startOnline(){
   sendE({k:'start',map:map.join(''),hp:wallHp.join(''),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people});
 }
 function snapshot(){
-  if(evq.length){sendE({k:'ev',l:evq});evq=[]}
-  sendS({q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
-    s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))});
+  const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
+  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake})),
+    s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead}))};
+  if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
 function onEvent(m){
   if(m.k==='pause')return setPause(m.v,true);
-  if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();return}
+  if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){connected=true;startOnline()}else sync()}return}
+  if(m.k==='sync'){if(!S)return;chunks.clear();map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
   if(m.k==='start'){
+    if(srv)connected=true;
     chunks.clear();map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);vents=m.vents;pads=m.pads;
     S=blank(m);solo=false;time=0;seen=0;paused=idle=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
@@ -538,8 +586,10 @@ function onState(m){
   S.patrols=m.e.map((n,i)=>{const o=S.patrols[i];return o&&Math.hypot(o.x-n.x,o.y-n.y)<130?{...n,x:o.x+(n.x-o.x)*.4,y:o.y+(n.y-o.y)*.4}:n});
 }
 /* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
+const held={fire:0,mine:0};
 function guestStep(dt){
-  time+=dt;const me=S.players[1],o=input(me);sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:o.fire,mine:o.mine});
+  time+=dt;const me=S.players[1],o=input(me);held.fire=held.fire||o.fire;held.mine=held.mine||o.mine;
+  if(!srv||++tick%3===0){sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:held.fire,mine:held.mine});held.fire=held.mine=0}
   for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
     if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
     track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
@@ -617,18 +667,32 @@ async function hostGame(){
   }catch(e){netMsg('Dieser Browser konnte keine Online-Verbindung vorbereiten.')}
 }
 function joinGame(){
-  audio();hangup();netStep({msg:'Füg den Einladungscode ein, den du bekommen hast.',label:'Antwortcode erstellen',go:async()=>{
+  audio();hangup();netStep({msg:'Füg den Einladungslink oder -code ein, den du bekommen hast.',label:'Weiter',go:async()=>{
+    if(joinRoom($('nin').value))return;
     let d;try{d=await fromCode($('nin').value,'offer')}catch(e){return netMsg('Das ist kein gültiger Einladungscode. Bitte kopier ihn noch einmal vollständig.')}
     try{const c=peer('guest');netMsg('Antwort wird erstellt …');await c.setRemoteDescription(d);await c.setLocalDescription(await c.createAnswer());await gathered(c);if(c!==pc)return;
-      netStep({msg:'Schick diesen Antwortcode zurück. Das Spiel startet von selbst, sobald er eingefügt wurde.',out:await toCode(c.localDescription)});
+      netStep({msg:'Schick diesen Antwortcode zurück und lass dieses Fenster offen. Das Spiel startet von selbst, sobald er eingefügt wurde.',out:await toCode(c.localDescription)});
     }catch(e){hangup();netMsg('Die Verbindung konnte nicht vorbereitet werden. Versucht es mit neuen Codes.')}}});
 }
+// Beim Gast heißt "failed" oft nur, dass der Antwortcode noch nicht eingefügt wurde: weiter warten
 // Wer über einen Einladungslink kommt, erhält sofort den Antwortcode
+function joinRoom(t){
+  const m=t.match(/#?RAUM-([A-Z0-9]{4})@([^\s#]+)/);if(!m)return false;let o;
+  try{o=serverUrl(decodeURIComponent(m[2]))}catch(e){netMsg('Dieser Einladungslink ist nicht vollständig.');return true}
+  netStep({msg:'Verbindung zum Server wird aufgebaut …'});viaServer('guest',o,{t:'join',room:m[1],name:'Kaltstart'},m[1]);return true;
+}
 function fromLink(){
+  if(location.hash.startsWith('#RAUM-')){const h=location.hash;history.replaceState(null,'',location.href.split('#')[0]);if(!connected){audio();joinRoom(h)}return}
   if(!location.hash.startsWith('#KALT-'))return;const code=location.hash.slice(1);history.replaceState(null,'',location.href.split('#')[0]);
   if(connected)return;joinGame();$('nin').value=code;$('ngo').click();
 }
 addEventListener('hashchange',fromLink);
+$('ns').onclick=()=>{
+  let o;try{o=serverUrl($('nsrv').value)}catch(e){return netMsg('Bitte gib die vollständige Adresse deines Servers ein. Sie beginnt mit https://')}
+  try{localStorage.setItem('kaltstart-server',o)}catch(e){}
+  audio();const pw=$('npw').value;$('npw').value='';netStep({msg:'Verbindung zum Server wird aufgebaut …'});viaServer('host',o,{t:'create',name:'Kaltstart',password:pw});
+};
+try{const o=localStorage.getItem('kaltstart-server');if(o){$('nsrv').value=o;$('nown').open=true}}catch(e){}
 $('b3').onclick=()=>{$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 $('nh').onclick=hostGame;$('nj').onclick=joinGame;
 $('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Kopieren',2000)};
@@ -932,7 +996,7 @@ function render(){
   if(on&&!paused){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
 }
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='TEXTAREA')return;
+  if(/TEXTAREA|INPUT/.test(e.target.tagName))return;
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   if(!$('help').hidden){if(['KeyH','KeyP','Escape'].includes(e.code)&&!e.repeat)closeHelp();return}
@@ -952,7 +1016,7 @@ function loop(t){
   acc+=Math.min(.1,(t-last)/1000||0);last=t;
   while(acc>=1/60){acc-=1/60;if(paused||S.over>=0)continue;
     if(online==='guest'&&connected){guestStep(1/60);continue}
-    step(1/60);if(online==='host'&&(++tick%2===0||S.over>=0))snapshot();
+    step(1/60);if(online==='host'&&(++tick%(srv?3:2)===0||S.over>=0))snapshot();
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   render();requestAnimationFrame(loop);
 }

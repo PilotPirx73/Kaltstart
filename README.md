@@ -51,13 +51,24 @@ Gegen den Computer und online lässt sich das Spiel mit den Fingern steuern, am 
 
 ## Online spielen
 
-Beide brauchen dieselbe Fassung von `index.html`.
+Am einfachsten öffnen beide [die Webseite](https://pilotpirx73.github.io/Kaltstart/), dann haben sie dieselbe Fassung.
 
-1. Person A wählt „Online spielen“ → „Spiel eröffnen“ und schickt den Einladungscode an Person B.
-2. Person B wählt „Online spielen“ → „Beitreten“, fügt den Code ein und schickt den Antwortcode zurück.
+### Direkt verbinden
+
+1. Person A wählt „Online spielen“ → „Spiel eröffnen“ und schickt den Einladungslink an Person B.
+2. Person B öffnet den Link und schickt den angezeigten Antwortcode zurück. Das Fenster bleibt offen.
 3. Person A fügt den Antwortcode ein und klickt auf „Verbinden“. Das Spiel startet von selbst.
 
-Die Codes gelten für eine Sitzung und enthalten die Internetadressen beider Seiten, deshalb nur privat verschicken. Die Spieldaten laufen direkt zwischen den Browsern (WebRTC). Beim Aufbau fragt der Browser öffentliche STUN-Server von Google und Cloudflare nach der eigenen Adresse. In manchen Netzen klappt die direkte Verbindung nicht, dann hilft oft ein anderes Netz.
+Link und Code gelten für eine Sitzung und enthalten die Internetadressen beider Seiten, deshalb nur privat verschicken. Die Spieldaten laufen direkt zwischen den Browsern (WebRTC). Beim Aufbau fragt der Browser öffentliche STUN-Server von Google und Cloudflare nach der eigenen Adresse.
+
+### Über einen eigenen Spielserver
+
+Manche Netze lassen keine direkte Verbindung zu. Dann hilft ein Server von [Galaxy Wars](https://github.com/PilotPirx73/galaxy-wars), zum Beispiel auf einer Synology. Er reicht die Nachrichten unverändert weiter und muss für Kaltstart nicht angepasst werden.
+
+1. Person A wählt „Online spielen“ → „Über einen eigenen Spielserver eröffnen“, gibt die Adresse des Servers und gegebenenfalls das Passwort ein und schickt den Link an Person B.
+2. Person B öffnet den Link. Das Spiel startet von selbst.
+
+Nach einer kurzen Unterbrechung verbindet sich das Spiel automatisch wieder. Die Adresse des Servers merkt sich der Browser, das Passwort nicht. Der Link enthält die Adresse des Servers.
 
 ## Technik
 

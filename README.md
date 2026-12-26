@@ -59,6 +59,8 @@ Am einfachsten öffnen beide [die Webseite](https://pilotpirx73.github.io/Kaltst
 2. Person B öffnet den Link und schickt den angezeigten Antwortcode zurück. Das Fenster bleibt offen.
 3. Person A fügt den Antwortcode ein und klickt auf „Verbinden“. Das Spiel startet von selbst.
 
+Zwischen Link und Antwort dürfen ein paar Minuten liegen. Beide Seiten müssen ihr Fenster in dieser Zeit offen lassen und nicht neu laden.
+
 Link und Code gelten für eine Sitzung und enthalten die Internetadressen beider Seiten, deshalb nur privat verschicken. Die Spieldaten laufen direkt zwischen den Browsern (WebRTC). Beim Aufbau fragt der Browser öffentliche STUN-Server von Google und Cloudflare nach der eigenen Adresse.
 
 ### Über einen eigenen Spielserver

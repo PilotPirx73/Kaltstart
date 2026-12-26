@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <details id="nown"><summary>Über einen eigenen Spielserver eröffnen</summary><p>Hilft, wenn keine direkte Verbindung zustande kommt. Geeignet ist ein Server von Galaxy Wars, zum Beispiel auf einer Synology. Der Mitspieler braucht dann nur den Link.</p>
 <label for="nsrv">Adresse des Servers</label><input id="nsrv" type="url" placeholder="https://name.synology.me:8443" autocomplete="off" spellcheck="false">
-<label for="npw">Passwort zum Erstellen, falls eingerichtet</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
+<label for="npw">Passwort (<code>CREATE_PASSWORD</code> aus den Einstellungen deines Servers, ohne Eintrag leer lassen)</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
 <div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
@@ -500,7 +500,7 @@ async function fromCode(t,type){
   const[k,sdp]=JSON.parse(new TextDecoder().decode(await squeeze(b,DecompressionStream)));if(k!==type)throw 0;return{type:k,sdp};
 }
 function hangup(){if(srv){const q=srv;srv=null;q.gone=true;try{q.ws.send('{"t":"leave"}')}catch(e){}q.ws.close()}const c=pc;pc=chE=chS=null;online=null;connected=false;remote=null;evq=[];if(c)c.close()}
-function lost(c){if(c!==pc)return;hangup();idle=true;menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
+function lost(c){if(c!==pc)return;if(!connected){const guest=online==='guest';hangup();if(guest)netMsg('Die Einladung ist abgelaufen. Bitte um einen neuen Link.');return}hangup();idle=true;menu('Die Verbindung wurde getrennt. Zum Weiterspielen bitte neu verbinden.')}
 /* Verbindung über einen eigenen Spielserver (der von Galaxy Wars reicht Nachrichten unverändert weiter).
    Er nimmt höchstens 60 Nachrichten pro Sekunde an, deshalb gehen Ereignisse und Zustand gebündelt hinaus. */
 let srv=null;
@@ -552,6 +552,18 @@ function peer(role){
   return c;
 }
 const gathered=c=>new Promise(done=>{if(c.iceGatheringState==='complete')return done();const t=setTimeout(done,5000);c.addEventListener('icegatheringstatechange',()=>{if(c.iceGatheringState==='complete'){clearTimeout(t);done()}})});
+/* Bis der Gastgeber den Antwortcode einfügt, vergehen oft Minuten. Ohne Antwort gibt Firefox nach gut zehn Sekunden
+   endgültig auf, und der Router des Gasts schließt den Weg wieder. Deshalb meldet der Gast die Adresse des Gastgebers
+   alle vier Sekunden als neuen Kandidaten an, dann klopft der Browser dort erneut an.
+   Der Takt kommt aus einem Worker, weil Browser Timer in verdeckten Tabs stark bremsen. */
+function keepOpen(c,sdp){
+  const udp=(sdp.match(/candidate:.*/g)||[]).map(l=>l.trim().split(' ')).filter(p=>/^udp$/i.test(p[2])),pub=udp.filter(p=>p[7]!=='host'),list=pub.length?pub:udp;
+  const url=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),4000)'])),w=new Worker(url);let n=0;
+  w.onmessage=()=>{
+    if(c!==pc||connected){w.terminate();URL.revokeObjectURL(url);return}
+    n++;list.forEach((p,i)=>{const q=[...p];q[0]='candidate:'+(n*100+i);q[3]=p[3]-n*256;c.addIceCandidate({candidate:q.join(' '),sdpMLineIndex:0}).catch(()=>{})});
+  };
+}
 function startOnline(){
   start(false,true);evq=[];seq=0;remote=null;
   sendE({k:'start',map:map.join(''),hp:wallHp.join(''),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people});
@@ -670,11 +682,10 @@ function joinGame(){
   audio();hangup();netStep({msg:'Füg den Einladungslink oder -code ein, den du bekommen hast.',label:'Weiter',go:async()=>{
     if(joinRoom($('nin').value))return;
     let d;try{d=await fromCode($('nin').value,'offer')}catch(e){return netMsg('Das ist kein gültiger Einladungscode. Bitte kopier ihn noch einmal vollständig.')}
-    try{const c=peer('guest');netMsg('Antwort wird erstellt …');await c.setRemoteDescription(d);await c.setLocalDescription(await c.createAnswer());await gathered(c);if(c!==pc)return;
+    try{const c=peer('guest');netMsg('Antwort wird erstellt …');await c.setRemoteDescription({type:d.type,sdp:d.sdp.replace(/a=end-of-candidates\r?\n/g,'')});await c.setLocalDescription(await c.createAnswer());keepOpen(c,d.sdp);await gathered(c);if(c!==pc)return;
       netStep({msg:'Schick diesen Antwortcode zurück und lass dieses Fenster offen. Das Spiel startet von selbst, sobald er eingefügt wurde.',out:await toCode(c.localDescription)});
     }catch(e){hangup();netMsg('Die Verbindung konnte nicht vorbereitet werden. Versucht es mit neuen Codes.')}}});
 }
-// Beim Gast heißt "failed" oft nur, dass der Antwortcode noch nicht eingefügt wurde: weiter warten
 // Wer über einen Einladungslink kommt, erhält sofort den Antwortcode
 function joinRoom(t){
   const m=t.match(/#?RAUM-([A-Z0-9]{4})@([^\s#]+)/);if(!m)return false;let o;

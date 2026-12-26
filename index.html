@@ -144,7 +144,7 @@ function snd(kind,n){
 
 /* ---------- Landschaft: punktsymmetrisch, damit beide gleiche Chancen haben ---------- */
 function generate(){S=null;
-  chunks.clear();stale.clear();job=null;mapV++;
+  forget();
   map=new Uint8Array(W*H);wallHp=new Uint8Array(W*H).fill(2);
   const grid=s=>Array.from({length:(W/s+2|0)*(H/s+2|0)},Math.random);
   const g1=9+Math.floor(Math.random()*7),g2=4+Math.floor(Math.random()*3),mix=.55+Math.random()*.2,layers=[[g1,grid(g1),mix],[g2,grid(g2),1-mix]];
@@ -838,7 +838,7 @@ function keepOpen(c,sdp){
 const packMap=()=>Array.from(map,(t,i)=>String.fromCharCode(48+t*5+wallHp[i])).join('');
 function readMap(m){
   if(m.map.length!==W*H){hangup();idle=true;menu('Ihr habt verschiedene Fassungen des Spiels offen. Ladet bitte beide die Seite neu und verbindet euch noch einmal.');return false}
-  chunks.clear();stale.clear();job=null;mapV++;const v=Array.from(m.map,c=>c.charCodeAt(0)-48);map=Uint8Array.from(v,n=>n/5|0);wallHp=Uint8Array.from(v,n=>n%5);return true;
+  forget();const v=Array.from(m.map,c=>c.charCodeAt(0)-48);map=Uint8Array.from(v,n=>n/5|0);wallHp=Uint8Array.from(v,n=>n%5);return true;
 }
 function startOnline(){
   start(false,true,netEx);evq=[];seq=0;remote=null;
@@ -1213,14 +1213,28 @@ function* area(c,x0,y0,x1,y1){
     const hp=wallHp[idx(x,y)],full=pads.some(p=>p.base&&Math.abs(p.x-x)<=5&&Math.abs(p.y-y)<=5)?4:2;
     if(hp<full){const n=full-hp;for(let i=0;i<n+1;i++){const a=X+10+rn(x,y,210+i)*28;L([[a,Y+2],[a+6,Y+14],[a-4,Y+26],[a+5,Y+42]],'#1f5a78',2.4)}}});
 }
+/* Zeichner: In Firefox entstehen neue Landschaftsblöcke in einem eigenen Thread, das Spiel wartet nie darauf. Beim Fahren kommt
+   etwa alle zwei Sekunden ein neuer Streifen ins Bild, auf Handys stockte es sonst jedes Mal. Klappt es nicht, zeichnet prepare() selbst. */
+let painter=null,epoch=0;const pend=new Map(),ready=[];
+const recycle=b=>{if(b.close)b.close();else spare.push(b)};
+function noPainter(){if(painter)painter.terminate();painter=null;pend.clear();ready.length=0}
+if(/Firefox\//.test(navigator.userAgent)&&window.OffscreenCanvas&&window.Worker)try{
+  const src=`const W=${W},H=${H},T=${T},TAU=${TAU},CH=${CH},CS=${CS},SNOW=${SNOW},ICE=${ICE},ROCK=${ROCK},WALL=${WALL},GAP=${GAP},TREE=${TREE},LAKE=${LAKE},DEEP=${DEEP};let map,wallHp,pads;
+const idx=${idx},inside=${inside},rn=${rn},at=${at},VX=${VX},MH=${MH},MV=${MV};${area}
+onmessage=({data:m})=>{map=m.map;wallHp=m.wallHp;pads=m.pads;const s=CH*T,b=new OffscreenCanvas((s+4)*CS,(s+4)*CS),c=b.getContext('2d',{willReadFrequently:true}),{i,j}=m;
+c.setTransform(CS,0,0,CS,0,0);c.translate(2-i*s,2-j*s);for(const _ of area(c,i*CH-3,j*CH-3,i*CH+CH+2,j*CH+CH+2));const o=b.transferToImageBitmap();postMessage({k:m.k,e:m.e,b:o},[o])}`;
+  painter=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));painter.onerror=noPainter;
+  painter.onmessage=({data:m})=>{if(m.e!==epoch)return m.b.close();pend.delete(m.k);ready.push(m)};
+}catch(e){painter=null}
+function forget(){for(const b of chunks.values())recycle(b);for(const m of ready)m.b.close();chunks.clear();stale.clear();pend.clear();ready.length=0;job=null;epoch++;mapV++}
 function newJob(i,j){
   const s=CH*T;let b=spare.pop();if(!b){b=document.createElement('canvas');b.width=b.height=(s+4)*CS}const c=b.getContext('2d');c.setTransform(CS,0,0,CS,0,0);c.translate(2-i*s,2-j*s);
   return{k:i+','+j,b,it:area(c,i*CH-3,j*CH-3,i*CH+CH+2,j*CH+CH+2)};
 }
 // Handys und Tablets haben wenig Bildspeicher: weniger Blöcke vorhalten und alte Zeichenflächen wiederverwenden
 function keep(k,b){
-  const a=chunks.get(k);if(a&&a!==b)spare.push(a);chunks.delete(k);chunks.set(k,b);
-  if(chunks.size>(touch?60:130)){const o=chunks.keys().next().value;spare.push(chunks.get(o));chunks.delete(o);stale.delete(o)}
+  const a=chunks.get(k);if(a&&a!==b)recycle(a);chunks.delete(k);chunks.set(k,b);
+  if(chunks.size>(touch?60:130)){const o=chunks.keys().next().value;recycle(chunks.get(o));chunks.delete(o);stale.delete(o)}
 }
 function finishJob(){keep(job.k,job.b);stale.delete(job.k);job=null}
 function block(i,j){
@@ -1232,6 +1246,14 @@ function block(i,j){
 // Umgebung und beschädigte Wände in kleinen Schritten zeichnen, höchstens rund 2 ms pro Bild
 function prepare(i0,i1,j0,j1){
   const t=performance.now();
+  if(painter){
+    const m=ready.shift();if(m)keep(m.k,m.b); // höchstens ein neuer Block pro Bild
+    for(const at0 of pend.values())if(t-at0>4000)return noPainter();
+    for(let j=j0-1;j<=j1+1;j++)for(let i=i0-1;i<=i1+1;i++){const k=i+','+j;
+      if(pend.size>1)return;if(i<-1||j<-1||i>W/CH||j>H/CH||pend.has(k)||chunks.has(k)&&!stale.has(k)||ready.some(o=>o.k===k))continue;
+      stale.delete(k);pend.set(k,t);painter.postMessage({k,i,j,e:epoch,map,wallHp,pads})}
+    return;
+  }
   if(!job){
     let n=null;for(const k of stale){const[i,j]=k.split(',').map(Number);if(i>=i0&&i<=i1&&j>=j0&&j<=j1){n=[i,j];break}}
     for(let j=j0-1;!n&&j<=j1+1;j++)for(let i=i0-1;i<=i1+1;i++)if((!chunks.has(i+','+j)||stale.has(i+','+j))&&i>=-1&&j>=-1&&i<=W/CH&&j<=H/CH){n=[i,j];break}

@@ -81,7 +81,15 @@ function tones(t,out){
   const dt=.96+Math.random()*.08,env=(at,len,vol,att)=>{const v=ac.createGain();v.gain.setValueAtTime(.0001,t+at);v.gain.linearRampToValueAtTime(vol,t+at+att);v.gain.exponentialRampToValueAtTime(.0004,t+at+len);v.connect(out);return v};
   const tone=(at,f,len,vol,type='sine',f2=f,att=.006)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f*dt,t+at);if(f2!==f)o.frequency.exponentialRampToValueAtTime(f2*dt,t+at+len*.8);o.connect(env(at,len,vol,att));o.start(t+at);o.stop(t+at+len+.02)};
   const hiss=(at,len,vol,f,type='bandpass',q=1,f2=f,att=.004)=>{const n=Math.ceil(ac.sampleRate*(len+.02)),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource(),w=ac.createBiquadFilter();s.buffer=b;w.type=type;w.Q.value=q;w.frequency.setValueAtTime(f*dt,t+at);if(f2!==f)w.frequency.exponentialRampToValueAtTime(f2*dt,t+at+len);s.connect(w);w.connect(env(at,len,vol,att));s.start(t+at)};
-  return{tone,hiss};
+  // Motor: gleichmäßig laut, rattert mit rate Schlägen pro Sekunde. grit = Rauschen des Materials, f = Drehton
+  const motor=(at,len,vol,f,rate,grit,gf,f2=f)=>{
+    const v=ac.createGain(),a=t+at,m=ac.createGain(),l=ac.createOscillator(),d=ac.createGain();v.gain.setValueAtTime(.0001,a);v.gain.linearRampToValueAtTime(vol,a+Math.min(.07,len/4));v.gain.setValueAtTime(vol,a+len*.8);v.gain.linearRampToValueAtTime(.0001,a+len);v.connect(out);
+    m.gain.value=.58;l.type='sawtooth';l.frequency.value=rate;d.gain.value=.42;l.connect(d);d.connect(m.gain);m.connect(v);l.start(a);l.stop(a+len);
+    const w=ac.createBiquadFilter();w.type='lowpass';w.frequency.value=2400;w.connect(m);
+    for(const[k,g]of[[1,.5],[2.01,.3],[5.03,.2]]){const o=ac.createOscillator(),q=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*k,a);o.frequency.linearRampToValueAtTime(f2*k,a+len);q.gain.value=g;o.connect(q);q.connect(w);o.start(a);o.stop(a+len)}
+    if(grit){const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),h=ac.createBiquadFilter(),q=ac.createGain();s.buffer=b;h.type='bandpass';h.frequency.value=gf;h.Q.value=.9;q.gain.value=grit;s.connect(h);h.connect(q);q.connect(m);s.start(a)}
+  };
+  return{tone,hiss,motor};
 }
 const bell=(k,at,f,vol=.1,len=.9)=>{k.tone(at,f,len,vol);k.tone(at,f*2.76,len*.5,vol*.35);k.tone(at,f*5.4,len*.2,vol*.15)};
 const SOUND={
@@ -100,7 +108,7 @@ const SOUND={
   wood:k=>{k.hiss(0,.07,.28,700,'bandpass',3);k.tone(0,210,.09,.2,'triangle',110)},
   metal:k=>{k.hiss(0,.05,.2,1600);for(const m of[1,1.52,2.31])k.tone(0,340*m,.28,.05,'square',330*m)},
   // Expedition: Arbeitsgeräusche
-  drill:k=>{k.tone(0,any([88,96,104]),.2,.07,'sawtooth',118);k.hiss(0,.17,.09,1900,'bandpass',3,2600)},
+  drill:(k,n=0)=>{k.motor(0,.6,.17,150+n*3,27,1.5,2100+Math.random()*500,146+n*3);for(let i=0;i<3;i++)if(Math.random()<.6)k.hiss(.08+i*.15+Math.random()*.08,.03,.12,3000+Math.random()*1500,'bandpass',5)}, // läuft nahtlos weiter, Eissplitter knacken
   chip:k=>{k.hiss(0,.035,.2,2500,'bandpass',5);k.tone(0,any([1250,1480,1700]),.09,.05,'triangle')},
   bubble:k=>{for(let i=0;i<3;i++){const f=260+Math.random()*320;k.tone(i*.07+Math.random()*.03,f,.09,.09,'sine',f*1.9)}},
   crank:(k,n=0)=>{k.tone(0,62+n*7,.13,.24,'sawtooth',48+n*7);k.hiss(.02,.1,.12,480+n*70,'lowpass')},
@@ -109,7 +117,8 @@ const SOUND={
   quelle:k=>{for(let i=0;i<7;i++){const f=240+i*70;k.tone(i*.06,f,.11,.09,'sine',f*1.8)}k.hiss(.2,.7,.06,3000,'bandpass',.8,1400,.2)},
   fund:k=>{k.tone(0,98,1.5,.2,'sine',98,.35);k.tone(.1,147,1.4,.13,'triangle',147,.4);k.tone(.35,any([233,220,247]),1.2,.09,'triangle',any([294,262]),.3);bell(k,.95,1175,.05)}, // etwas sehr Altes
   sicht:k=>{const f=any([196,220,247]);k.tone(0,f,.5,.12,'triangle',f,.06);k.tone(.32,f*1.5,.95,.12,'triangle',f*1.5,.09);k.hiss(0,1.1,.035,700,'bandpass',1.5,1500,.4)}, // Ruf in die Weite
-  bild:k=>{k.tone(.12,130,.3,.17,'triangle',190,.05);k.tone(.46,165,.34,.15,'triangle',110,.05);[784,988,1319].forEach((f,i)=>k.tone(.78+i*.07,f,.25,.07))}, // Yeti brummt, Foto gelungen
+  photo:k=>{k.hiss(0,.022,.5,3000,'bandpass',.8);k.tone(0,210,.035,.2,'triangle',120);k.hiss(.03,.05,.07,5200,'highpass');k.hiss(.095,.03,.6,2100,'bandpass',.9);k.tone(.095,160,.05,.24,'triangle',85);k.tone(.097,2650,.05,.03,'triangle')}, // Klick-Klack des Verschlusses
+  bild:k=>{k.motor(.24,.62,.1,205,58,.5,2800,232);k.hiss(.87,.025,.3,1500,'bandpass',1.5);k.tone(.87,240,.04,.12,'triangle',150);bell(k,1,any([1319,1397,1480]),.07,.6)}, // Sofortbild fährt heraus, kleines Pling
   strom:k=>{for(const a of[0,.15,.27])k.tone(a,70,.12,.24,'sawtooth',45);k.tone(.38,48,1.5,.13,'sawtooth',104,.12);k.tone(.38,96,1.5,.12,'sine',208,.12);for(const a of[.85,.98,1.12])k.tone(a,1900+a*300,.05,.03,'square')}, // Generator stottert, läuft, Lampen flackern an
   seite:k=>{k.hiss(1.45,.2,.13,2200,'bandpass',.9,5200,.06);k.hiss(1.68,.12,.09,3800,'bandpass',1,1800,.02)},
   auftrag:k=>any([[523,784,1047],[587,880,1175],[494,740,988]]).forEach((f,i)=>k.tone(1+i*.13,f,i>1?.7:.2,.09,'triangle')),
@@ -120,7 +129,6 @@ function snd(kind,n){
   const t=ac.currentTime,v=ac.createGain();v.connect(ac.destination);
   if(kind==='yeti'){const o=ac.createOscillator();o.type='sawtooth';o.connect(v);o.frequency.setValueAtTime(190,t);o.frequency.linearRampToValueAtTime(260,t+.25);o.frequency.exponentialRampToValueAtTime(60,t+1.1);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1.2);o.start(t);o.stop(t+1.2);return}
   if(kind==='fall'){const o=ac.createOscillator();o.type='triangle';o.connect(v);o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(70,t+.9);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1);o.start(t);o.stop(t+1);return}
-  if(kind==='photo'){for(const[at,f]of[[0,2400],[.09,1700]]){const o=ac.createOscillator();o.type='square';o.connect(v);o.frequency.value=f;o.start(t+at);o.stop(t+at+.018)}v.gain.value=.08;return}
   if(SOUND[kind])return SOUND[kind](tones(t,v),n);
   const len=kind==='boom'?.7:kind==='shot'?.16:.08,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**2;
@@ -649,7 +657,7 @@ function survey(dt){
     let n=0;for(const p of live){const d=dist(p,o);if(d<330)o.found=o.near=1;
       if(!o.done&&d<(o.k==='quelle'?74:62)){if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um zu bohren':'Anhalten, um es freizulegen')}}
     if(o.done||!n)continue;const old=o.p;o.p+=n*dt/LONG[o.k];
-    if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k]);burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
+    if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k],Math.floor(o.p*LONG[o.k]*2));burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd(o.k);burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
   }
   for(const o of E.camps){if(o.on)continue;let n=0;for(const p of live)if(dist(p,o)<YARDR){if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}

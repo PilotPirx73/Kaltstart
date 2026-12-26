@@ -41,7 +41,7 @@ Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bil
 Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
 
 - **Bohren, messen, freilegen:** Im gelben Kreis anhalten, bis der Ring voll ist. Zu zweit geht es doppelt so schnell.
-- **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti.
+- **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti. Das fertige Foto erscheint groß und bleibt im Tagebuch.
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
 - **Verlassene Stationen:** Anhalten startet den Generator. Danach wärmt und repariert die Station, deckt die Karte ringsum auf und gibt eine Seite aus dem Logbuch der früheren Mannschaft frei.

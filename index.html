@@ -1213,7 +1213,7 @@ function crawler(p){
   const v=Math.hypot(p.vx,p.vy),roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%5+5)%5;
   g.save();g.translate(p.x,p.y);g.rotate(p.a);
   // Scheinwerfer
-  for(const y of[-8,8]){const q=g.createLinearGradient(18,0,105,0);q.addColorStop(0,'rgba(255,240,190,.34)');q.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=q;g.beginPath();g.moveTo(17,y-2);g.lineTo(105,y*2.2-17);g.lineTo(105,y*2.2+17);g.lineTo(17,y+2);g.fill()}
+  for(const y of[-8,8]){shine(g,{x:15,y},y*.012,125,.26,.4,'255,240,190')}
   // Auspuff
   for(let i=0;i<3;i++){const u=(time*1.6+i/3)%1;circ(-21-u*(9+v*.09),7+Math.sin(time*5+i*2)*2,2+u*5,`rgba(105,120,132,${.3*(1-u)})`)}
   // Vier Kettenläufe mit bewegten Gliedern
@@ -1252,7 +1252,7 @@ function rover(p){
   const c=COL[p.i],d=DARK[p.i],l=LITE[p.i],roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%6+6)%6;
   g.save();g.translate(p.x,p.y);
   // Blickfeld der Kamera
-  g.save();g.rotate(p.a+p.ta);const q=g.createRadialGradient(0,0,20,0,0,FAR);q.addColorStop(0,'rgba(255,248,205,.36)');q.addColorStop(1,'rgba(255,248,205,0)');g.fillStyle=q;g.beginPath();g.moveTo(10,0);g.arc(0,0,FAR,-LENS,LENS);g.fill();g.restore();
+  g.save();g.rotate(p.a+p.ta);shine(g,{x:8,y:0},0,FAR,LENS*1.12,.36);g.restore();
   g.rotate(p.a);
   for(let i=0;i<2;i++){const u=(time*1.2+i/2)%1;circ(-24-u*12,6,1.5+u*4,`rgba(255,255,255,${.4*(1-u)})`)}
   // Räder mit Achsen
@@ -1525,14 +1525,23 @@ function chart(p){
 }
 /* Nacht: eine dunkle Fläche in geringer Auflösung, aus der Lichter herausgeschnitten werden */
 let shade=null;
+// Lichtkegel als vorberechnetes Bild: jeder Bildpunkt einzeln, zum Rand und in die Ferne weich auslaufend. half = halber Öffnungswinkel
+const cones={},CONE=320;
+function cone(half,rgb='255,248,205'){
+  const key=half+rgb;if(cones[key])return cones[key];const h=Math.ceil(CONE*Math.sin(half)*2+24),o=document.createElement('canvas');o.width=CONE;o.height=h;
+  const c=o.getContext('2d'),m=c.createImageData(CONE,h),d=m.data,[R,G,B]=rgb.split(',').map(Number),ss=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+  for(let y=0;y<h;y++)for(let x=0;x<CONE;x++){const v=y+.5-h/2,l=Math.hypot(x,v),e=Math.abs(Math.atan2(v,x+.01))*l/(half*l+5),i=(y*CONE+x)*4;d[i]=R;d[i+1]=G;d[i+2]=B;d[i+3]=255*ss((1-e)/.6)*(1-ss((l/CONE-.35)/.65))+Math.random()*.99}
+  c.putImageData(m,0,0);return cones[key]=o;
+}
+const shine=(c,o,a,R,half,k,rgb)=>{const m=cone(half,rgb),f=R/CONE;c.save();c.imageSmoothingEnabled=true;c.globalAlpha*=k;c.translate(o.x,o.y);c.rotate(a);c.drawImage(m,0,-m.height*f/2,R,m.height*f);c.restore()};
+for(const h of[.48,.36,.42])cone(h);cone(LENS*1.12);cone(.26,'255,240,190'); // gleich beim Laden, damit es im Spiel nicht hakt
 function night(p,vx,vw,vh,cx,cy,z){
-  const q=.25,k=dark(),w=Math.ceil(vw*q),h=Math.ceil(vh*q);shade=shade||document.createElement('canvas');if(shade.width<w||shade.height<h){shade.width=Math.max(shade.width,w);shade.height=Math.max(shade.height,h)}
+  const q=.5,k=dark(),w=Math.ceil(vw*q),h=Math.ceil(vh*q);shade=shade||document.createElement('canvas');if(shade.width<w||shade.height<h){shade.width=Math.max(shade.width,w);shade.height=Math.max(shade.height,h)}
   const c=shade.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);c.fillStyle=`rgba(5,11,30,${.965*k})`;c.fillRect(0,0,w,h);
   c.globalCompositeOperation='destination-out';c.setTransform(q*z,0,0,q*z,-cx*q*z,-cy*q*z);
   const seen=(o,R)=>o.x>cx-R&&o.y>cy-R&&o.x<cx+vw/z+R&&o.y<cy+vh/z+R;
-  const lamp=(o,R,a=1,dy=0)=>{if(!seen(o,R))return;const y=o.y+dy,f=c.createRadialGradient(o.x,y,0,o.x,y,R);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.45,`rgba(0,0,0,${a*.75})`);f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.beginPath();c.arc(o.x,y,R,0,TAU);c.fill()};
-  // Lichtkegel mit weichem Rand: mehrere Fächer übereinander
-  const beam=(o,a,R,half)=>{if(!seen(o,R))return;const f=c.createRadialGradient(o.x,o.y,0,o.x,o.y,R);f.addColorStop(0,'rgba(0,0,0,.6)');f.addColorStop(.6,'rgba(0,0,0,.48)');f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;for(const m of[1,.86,.72,.55]){c.beginPath();c.moveTo(o.x,o.y);c.arc(o.x,o.y,R,a-half*m,a+half*m);c.fill()}};
+  const lamp=(o,R,a=1,dy=0)=>{if(!seen(o,R))return;const y=o.y+dy,f=c.createRadialGradient(o.x,y,0,o.x,y,R);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.3,`rgba(0,0,0,${a*.84})`);f.addColorStop(.55,`rgba(0,0,0,${a*.5})`);f.addColorStop(.8,`rgba(0,0,0,${a*.14})`);f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.beginPath();c.arc(o.x,y,R,0,TAU);c.fill()};
+  const beam=(o,a,R,half)=>{if(seen(o,R))shine(c,o,a,R*1.12,+(half*1.2).toFixed(2),.97)};
   for(const o of S.players)if(!(o.dead>0)){lamp(o,78,.9);beam(o,o.a,400,.4);if(Math.abs(angd(0,o.ta))>.15)beam(o,o.a+o.ta,430,.3)}
   for(const o of S.patrols)if(!(o.dead>0)){lamp(o,45,.7);beam(o,o.a,230,.35)}
   S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);

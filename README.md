@@ -31,6 +31,7 @@ Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liege
 - **Tiefschnee:** bremst um gut ein Drittel.
 - **Thermalseen:** nicht befahrbar, wärmen aber am Ufer.
 - **Zugefrorene Flüsse:** rutschig, führen dafür über Gletscherspalten hinweg.
+- **Nacht:** Etwa alle vier Minuten wird es für gut eine Minute dunkel. Dann sieht man nur, was Scheinwerfer, Basen, Quellen und andere Lichter beleuchten.
 - **Landmarken:** Schiffswrack, Walskelett, Funkstation, Eisbogen, Eisnadeln und Steinmännchen. Auf der Karte hellblau.
 
 ## Expedition
@@ -44,7 +45,7 @@ Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Qu
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
 - **Verlassene Stationen:** Anhalten startet den Generator. Danach wärmt und repariert die Station, deckt die Karte ringsum auf und gibt eine Seite aus dem Logbuch der früheren Mannschaft frei.
-- **Tagebuch:** 30 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
+- **Tagebuch:** 31 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

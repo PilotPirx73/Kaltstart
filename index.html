@@ -376,7 +376,9 @@ function bot(p,dt){
 }
 
 /* ---------- Eispatrouillen und Schneesturm ---------- */
-const vis=()=>1-.5*S.storm.k;
+// Tag und Nacht hängen nur an der Spielzeit, dadurch ist es online bei beiden gleichzeitig dunkel. 0 = Tag, 1 = Nacht
+const DAYT=130,DUSKT=14,NIGHTT=70,dark=(t=time)=>{const u=t%(DAYT+NIGHTT+DUSKT*2);return u<DAYT?0:u<DAYT+DUSKT?(u-DAYT)/DUSKT:u<DAYT+DUSKT+NIGHTT?1:1-(u-DAYT-DUSKT-NIGHTT)/DUSKT};
+const vis=()=>Math.max(.4,1-.5*S.storm.k-.35*dark());
 function waypoint(far){
   const reach=S.reach||(S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false));
   for(let i=0;i<400;i++){const x=3+Math.random()*(W-6)|0,y=3+Math.random()*(H-6)|0,p={x:(x+.5)*T,y:(y+.5)*T};
@@ -513,7 +515,8 @@ function sparks(dt){
   for(const f of S.falls)f.t+=dt;S.falls=S.falls.filter(f=>f.t<1);
 }
 function step(dt){
-  time+=dt;weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
+  const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
+  weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,path:null});continue}
@@ -531,7 +534,7 @@ function step(dt){
     if(atHome){p.heat=Math.min(100,p.heat+40*dt);p.hp=Math.min(100,p.hp+18*dt);p.mines=3}
     else if(S.posts.some(o=>ours(o,p)&&dist(p,o)<POSTR)||S.ex&&S.ex.camps.some(o=>o.on&&dist(p,o)<YARDR+30)){p.heat=Math.min(100,p.heat+30*dt);p.hp=Math.min(100,p.hp+7*dt)}
     else if(vents.some(v=>dist(p,v)<70)||shore(p))p.heat=Math.min(100,p.heat+28*dt);
-    else p.heat=Math.max(0,p.heat-(1.1+S.storm.k)*(isBot(p)?1:L.cold)*dt);
+    else p.heat=Math.max(0,p.heat-(1.1+S.storm.k+.25*dark())*(isBot(p)?1:L.cold)*dt);
     if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärm dich auf');
     if(p.heat<=0)hurt(p,5*dt,-1);
     if(p.dead>0)continue;
@@ -588,6 +591,7 @@ const FINDS=[
  ['mikroben','Heiße Quellen','Hitzeliebende Mikroben','Sie leben bei 90 Grad und haben noch keinen Namen.'],
  ['yetigang','Yeti','Yeti unterwegs','Aufrechter Gang, große Füße. Der Beweis, auf den alle gewartet haben.'],
  ['yetiruhe','Yeti','Yeti in Ruhe','Er steht nur da und schaut in die Ferne. Vielleicht genießt er die Aussicht.'],
+ ['yetinacht','Yeti','Yeti bei Nacht','Zwei gelbe Augen im Dunkeln, dann der Blitz. Er hat höflich gewunken.'],
  ['yetisturm','Yeti','Yeti im Schneesturm','Unscharf, aber eindeutig. Der Sturm scheint ihm nichts auszumachen.'],
  ['wrack','Landmarken','Schiffswrack','Vor Jahrhunderten vom Eis eingeschlossen. Der Kompass zeigt immer noch nach Hause.'],
  ['wal','Landmarken','Walskelett','So weit weg vom Meer. Das Eis muss einmal viel weiter draußen begonnen haben.'],
@@ -666,9 +670,9 @@ function survey(dt){
   for(const o of E.camps){if(o.on)continue;let n=0;for(const p of live)if(dist(p,o)<YARDR){if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}
     if(!n)continue;const old=o.p;o.p+=n*dt/3;if(Math.floor(old*7)!==Math.floor(o.p*7))snd('crank',Math.floor(o.p*7));if(o.p>=1)powerUp(o)}
   for(const o of S.sights)if(!o.seen&&live.some(p=>dist(p,o)<190)){o.seen=1;if(!haul.includes(o.k)){record(o.k);snd('sicht');tell('Entdeckt: '+titleOf(o.k))}}
-  for(const p of live)for(const d of S.depots)if(d.hp>0&&dist(p,d)<42){d.hp=0;burst(d.x,d.y,16,'#b97b43');snd('crate');p.heat=Math.min(100,p.heat+45);p.hp=Math.min(100,p.hp+40);say(p,'Vorratskiste: heißer Tee und Ersatzteile')}
+  for(const p of live)for(const d of S.depots)if(d.hp>0&&dist(p,d)<42){d.hp=0;burst(d.x,d.y,16,'#b97b43');snd('crate');say(p,p.hp<99?'Vorratskiste: Tee wärmt dich auf, Ersatzteile reparieren dein Fahrzeug':'Vorratskiste: Heißer Tee wärmt dich auf');p.heat=Math.min(100,p.heat+45);p.hp=Math.min(100,p.hp+40)}
   // Zu zweit dicht beieinander kühlt niemand aus, der Wärmere hilft dem Kälteren
-  const[a,b]=live;if(b&&dist(a,b)<75){for(const p of live)p.heat=Math.min(100,p.heat+(1.1+S.storm.k)*L.cold*dt);const q=clamp((a.heat-b.heat)*.5,-9*dt,9*dt);a.heat-=q;b.heat+=q}
+  const[a,b]=live;if(b&&dist(a,b)<75){for(const p of live)p.heat=Math.min(100,p.heat+(1.1+S.storm.k+.25*dark())*L.cold*dt);const q=clamp((a.heat-b.heat)*.5,-9*dt,9*dt);a.heat-=q;b.heat+=q}
   if(allDone()&&live.some(p=>dist(p,S.bases[0])<BASER)&&!S.people.some(h=>h.off))S.over=0;
 }
 function ping(p,old){
@@ -683,7 +687,7 @@ function photo(p){
   const w=p.a+p.ta,y=S.yeti;flash(p.x+Math.cos(w)*34,p.y+Math.sin(w)*34);snd('photo');
   if(!y.on||dist(p,y)>520)return;const d=dist(p,y),q=Math.abs(angd(w,Math.atan2(y.y-p.y,y.x-p.x)));
   if(q>LENS)return say(p,'Der Yeti war nicht im Bild');if(d>FAR)return say(p,'Zu weit weg, langsam näher heran');if(!sight(p,y))return say(p,'Da ist etwas im Weg');
-  const id=S.storm.k>.5?'yetisturm':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
+  const id=S.storm.k>.5?'yetisturm':dark()>.6?'yetinacht':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
 }
 function orderList(vx){
   const l=S.ex.orders;box(vx+14,70,158,l.length*30,'#0c1826cc');g.font='600 13px system-ui';
@@ -970,6 +974,7 @@ const HELP=[['Das Ziel',[
   [spin(()=>sled({...pos0(),a:-.4,ta:-.4,hp:40}),1.2),'Eispatrouille','Greift beide Seiten an. Zwei Treffer oder eine Mine genügen.'],
   [()=>{box(-36,-36,72,72,'#17415e');box(-36,-36,72,24,'#e8f1f6');box(-36,-12,72,10,'#8cc3dc');box(-36,-2,72,8,'#3f86a8');g.translate(0,4);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],'#ffd23f');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010')},'Gletscherspalte','Wer hineinfährt, stürzt ab und startet in der Basis neu. Das Warndreieck blinkt rechtzeitig. Auf Eis bremst du schlechter.'],
   [spin(()=>drawYeti({...pos0(-1,11),a:0,walk:12}),.68),'Yeti','Weder überfahren noch erschießen, sonst hast du sofort verloren. Er läuft von allein weg.'],
+  [()=>{box(-36,-36,72,72,'#091430');const q=g.createRadialGradient(-16,8,4,-16,8,62);q.addColorStop(0,'#fff6cf');q.addColorStop(1,'#fff6cf00');g.fillStyle=q;g.beginPath();g.moveTo(-16,8);g.arc(-16,8,62,-.75,.15);g.fill();g.save();g.translate(-18,9);g.rotate(-.3);g.scale(.62,.62);crawler({...pos0(),i:0,a:0,ta:0,vx:0,vy:0});g.restore();circ(19,-20,2.2,'#ffe98a');circ(26,-20,2.2,'#ffe98a')},'Nacht','Etwa alle vier Minuten wird es für gut eine Minute dunkel und etwas kälter. Du siehst nur, was dein Scheinwerfer oder eine andere Lampe beleuchtet. Auch Geschütze und Gegner sehen schlechter.'],
   [()=>{box(-36,-36,72,72,'#c3d3de');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const x=hash(i,1)*84-46,y=hash(i,2)*72-36;g.moveTo(x,y);g.lineTo(x+14,y-5)}g.stroke()},'Schneesturm','Alle sehen weniger weit, das Sonar ist gestört und du kühlst schneller aus. Gut zum Anschleichen.']]],
  ['Die Landschaft',[['TREE','Wald','Versperrt Weg und Sicht. Ein Schuss fällt die Bäume, auf Expedition fährst du außen herum.'],['DEEP','Tiefschnee','Bremst dich um gut ein Drittel. Außen herum geht es oft schneller.'],['LAKE','Thermalsee','Zu tiefes Wasser zum Durchfahren, aber am Ufer wird dir schnell warm.'],['ICE','Blankes Eis','Zugefrorene Flüsse führen über Gletscherspalten hinweg. Hier rutschst du und bremst schlechter.']].map(([k,n,t])=>[()=>patch(k),n,t]).concat([[spin(()=>sightAt({...pos0(0,22),k:'wrack'}),.44),'Landmarken','Schiffswrack, Walskelett, Eisbogen und mehr. Gute Orientierungspunkte, auf der Karte hellblau. Auf Expedition kommen sie ins Tagebuch.']])],
  ['Die Karte oben rechts',[
@@ -1423,8 +1428,8 @@ function art(id){
   }else{
     // Yeti als Sofortbild
     g.rotate(id==='yetiruhe'?.05:-.06);box(-28,-32,57,65,'#2b4a6455');box(-29,-33,56,64,'#fff');g.save();g.beginPath();g.rect(-25,-29,48,48);g.clip();
-    const q=g.createLinearGradient(0,-29,0,19);q.addColorStop(0,id==='yetisturm'?'#93a9ba':id==='yetiruhe'?'#f3a56a':'#5aa7d6');q.addColorStop(1,'#dfeaf1');g.fillStyle=q;g.fillRect(-25,-29,48,48);poly([[-25,2],[-10,-16],[4,2]],'#7f9ab0');poly([[0,2],[14,-12],[28,2]],'#93adc0');box(-25,2,48,18,'#eef5f9');
-    g.scale(.62,.62);drawYeti({x:0,y:4,a:id==='yetiruhe'?Math.PI:0,walk:id==='yetiruhe'?0:12});g.scale(1/.62,1/.62);if(id==='yetisturm'){g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();for(let i=0;i<30;i++){const x=hash(i,1)*60-34,y=hash(i,2)*50-30;g.moveTo(x,y);g.lineTo(x+10,y-4)}g.stroke()}g.restore();
+    const q=g.createLinearGradient(0,-29,0,19);q.addColorStop(0,id==='yetinacht'?'#0b1a38':id==='yetisturm'?'#93a9ba':id==='yetiruhe'?'#f3a56a':'#5aa7d6');q.addColorStop(1,'#dfeaf1');g.fillStyle=q;g.fillRect(-25,-29,48,48);poly([[-25,2],[-10,-16],[4,2]],'#7f9ab0');poly([[0,2],[14,-12],[28,2]],'#93adc0');box(-25,2,48,18,'#eef5f9');
+    g.scale(.62,.62);drawYeti({x:0,y:4,a:id==='yetiruhe'?Math.PI:0,walk:id==='yetiruhe'?0:12});g.scale(1/.62,1/.62);if(id==='yetinacht')for(let i=0;i<16;i++)circ(hash(i,1)*46-24,hash(i,2)*26-28,.5+hash(i,3)*.7,'#fff');if(id==='yetisturm'){g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();for(let i=0;i<30;i++){const x=hash(i,1)*60-34,y=hash(i,2)*50-30;g.moveTo(x,y);g.lineTo(x+10,y-4)}g.stroke()}g.restore();
   }
   g.restore();
 }
@@ -1518,6 +1523,26 @@ function chart(p){
   for(let i=0;i<o.length;i++)if(p.seen[i])o[i]=cc[map[i]];
   q.putImageData(d,0,0);return c;
 }
+/* Nacht: eine dunkle Fläche in geringer Auflösung, aus der Lichter herausgeschnitten werden */
+let shade=null;
+function night(p,vx,vw,vh,cx,cy,z){
+  const q=.25,k=dark(),w=Math.ceil(vw*q),h=Math.ceil(vh*q);shade=shade||document.createElement('canvas');if(shade.width<w||shade.height<h){shade.width=Math.max(shade.width,w);shade.height=Math.max(shade.height,h)}
+  const c=shade.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);c.fillStyle=`rgba(5,11,30,${.965*k})`;c.fillRect(0,0,w,h);
+  c.globalCompositeOperation='destination-out';c.setTransform(q*z,0,0,q*z,-cx*q*z,-cy*q*z);
+  const seen=(o,R)=>o.x>cx-R&&o.y>cy-R&&o.x<cx+vw/z+R&&o.y<cy+vh/z+R;
+  const lamp=(o,R,a=1,dy=0)=>{if(!seen(o,R))return;const y=o.y+dy,f=c.createRadialGradient(o.x,y,0,o.x,y,R);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.45,`rgba(0,0,0,${a*.75})`);f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.beginPath();c.arc(o.x,y,R,0,TAU);c.fill()};
+  // Lichtkegel mit weichem Rand: mehrere Fächer übereinander
+  const beam=(o,a,R,half)=>{if(!seen(o,R))return;const f=c.createRadialGradient(o.x,o.y,0,o.x,o.y,R);f.addColorStop(0,'rgba(0,0,0,.6)');f.addColorStop(.6,'rgba(0,0,0,.48)');f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;for(const m of[1,.86,.72,.55]){c.beginPath();c.moveTo(o.x,o.y);c.arc(o.x,o.y,R,a-half*m,a+half*m);c.fill()}};
+  for(const o of S.players)if(!(o.dead>0)){lamp(o,78,.9);beam(o,o.a,400,.4);if(Math.abs(angd(0,o.ta))>.15)beam(o,o.a+o.ta,430,.3)}
+  for(const o of S.patrols)if(!(o.dead>0)){lamp(o,45,.7);beam(o,o.a,230,.35)}
+  S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);
+  for(const o of S.turrets)if(!(o.dead>0))lamp(o,42,.7);for(const o of S.cores)lamp(o,70,.9);for(const o of S.ammo)lamp(o,75,.7);for(const o of S.people)lamp(o,62,.8,-8);for(const o of S.shells)lamp(o,85,.9);
+  for(const o of S.fx)if(o.k==='flash')lamp(o,o.r*3.2,o.t/o.m);
+  if(S.ex){for(const o of S.ex.camps)lamp(o,o.on?280:50,o.on?1:.35);for(const o of S.ex.sites)if(o.found)lamp(o,64,o.done?.4:.75)}
+  const e=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.drawImage(shade,0,0,w,h,vx,0,w/q,h/q);g.imageSmoothingEnabled=e;
+  // Im Dunkeln verraten den Yeti seine Augen
+  const y=S.yeti;if(y.on&&k>.5&&seen(y,60)){const X=vx+(y.x-cx)*z,Y=(y.y-31-cy)*z;for(const d of[-4.6,4.6]){glow(X+d*z,Y,11*z,'255,222,90',.6*k);circ(X+d*z,Y,2*z,'#ffe98a')}}
+}
 function view(p,vx,vw,vh){
   g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();
   const z=touch?clamp(Math.min(vw/760,vh/560),.7,1.3):clamp(vw/760,.7,1.3),sh=()=>(Math.random()-.5)*(paused?0:p.shake),cx=p.x-vw/z/2+sh(),cy=p.y-vh/z/2+sh();
@@ -1563,6 +1588,7 @@ function view(p,vx,vw,vh){
     for(let i=0;i<110;i++){const v=420+hash(i,3)*380,x=vx+((hash(i,1)*vw*3-time*v-p.x*.5)%vw+vw)%vw,y=((hash(i,2)*vh*3+time*v*.35-p.y*.5)%vh+vh)%vh;g.moveTo(x,y);g.lineTo(x+16,y-6)}g.stroke();
   }
   if(p.heat<35){const q=(35-p.heat)/35,gr=g.createRadialGradient(vx+vw/2,vh/2,vh*.25,vx+vw/2,vh/2,vh*.75);gr.addColorStop(0,'#bfe9ff00');gr.addColorStop(1,`rgba(120,200,240,${q*.8})`);g.fillStyle=gr;g.fillRect(vx,0,vw,vh)}
+  if(dark()>0)night(p,vx,vw,vh,cx,cy,z);
   bar(vx+18,18,150,p.hp,'#3f9b57',S.ex?'Fahrzeug':'Panzerung');bar(vx+18,46,150,p.heat,p.heat<30?'#3d8fd0':'#d9642b','Wärme');
   if(S.ex)orderList(vx);else{
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,70,158,30);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Minen '+p.mines,vx+24,90);

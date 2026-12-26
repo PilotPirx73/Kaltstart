@@ -13,7 +13,7 @@ button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border
 button:disabled{opacity:.5;cursor:default}button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 #nown{margin:2px 0 10px}#nown summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}#nown input{display:block;width:100%;margin:4px 0 10px;padding:9px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:16px/1.3 inherit;font-family:inherit}
-#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
+#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
 #lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden],#pad button[hidden]{display:none}
@@ -33,8 +33,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button>
-<div id="exp" hidden><p><b>Expedition:</b> Kein Gegner, keine Waffen. Mit dem Forschungsmobil erkundest du das ewige Eis und erfüllst drei zufällige Forschungsaufträge. Zu zweit seid ihr ein Team. Was ihr entdeckt, landet im Tagebuch.</p>
-<button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button></div>
+<div id="exp" hidden><p>Kein Gegner, keine Waffen. Mit dem Forschungsmobil erkundest du das ewige Eis und erfüllst drei zufällige Forschungsaufträge. Zu zweit seid ihr ein Team. Was ihr entdeckt, landet im Tagebuch.</p>
+<button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button><button id="e4">Zurück</button></div>
 <div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <details id="nown"><summary>Über einen eigenen Spielserver eröffnen</summary><p>Hilft, wenn keine direkte Verbindung zustande kommt. Geeignet ist ein Server von Galaxy Wars, zum Beispiel auf einer Synology. Der Mitspieler braucht dann nur den Link.</p>
@@ -184,7 +184,7 @@ function start(one,net,ex){
   paused=idle=false;$('menu').hidden=true;time=0;
   audio();
 }
-function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('title').textContent=TITLE;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=connected;$('exp').hidden=true;$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
+function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
 const homeOf=p=>S.bases[p.i]||S.bases[0],ours=(o,p)=>S.ex||o.side===p.i;
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
@@ -968,11 +968,13 @@ $('ns').onclick=()=>{
   audio();const pw=$('npw').value;$('npw').value='';netStep({msg:'Verbindung zum Server wird aufgebaut …'});viaServer('host',o,{t:'create',name:'Kaltstart',password:pw});
 };
 try{const o=localStorage.getItem('kaltstart-server');if(o){$('nsrv').value=o;$('nown').open=true}}catch(e){}
-$('b3').onclick=()=>{$('exp').hidden=true;$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
+$('b3').onclick=()=>{pick(false);$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 let netEx=false;
 function setNet(v){netEx=v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',!!i===v))}
 $('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(!!i));setNet(false);
-$('b5').onclick=()=>{$('net').hidden=true;$('exp').hidden=false;$('exp').scrollIntoView({block:'nearest'})};
+// Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
+function pick(v){$('exp').hidden=!v;$('box').classList.toggle('pick',v);$('title').textContent=v?'Expedition':TITLE;$('menu').scrollTop=0}
+$('b5').onclick=()=>{$('net').hidden=true;pick(true)};$('e4').onclick=()=>pick(false);
 $('e1').onclick=e=>{e.target.blur();start(true,false,true)};$('e2').onclick=e=>{e.target.blur();start(false,false,true)};
 $('e3').onclick=()=>{setNet(true);$('b3').click()};
 $('bsw').onclick=e=>{e.target.blur();setNet(!netEx);startOnline()};

@@ -1016,7 +1016,7 @@ const HELP=[['Das Ziel',[
   [spin(()=>sled({...pos0(),a:-.4,ta:-.4,hp:40}),1.2),'Eispatrouille','Greift beide Seiten an. Zwei Treffer oder eine Mine genügen.'],
   [()=>{box(-36,-36,72,72,'#17415e');box(-36,-36,72,24,'#e8f1f6');box(-36,-12,72,10,'#8cc3dc');box(-36,-2,72,8,'#3f86a8');g.translate(0,4);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],'#ffd23f');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010')},'Gletscherspalte','Wer hineinfährt, stürzt ab und startet in der Basis neu. Das Warndreieck blinkt rechtzeitig. Auf Eis bremst du schlechter.'],
   [spin(()=>drawYeti({...pos0(-1,11),a:0,walk:12}),.68),'Yeti','Weder überfahren noch erschießen, sonst hast du sofort verloren. Er läuft von allein weg.'],
-  [()=>{box(-36,-36,72,72,'#091430');const q=g.createRadialGradient(-16,8,4,-16,8,62);q.addColorStop(0,'#fff6cf');q.addColorStop(1,'#fff6cf00');g.fillStyle=q;g.beginPath();g.moveTo(-16,8);g.arc(-16,8,62,-.75,.15);g.fill();g.save();g.translate(-18,9);g.rotate(-.3);g.scale(.62,.62);crawler({...pos0(),i:0,a:0,ta:0,vx:0,vy:0});g.restore();circ(19,-20,2.2,'#ffe98a');circ(26,-20,2.2,'#ffe98a')},'Nacht','Etwa alle vier Minuten wird es für gut eine Minute dunkel und etwas kälter. Du siehst nur, was dein Scheinwerfer oder eine andere Lampe beleuchtet. Auch Geschütze und Gegner sehen schlechter.'],
+  [()=>{box(-36,-36,72,72,'#091430');const q=g.createRadialGradient(-16,8,4,-16,8,62);q.addColorStop(0,'#fff6cf');q.addColorStop(1,'#fff6cf00');g.fillStyle=q;g.beginPath();g.moveTo(-16,8);g.arc(-16,8,62,-.75,.15);g.fill();g.save();g.translate(-18,9);g.rotate(-.3);g.scale(.62,.62);crawler({...pos0(),i:0,a:0,ta:0,vx:0,vy:0});g.restore();circ(19,-20,2.2,'#ffe98a');circ(26,-20,2.2,'#ffe98a')},'Nacht','Etwa alle vier Minuten wird es für gut eine Minute dunkel und etwas kälter. Du siehst nur, was dein Scheinwerfer oder eine andere Lampe beleuchtet. Er leuchtet dorthin, wohin Turm oder Kamera zeigen. Auch Geschütze und Gegner sehen schlechter.'],
   [()=>{box(-36,-36,72,72,'#c3d3de');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const x=hash(i,1)*84-46,y=hash(i,2)*72-36;g.moveTo(x,y);g.lineTo(x+14,y-5)}g.stroke()},'Schneesturm','Alle sehen weniger weit, das Sonar ist gestört und du kühlst schneller aus. Gut zum Anschleichen.']]],
  ['Die Landschaft',[['TREE','Wald','Versperrt Weg und Sicht. Ein Schuss fällt die Bäume, auf Expedition fährst du außen herum.'],['DEEP','Tiefschnee','Bremst dich um gut ein Drittel. Außen herum geht es oft schneller.'],['LAKE','Thermalsee','Zu tiefes Wasser zum Durchfahren, aber am Ufer wird dir schnell warm.'],['ICE','Blankes Eis','Zugefrorene Flüsse führen über Gletscherspalten hinweg. Hier rutschst du und bremst schlechter.']].map(([k,n,t])=>[()=>patch(k),n,t]).concat([[spin(()=>sightAt({...pos0(0,22),k:'wrack'}),.44),'Landmarken','Schiffswrack, Walskelett, Eisbogen und mehr. Gute Orientierungspunkte, auf der Karte hellblau. Auf Expedition kommen sie ins Tagebuch.']])],
  ['Die Karte oben rechts',[
@@ -1277,7 +1277,7 @@ function crawler(p){
   const v=Math.hypot(p.vx,p.vy),roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%5+5)%5;
   g.save();g.translate(p.x,p.y);g.rotate(p.a);
   // Scheinwerfer
-  for(const y of[-8,8]){shine(g,{x:15,y},y*.012,125,.26,.4,'255,240,190')}
+  g.save();g.rotate(p.ta);shine(g,{x:14,y:0},0,150,.42,.36);g.restore();
   // Auspuff
   for(let i=0;i<3;i++){const u=(time*1.6+i/3)%1;circ(-21-u*(9+v*.09),7+Math.sin(time*5+i*2)*2,2+u*5,`rgba(105,120,132,${.3*(1-u)})`)}
   // Vier Kettenläufe mit bewegten Gliedern
@@ -1598,7 +1598,7 @@ function cone(half,rgb='255,248,205'){
   c.putImageData(m,0,0);return cones[key]=o;
 }
 const shine=(c,o,a,R,half,k,rgb)=>{const m=cone(half,rgb),f=R/CONE;c.save();c.imageSmoothingEnabled=true;c.globalAlpha*=k;c.translate(o.x,o.y);c.rotate(a);c.drawImage(m,0,-m.height*f/2,R,m.height*f);c.restore()};
-for(const h of[.48,.36,.42])cone(h);cone(LENS*1.12);cone(.26,'255,240,190'); // gleich beim Laden, damit es im Spiel nicht hakt
+for(const h of[.48,.42])cone(h);cone(LENS*1.12); // gleich beim Laden, damit es im Spiel nicht hakt
 function night(p,vx,vw,vh,cx,cy,z){
   const q=.5,k=dark(),w=Math.ceil(vw*q),h=Math.ceil(vh*q);shade=shade||document.createElement('canvas');if(shade.width<w||shade.height<h){shade.width=Math.max(shade.width,w);shade.height=Math.max(shade.height,h)}
   const c=shade.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);c.fillStyle=`rgba(5,11,30,${.965*k})`;c.fillRect(0,0,w,h);
@@ -1606,7 +1606,7 @@ function night(p,vx,vw,vh,cx,cy,z){
   const seen=(o,R)=>o.x>cx-R&&o.y>cy-R&&o.x<cx+vw/z+R&&o.y<cy+vh/z+R;
   const lamp=(o,R,a=1,dy=0)=>{if(!seen(o,R))return;const y=o.y+dy,f=c.createRadialGradient(o.x,y,0,o.x,y,R);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.3,`rgba(0,0,0,${a*.84})`);f.addColorStop(.55,`rgba(0,0,0,${a*.5})`);f.addColorStop(.8,`rgba(0,0,0,${a*.14})`);f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.beginPath();c.arc(o.x,y,R,0,TAU);c.fill()};
   const beam=(o,a,R,half)=>{if(seen(o,R))shine(c,o,a,R*1.12,+(half*1.2).toFixed(2),.97)};
-  for(const o of S.players)if(!(o.dead>0)){lamp(o,78,.9);beam(o,o.a,400,.4);if(Math.abs(angd(0,o.ta))>.15)beam(o,o.a+o.ta,430,.3)}
+  for(const o of S.players)if(!(o.dead>0)){lamp(o,125,.92);beam(o,o.a+o.ta,430,.4)} // ein Scheinwerfer, er folgt Turm oder Kamera
   if(p.shot)lamp(p,165); // Blitzlicht
   for(const o of S.patrols)if(!(o.dead>0)){lamp(o,45,.7);beam(o,o.a,230,.35)}
   S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);

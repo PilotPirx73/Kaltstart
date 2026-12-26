@@ -56,14 +56,14 @@ document.title=TITLE;
 const $=id=>document.getElementById(id), cv=$('c');
 let g=cv.getContext('2d');
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
-const T=48,W=136,H=100,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,NEED=3,BASER=110,AMMO=20,CREW=2,SEATS=3,POSTR=70;
+const T=48,W=208,H=152,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,TREE=5,LAKE=6,DEEP=7,NEED=3,BASER=110,AMMO=20,CREW=2,SEATS=3,POSTR=70;
 const COL=['#ff9a3d','#b07cff'],NAME=['Orange','Violett'],TAU=Math.PI*2;
 let map,wallHp,vents,pads=[],S=null,solo=false,paused=true,muted=false,time=0;
 const keys={};
 // dmg: Schaden durch Geschütze, Patrouillen und Computergegner; react: Zielzeit in Sekunden; bot: Fahrtempo des Computergegners
-const LEVELS=[{name:'Leicht',dmg:.4,cd:2,range:.7,react:1.1,turn:.7,pat:2,bot:.5,bcd:1.8,wob:.2,cold:.65},
- {name:'Mittel',dmg:.7,cd:1.4,range:.85,react:.5,turn:.85,pat:3,bot:.6,bcd:1.2,wob:.11,cold:.85},
- {name:'Schwer',dmg:1,cd:1,range:1,react:0,turn:1,pat:5,bot:.7,bcd:.9,wob:.06,cold:1}];
+const LEVELS=[{name:'Leicht',dmg:.4,cd:2,range:.7,react:1.1,turn:.7,pat:4,bot:.5,bcd:1.8,wob:.2,cold:.65},
+ {name:'Mittel',dmg:.7,cd:1.4,range:.85,react:.5,turn:.85,pat:6,bot:.6,bcd:1.2,wob:.11,cold:.85},
+ {name:'Schwer',dmg:1,cd:1,range:1,react:0,turn:1,pat:10,bot:.7,bcd:.9,wob:.06,cold:1}];
 let L=LEVELS[0];
 const idx=(x,y)=>y*W+x, inside=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const tile=(px,py)=>{const x=Math.floor(px/T),y=Math.floor(py/T);return inside(x,y)?map[idx(x,y)]:ROCK};
@@ -99,11 +99,14 @@ function generate(){S=null;
   const grid=s=>Array.from({length:(W/s+2|0)*(H/s+2|0)},Math.random);
   const g1=9+Math.floor(Math.random()*7),g2=4+Math.floor(Math.random()*3),mix=.55+Math.random()*.2,layers=[[g1,grid(g1),mix],[g2,grid(g2),1-mix]];
   const hiRock=.6+Math.random()*.08,loGap=.27+Math.random()*.09,midIce=.42+Math.random()*.1;
-  const noise=(x,y)=>layers.reduce((n,[s,a,w])=>{
+  const spread=n=>[[n,grid(n),.7],[3,grid(3),.3]],wood=spread(9),drift=spread(7);
+  const raw=(x,y,l)=>l.reduce((n,[s,a,w])=>{
     const gx=x/s|0,gy=y/s|0,r=W/s+2|0,fx=x/s-gx,fy=y/s-gy,q=(i,j)=>a[(gy+j)*r+gx+i];
     return n+w*((q(0,0)*(1-fx)+q(1,0)*fx)*(1-fy)+(q(0,1)*(1-fx)+q(1,1)*fx)*fy)},0);
+  // Zur Mitte hin gleicht sich das Gelände seinem Spiegelbild an, sonst entsteht dort eine harte Kante
+  const noise=(x,y,l=layers)=>{const k=clamp(1-Math.abs(x-W/2+.5)/16,0,1)/2,n=raw(x,y,l);return k?n*(1-k)+raw(W-1-x,H-1-y,l)*k:n};
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const n=noise(x,y);map[idx(x,y)]=n>hiRock?ROCK:n<loGap?GAP:n>midIce&&n<midIce+.06?ICE:SNOW;
+    const n=noise(x,y);map[idx(x,y)]=n>hiRock?ROCK:n<loGap?GAP:n>midIce&&n<midIce+.06?ICE:noise(x,y,wood)>.62?Math.random()<.8?TREE:SNOW:noise(x,y,drift)>.66?DEEP:SNOW;
   }
   const disc=(cx,cy,r)=>{for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)
     if(inside(x,y)&&Math.hypot(x-cx,y-cy)<=r+.3)map[idx(x,y)]=SNOW};
@@ -112,46 +115,61 @@ function generate(){S=null;
     if(Math.random()<.25){x=clamp(x+rnd(-1,1),2,W-3);y=clamp(y+rnd(-1,1),2,H-3)}
     else if(Math.random()*(Math.abs(b.x-x)+Math.abs(b.y-y))<Math.abs(b.x-x))x+=Math.sign(b.x-x);else y+=Math.sign(b.y-y);
     disc(x,y,1)}};
-  const base={x:8,y:H/2|0},s1={x:rnd(26,48),y:rnd(9,24)},s2={x:rnd(26,48),y:rnd(H-25,H-10)},mid={x:W/2|0,y:H/2|0};
-  disc(base.x,base.y,8);[s1,s2,mid].forEach(s=>disc(s.x,s.y,7));
-  carve(base,s1);carve(base,s2);carve(base,mid);carve(s1,mid);carve(s2,mid);
+  const far=(v,l,d)=>l.every(o=>Math.hypot(o.x-v.x,o.y-v.y)>d);
+  // Thermalseen mit buchtigem Ufer
+  for(let i=0;i<4;i++){const c={x:rnd(22,97),y:rnd(9,H-10)},a=2.5+Math.random()*2,w=Math.random()*TAU;for(let y=-7;y<8;y++)for(let x=-7;x<8;x++){const q=Math.atan2(y,x),l=Math.hypot(x*.8,y),e=a+Math.sin(q*2+w)*.8+Math.sin(q*3+w*2)*.6;if(l<e+1.3)map[idx(c.x+x,c.y+y)]=l<e?LAKE:SNOW}}
+  const base={x:8,y:H/2|0},s1={x:rnd(30,54),y:rnd(12,44)},s2={x:rnd(30,54),y:rnd(H-45,H-13)},mid={x:W/2|0,y:H/2|0};
+  let s3;do s3={x:rnd(62,88),y:rnd(10,H-11)};while([s1,s2,mid].some(s=>Math.hypot(s.x-s3.x,s.y-s3.y)<26));
+  disc(base.x,base.y,8);[s1,s2,s3,mid].forEach(s=>disc(s.x,s.y,7));
+  carve(base,s1);carve(base,s2);carve(base,mid);carve(s1,mid);carve(s2,mid);carve(s3.y<H/2?s1:s2,s3);carve(s3,mid);
   const turrets=[],cores=[];vents=[];
   // Geschütze stehen jede Runde anders, für beide Seiten gespiegelt
   const layout=n=>{const l=[];for(let i=0;i<200&&l.length<n;i++){const a=[rnd(-3,3),rnd(-3,3)];if(Math.hypot(...a)>1.5&&l.every(b=>Math.hypot(a[0]-b[0],a[1]-b[1])>1.9))l.push(a)}return l},turn=l=>l.map(([x,y])=>[-x,-y]);
-  const l1=layout(rnd(1,3)),l2=layout(rnd(1,3)),lm=layout(1),plan=[l1,l2,[...lm,...turn(lm)],turn(l1),turn(l2)];
+  const l1=layout(rnd(1,3)),l2=layout(rnd(1,3)),l3=layout(rnd(1,3)),lm=layout(1),plan=[l1,l2,[...lm,...turn(lm)],turn(l1),turn(l2),l3,turn(l3)];
   const station=(s,n=0)=>{
     for(let d=-4;d<=4;d++)for(const [x,y] of [[s.x+d,s.y-4],[s.x+d,s.y+4],[s.x-4,s.y+d],[s.x+4,s.y+d]])
       map[idx(x,y)]=Math.abs(d)===4?ROCK:Math.abs(d)<=1?SNOW:WALL;
     for(const [dx,dy] of plan[n])turrets.push({x:(s.x+dx+.5)*T,y:(s.y+dy+.5)*T,side:-1,hp:60,a:0,cd:1,dead:0});
     cores.push({x:(s.x+.5)*T,y:(s.y+.5)*T,home:-1,by:-1});
   };
-  [s1,s2].forEach(s=>station(s));
-  for(let i=0;i<5;i++){const v={x:rnd(16,60),y:rnd(6,H-7)};disc(v.x,v.y,2);vents.push(v)}
-  const ammoAt=[],far=(v,l,d)=>l.every(o=>Math.hypot(o.x-v.x,o.y-v.y)>d);
-  for(let i=0;i<400&&ammoAt.length<3;i++){const v=ammoAt.length?{x:rnd(26,64),y:rnd(6,H-7)}:{x:rnd(17,23),y:base.y+rnd(-16,16)};if(far(v,[s1,s2,mid],9)&&far(v,vents,5)&&far(v,ammoAt,16)){disc(v.x,v.y,2);if(!ammoAt.length)carve(base,v);ammoAt.push(v)}}
+  [s1,s2,s3].forEach(s=>station(s));
+  for(let i=0;i<11;i++){const v={x:rnd(16,98),y:rnd(6,H-7)};if(!far(v,[base,s1,s2,s3,mid],8)||!far(v,vents,12))continue;disc(v.x,v.y,2);vents.push(v)}
+  const ammoAt=[];
+  for(let i=0;i<600&&ammoAt.length<5;i++){const v=ammoAt.length?{x:rnd(26,98),y:rnd(6,H-7)}:{x:rnd(17,23),y:base.y+rnd(-16,16)};if(far(v,[s1,s2,s3,mid],9)&&far(v,vents,5)&&far(v,ammoAt,16)){disc(v.x,v.y,2);if(!ammoAt.length)carve(base,v);ammoAt.push(v)}}
   for(let d=-5;d<=5;d++)for(const [x,y] of [[base.x+d,base.y-5],[base.x+d,base.y+5],[base.x-5,base.y+d],[base.x+5,base.y+d]])
     if(Math.abs(d)>1){map[idx(x,y)]=WALL;wallHp[idx(x,y)]=wallHp[idx(W-1-x,H-1-y)]=4}else map[idx(x,y)]=SNOW;
-  const postAt=[];for(let i=0;i<900&&postAt.length<3;i++){const own=postAt.length<2,v=own?{x:rnd(15,36),y:rnd(7,H-8)}:{x:rnd(38,63),y:rnd(7,H-8)};
-    if(far(v,[base],14)&&far(v,[s1,s2,mid],10)&&far(v,vents,5)&&far(v,ammoAt,6)&&far(v,postAt,15)){disc(v.x,v.y,3);carve(own?base:mid,v);v.side=own?0:-1;postAt.push(v)}}
+  const postAt=[];for(let i=0;i<1500&&postAt.length<5;i++){const n=postAt.length,own=n<3,v={x:n<2?rnd(15,42):own?rnd(44,68):rnd(66,98),y:rnd(7,H-8)};
+    if(far(v,[base],14)&&far(v,[s1,s2,s3,mid],10)&&far(v,vents,5)&&far(v,ammoAt,6)&&far(v,postAt,20)){disc(v.x,v.y,3);carve(own?base:mid,v);v.side=own?0:-1;postAt.push(v)}}
   for(let d=-5;d<=5;d++)for(const [x,y] of [[base.x+d,base.y-5],[base.x+d,base.y+5],[base.x-5,base.y+d],[base.x+5,base.y+d]])map[idx(x,y)]=Math.abs(d)>1?WALL:SNOW;
-  const spots=[];for(let i=0;i<7;i++){const v={x:rnd(17,62),y:rnd(5,H-6)};if(far(v,[s1,s2,mid],8)&&far(v,ammoAt,5)&&far(v,postAt,6)){disc(v.x,v.y,1);spots.push(v)}}
-  station(s1);turrets.length=0;cores.length=0;
+  const spots=[];for(let i=0;i<15;i++){const v={x:rnd(17,98),y:rnd(5,H-6)};if(far(v,[s1,s2,s3,mid],8)&&far(v,ammoAt,5)&&far(v,postAt,6)){disc(v.x,v.y,1);spots.push(v)}}
+  turrets.length=0;cores.length=0;
+  // Zugefrorene Flüsse schlängeln sich von Nord nach Süd und bilden Brücken über Spalten
+  for(let i=0;i<2;i++){let x=i?rnd(66,92):rnd(22,50),d=0;const w=Math.random()*TAU;for(let y=1;y<H-1;y++){d=x<20?.9:x>93?-.9:clamp(d+rnd(-1,1)*.35,-1,1);x=clamp(x+d+Math.sin(y*.13+w)*.45,14,98);
+    for(let k=-1;k<=1;k++){const v={x:Math.round(x)+k,y},m=map[idx(v.x,y)];if(m!==WALL&&far(v,[base],12)&&far(v,[s1,s2,s3,mid],7)&&far(v,[...ammoAt,...postAt,...vents],4)&&far(v,spots,2))map[idx(v.x,y)]=ICE}}}
+  // Landmarken: große Einzelstücke auf freier Fläche
+  const markAt=[],kinds=['wrack','wal','funk','bogen','nadel','steine'];
+  for(let i=0;i<3000&&markAt.length<kinds.length;i++){const v={x:rnd(16,97),y:rnd(6,H-7)};
+    if(far(v,[base],16)&&far(v,[s1,s2,s3,mid],10)&&far(v,[...ammoAt,...postAt,...vents],7)&&far(v,spots,5)&&far(v,markAt,i<1500?22:14)){for(let y=-2;y<3;y++)for(let x=-3;x<4;x++){const q=idx(v.x+x,v.y+y);if(map[q]!==ICE)map[q]=SNOW}v.k=kinds[markAt.length];markAt.push(v)}}
   for(let y=0;y<H;y++)for(let x=0;x<W/2;x++)map[idx(W-1-x,H-1-y)]=map[idx(x,y)];
-  const m1=mir(s1),m2=mir(s2),b2=mir(base);
-  [s1,s2,mid,m1,m2].forEach((s,n)=>station(s,n));
+  for(let i=0;i<W*H;i++)if(map[i]===TREE)wallHp[i]=1;
+  const m1=mir(s1),m2=mir(s2),m3=mir(s3),b2=mir(base);
+  [s1,s2,mid,m1,m2,s3,m3].forEach((s,n)=>station(s,n));
   vents=[...vents,...vents.map(mir)].map(v=>({x:(v.x+.5)*T,y:(v.y+.5)*T}));
   for(let x=0;x<W;x++)map[idx(x,0)]=map[idx(x,H-1)]=ROCK;
   for(let y=0;y<H;y++)map[idx(0,y)]=map[idx(W-1,y)]=ROCK;
   const bases=[base,b2].map(b=>({x:(b.x+.5)*T,y:(b.y+.5)*T}));
   bases.forEach((b,i)=>[-1,1].forEach(d=>turrets.push({x:b.x+(i?-1:1)*150,y:b.y+d*130,side:i,hp:60,a:i?Math.PI:0,cd:1,dead:0})));
-  pads=[...[s1,s2,mid,m1,m2].map(p=>({...p,r:3})),...[base,b2].map(p=>({...p,r:4,base:true})),...[...postAt,...postAt.map(mir)].map(p=>({x:p.x,y:p.y,r:1}))];
+  pads=[...[s1,s2,mid,m1,m2,s3,m3].map(p=>({...p,r:3})),...[base,b2].map(p=>({...p,r:4,base:true})),...[...postAt,...postAt.map(mir)].map(p=>({x:p.x,y:p.y,r:1}))];
   const reach=field(base.x,base.y),depots=[...spots,...spots.map(mir)].filter(v=>reach[idx(v.x,v.y)]<65535).map(v=>({x:(v.x+.5)*T,y:(v.y+.5)*T,hp:40}));
   const open=field(base.x,base.y,false),ammo=[...ammoAt,...ammoAt.map(mir)].filter(v=>open[idx(v.x,v.y)]<65535).map(v=>({x:(v.x+.5)*T,y:(v.y+.5)*T}));
   const posts=[...postAt,...postAt.map(v=>({...mir(v),side:v.side<0?-1:1}))].map(v=>{
     const o={x:(v.x+.5)*T,y:(v.y+.5)*T,side:v.side,cap:0,by:-1,gun:turrets.length};turrets.push({x:o.x+(v.x<W/2?1:-1)*46,y:o.y-34,side:v.side,hp:60,a:v.x<W/2?0:Math.PI,cd:1,dead:0});return o});
-  const people=[];for(let i=0;i<4000&&people.length<8;i++){const v={x:rnd(12,65),y:rnd(5,H-6)},k=idx(v.x,v.y);
-    if(open[k]<65535&&map[k]===SNOW&&far(v,[base],17)&&far(v,postAt,7)&&far(v,ammoAt,5)&&people.every(p=>Math.hypot(p.x/T-v.x,p.y/T-v.y)>12))for(const u of[v,mir(v)])people.push(person((u.x+.5)*T,(u.y+.5)*T))}
-  return{turrets,cores,bases,depots,ammo,posts,people};
+  const people=[];for(let i=0;i<6000&&people.length<16;i++){const v={x:rnd(12,100),y:rnd(5,H-6)},k=idx(v.x,v.y);
+    if(open[k]<65535&&open[W*H-1-k]<65535&&map[k]===SNOW&&far(v,[base],17)&&far(v,postAt,7)&&far(v,ammoAt,5)&&far(v,markAt,5)&&people.every(p=>Math.hypot(p.x/T-v.x,p.y/T-v.y)>12))for(const u of[v,mir(v)])people.push(person((u.x+.5)*T,(u.y+.5)*T))}
+  const sights=[...markAt,...markAt.map(v=>({...mir(v),k:v.k}))].map(v=>({k:v.k,x:(v.x+.5)*T,y:(v.y+.5)*T}));
+  // Selten schneidet ein Gelände etwas Wichtiges ab, dann lieber eine neue Landschaft
+  if([...cores,...posts,b2].some(o=>open[o===b2?idx(o.x,o.y):idx(o.x/T|0,o.y/T|0)]===65535))return generate();
+  return{turrets,cores,bases,depots,ammo,posts,people,sights};
 }
 
 /* ---------- Spielzustand ---------- */
@@ -170,12 +188,14 @@ function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('title').text
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
 const homeOf=p=>S.bases[p.i]||S.bases[0],ours=(o,p)=>S.ex||o.side===p.i;
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
+const BULK={wrack:[[-34,2,24],[0,4,27],[34,2,22]],wal:[[-38,2,20],[-4,2,22],[30,4,18]],funk:[[0,8,27]],bogen:[[-40,8,17],[40,8,17]],nadel:[[-14,8,21],[16,10,21]],steine:[[0,8,19]]};
 // Bauten sind runde Hindernisse: Fahrzeuge, Yeti und Techniker gleiten daran entlang
 function* builds(){
   for(const t of S.turrets)yield{x:t.x,y:t.y,r:19};
   for(const d of S.depots)if(d.hp>0)yield{x:d.x,y:d.y,r:20,crate:1};
   for(const d of S.ammo)yield{x:d.x,y:d.y,r:25};
   for(const o of S.posts)yield{x:o.x-6,y:o.y+3,r:25};
+  for(const o of S.sights)for(const[x,y,r]of BULK[o.k])yield{x:o.x+x,y:o.y+y,r};
 }
 function bump(o,r){
   let hit=null;
@@ -187,15 +207,16 @@ function bump(o,r){
   }
   return hit;
 }
-function solid(x,y,r){for(const dx of[-r,r])for(const dy of[-r,r])if(tile(x+dx,y+dy)>=ROCK)return true;return false}
-function sight(a,b){const n=Math.ceil(dist(a,b)/14);for(let i=1;i<n;i++){const t=tile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);if(t===ROCK||t===WALL)return false}return true}
+const hard=t=>t===ROCK||t===WALL||t===TREE; // hält Fahrzeuge, Blicke und Geschosse auf
+function solid(x,y,r){for(const dx of[-r,r])for(const dy of[-r,r]){const t=tile(x+dx,y+dy);if(t>=ROCK&&t!==DEEP)return true}return false}
+function sight(a,b){const n=Math.ceil(dist(a,b)/14);for(let i=1;i<n;i++){const t=tile(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);if(hard(t))return false}return true}
 function burst(x,y,n,c){emit({k:'b',x,y,n,c});for(let i=0;i<n;i++){const a=Math.random()*TAU,v=30+Math.random()*170;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.3+Math.random()*.5,c,r:2+Math.random()*4})}
   if(n>=25){S.fx.push({x,y,vx:0,vy:0,t:.28,m:.28,k:'flash',r:95});for(let i=0;i<11;i++){const t=.8+Math.random()*.9;S.fx.push({x,y,vx:(Math.random()-.5)*95,vy:(Math.random()-.5)*95,t,m:t,k:'smoke',r:7+Math.random()*8})}}}
 function scar(x,y){emit({k:'c',x,y});S.scars.push({x,y,h:Math.random()*TAU});if(S.scars.length>80)S.scars.shift()}
 function fire(o,a,side,npc=false){S.shells.push({npc,x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});snd('shot')}
 // Fahrzeuge der Menschen können in Spalten stürzen, der Computergegner hält vorher an
 const isBot=p=>solo&&p.i===1;
-function blocked(p,x,y,q){if(isBot(p))return solid(x,y,q);for(const dx of[-q,q])for(const dy of[-q,q]){const t=tile(x+dx,y+dy);if(t===ROCK||t===WALL)return true}return false}
+function blocked(p,x,y,q){if(isBot(p))return solid(x,y,q);for(const dx of[-q,q])for(const dy of[-q,q]){const t=tile(x+dx,y+dy);if(hard(t)||t===LAKE)return true}return false}
 function brink(p){
   const gap=q=>[[q,0],[-q,0],[0,q],[0,-q]].filter(([i,j])=>tile(p.x+i,p.y+j)===GAP).length;
   if(tile(p.x,p.y)===GAP&&gap(8)===4){
@@ -203,7 +224,7 @@ function brink(p){
   if(tile(p.x,p.y)!==GAP&&!gap(26))p.safe={x:p.x,y:p.y};
   p.gw-=1/60;if(p.gw<=0&&!(p.noteT>0)&&ahead(p)){p.gw=25;say(p,'Achtung, Gletscherspalte!')}
 }
-function ahead(p){const v=Math.hypot(p.vx,p.vy);if(v<40)return null;for(let l=16;l<125;l+=8){const x=p.x+p.vx/v*l,y=p.y+p.vy/v*l,t=tile(x,y);if(t===GAP)return{x,y};if(t>=ROCK)return null}return null}
+function ahead(p){const v=Math.hypot(p.vx,p.vy);if(v<40)return null;for(let l=16;l<125;l+=8){const x=p.x+p.vx/v*l,y=p.y+p.vy/v*l,t=tile(x,y);if(t===GAP)return{x,y};if(t>=ROCK&&t!==DEEP)return null}return null}
 function tumble(f){S.falls.push({...f,t:0});burst(f.x,f.y,14,'#eef6fb');snd('fall')}
 function hurt(p,d,by){
   if(p.dead>0)return;p.hp-=d;if(d>5)p.shake=11;if(p.hp>0)return;
@@ -268,7 +289,7 @@ function field(tx,ty,walls=true){
   if(S)for(const b of builds()){const cx=b.x/T|0,cy=b.y/T|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(Math.hypot((cx+i+.5)*T-b.x,(cy+j+.5)*T-b.y)<b.r+16)slow.add(idx(cx+i,cy+j))}
   for(let c=0;c<q.length;c++){const l=q[c];if(!l)continue;for(let i=0;i<l.length;i++){const n=l[i];if(d[n]!==c)continue;
     const x=n%W,y=n/W|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!inside(x+a,y+b))continue;const m=idx(x+a,y+b),t=map[m];
-      if(t===ROCK||t===GAP||(t===WALL&&!walls))continue;const e=c+(t===WALL?7:1)+(slow.has(m)?8:0);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
+      if(t===ROCK||t===GAP||t===LAKE||((t===WALL||t===TREE)&&!walls))continue;const e=c+(t===WALL?7:t===TREE?5:t===DEEP?2:1)+(slow.has(m)?8:0);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
   return d;
 }
 function bot(p,dt){
@@ -287,7 +308,7 @@ function bot(p,dt){
   if(p.load&&!carry&&p.hp>35&&p.heat>32)goal=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);
   p.pt-=dt;if(p.pt<=0||!p.path){p.pt=.5;p.path=field(Math.floor(goal.x/T),Math.floor(goal.y/T),p.ammo>4)}
   const x=Math.floor(p.x/T),y=Math.floor(p.y/T);let n=null,b=p.path[idx(x,y)];
-  for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+a,y+c)&&p.path[idx(x+a,y+c)]<b){b=p.path[idx(x+a,y+c)];n={x:(x+a+.5)*T,y:(y+c+.5)*T,w:map[idx(x+a,y+c)]===WALL}}
+  for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+a,y+c)&&p.path[idx(x+a,y+c)]<b){b=p.path[idx(x+a,y+c)];n={x:(x+a+.5)*T,y:(y+c+.5)*T,w:map[idx(x+a,y+c)]===WALL||map[idx(x+a,y+c)]===TREE}}
   if(!n&&dist(p,goal)>12)n=goal;
   if(n){o.dir=Math.atan2(n.y-p.y,n.x-p.x);o.go=n.w?0:1}
   if(goal.per&&dist(p,goal)<110)o.go*=.45;
@@ -393,7 +414,7 @@ function crew(dt){
     if(run){const mx=Math.cos(a)*run*dt,my=Math.sin(a)*run*dt;h.a=run<0?a+Math.PI:a;h.walk+=Math.abs(run)*dt;if(!solid(h.x+mx,h.y,8))h.x+=mx;if(!solid(h.x,h.y+my,8))h.y+=my;bump(h,8)}
   }
   S.people=S.people.filter(h=>!h.off);
-  if(!S.ex&&S.people.length<4&&(S.newP-=dt)<=0){S.newP=25;const w=waypoint(false);S.people.push(person(w.x,w.y))}
+  if(!S.ex&&S.people.length<8&&(S.newP-=dt)<=0){S.newP=25;const w=waypoint(false);S.people.push(person(w.x,w.y))}
 }
 function wreck(e){e.dead=40;burst(e.x,e.y,35,'#ffb35c');scar(e.x,e.y);snd('boom');if(Math.random()<.5)S.kits.push({x:e.x,y:e.y})}
 function weather(dt){
@@ -419,14 +440,16 @@ function drive(p,o,carry,dt){
     const before=p.a;
     if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
     if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-    const ice=tile(p.x,p.y)===ICE,sp=(carry?140:190)*o.go*(isBot(p)?L.bot:1),k=1-Math.exp(-(ice?1:3)*dt);
+    const ice=tile(p.x,p.y)===ICE,sp=(carry?140:190)*(tile(p.x,p.y)===DEEP?.62:1)*o.go*(isBot(p)?L.bot:1),k=1-Math.exp(-(ice?1:3)*dt);
     p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
     if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
     if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
     const b=bump(p,15);if(b&&b.crate&&!S.ex&&!(p.noteT>0))say(p,'Vorratskiste: aufschießen und einsammeln');
 }
+// Am Ufer eines Thermalsees ist es warm
+const shore=p=>[[46,0],[-46,0],[0,46],[0,-46]].some(([x,y])=>tile(p.x+x,p.y+y)===LAKE);
 function track(p){
-    if(Math.hypot(p.x-p.mx,p.y-p.my)>11){if(tile(p.x,p.y)===SNOW)S.marks.push({x:p.x,y:p.y,a:p.a});p.mx=p.x;p.my=p.y;if(S.marks.length>1400)S.marks.shift()}
+    if(Math.hypot(p.x-p.mx,p.y-p.my)>11){if([SNOW,DEEP].includes(tile(p.x,p.y)))S.marks.push({x:p.x,y:p.y,a:p.a});p.mx=p.x;p.my=p.y;if(S.marks.length>1400)S.marks.shift()}
 }
 function explore(p){
     const px=p.x/T|0,py=p.y/T|0;for(let y=py-8;y<=py+8;y++)for(let x=px-8;x<=px+8;x++)if(inside(x,y)&&(x-px)**2+(y-py)**2<68&&!p.seen[idx(x,y)]){p.seen[idx(x,y)]=1;mapV++}
@@ -455,7 +478,7 @@ function step(dt){
     const atHome=dist(p,home)<BASER;
     if(atHome){p.heat=Math.min(100,p.heat+40*dt);p.hp=Math.min(100,p.hp+18*dt);p.mines=3}
     else if(S.posts.some(o=>ours(o,p)&&dist(p,o)<POSTR)){p.heat=Math.min(100,p.heat+30*dt);p.hp=Math.min(100,p.hp+7*dt)}
-    else if(vents.some(v=>dist(p,v)<70))p.heat=Math.min(100,p.heat+28*dt);
+    else if(vents.some(v=>dist(p,v)<70)||shore(p))p.heat=Math.min(100,p.heat+28*dt);
     else p.heat=Math.max(0,p.heat-(1.1+S.storm.k)*(isBot(p)?1:L.cold)*dt);
     if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärm dich auf');
     if(p.heat<=0)hurt(p,5*dt,-1);
@@ -480,8 +503,8 @@ function step(dt){
   }
   for(const s of S.shells){
     s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const k=tile(s.x,s.y);
-    if(k===ROCK||k===WALL){s.t=0;burst(s.x,s.y,6,'#d6f1ff');snd('hit');
-      if(k===WALL){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,'#a9dcf2')}}}
+    if(hard(k)){s.t=0;burst(s.x,s.y,6,k===TREE?'#f4fafc':'#d6f1ff');snd('hit');
+      if(k!==ROCK){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,k===TREE?'#3f7a5c':'#a9dcf2')}}}
     for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;burst(s.x,s.y,10,'#ffd27a');snd('hit');hurt(p,s.npc&&!isBot(p)?20*L.dmg:20,s.side)}
     for(const t of S.turrets)if(s.t>0&&t.side!==s.side&&!(t.dead>0)&&dist(s,t)<20){s.t=0;t.hp-=20;burst(s.x,s.y,10,'#ffd27a');snd('hit');
       if(t.hp<=0){t.dead=t.side<0?1e9:40;burst(t.x,t.y,35,'#ffb35c');scar(t.x,t.y);snd('boom')}}
@@ -514,9 +537,15 @@ const FINDS=[
  ['yetigang','Yeti','Yeti unterwegs','Aufrechter Gang, große Füße. Der Beweis, auf den alle gewartet haben.'],
  ['yetiruhe','Yeti','Yeti in Ruhe','Er steht nur da und schaut in die Ferne. Vielleicht genießt er die Aussicht.'],
  ['yetisturm','Yeti','Yeti im Schneesturm','Unscharf, aber eindeutig. Der Sturm scheint ihm nichts auszumachen.'],
+ ['wrack','Landmarken','Schiffswrack','Vor Jahrhunderten vom Eis eingeschlossen. Der Kompass zeigt immer noch nach Hause.'],
+ ['wal','Landmarken','Walskelett','So weit weg vom Meer. Das Eis muss einmal viel weiter draußen begonnen haben.'],
+ ['funk','Landmarken','Verlassene Funkstation','Die Schüssel dreht sich nicht mehr, aber im Kopfhörer rauscht es noch.'],
+ ['bogen','Landmarken','Eisbogen','Vom Wind geformt. Wer hindurchfährt, soll einen Wunsch frei haben.'],
+ ['nadel','Landmarken','Eisnadeln','Bei Wind singen sie. Die Mannschaft streitet noch, in welcher Tonart.'],
+ ['steine','Landmarken','Steinmännchen','Jemand war vor uns hier. Oben liegt ein Handschuh.'],
  ['gruppe','Menschen','Die verschollene Gruppe','Drei Forscher, wohlauf und hungrig. Sie hatten nur falsch herum auf die Karte geschaut.']];
 const ORDERS={kern:['Bohrkerne',3],quelle:['Quellen',3],yeti:['Yeti-Foto',1],gruppe:['Vermisste',3],fund:['Fund im Eis',1]};
-const LONG={kern:6,quelle:5,fund:9},PING=1700; // Arbeitszeit in Sekunden, Reichweite des Sonars
+const LONG={kern:6,quelle:5,fund:9},PING=2200; // Arbeitszeit in Sekunden, Reichweite des Sonars
 let book={},fresh=0,haul=[];try{book=JSON.parse(localStorage.getItem('kaltstart-tagebuch'))||{}}catch(e){}
 const pages=()=>FINDS.filter(f=>book[f[0]]).length;
 function record(id){
@@ -525,16 +554,16 @@ function record(id){
 // Aus der Duellkarte wird Wildnis: keine Waffen, nur Unterkünfte, Vorräte und Forschungsziele
 function wild(w){
   const mix=l=>{for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l},base=w.bases[0],open=field(base.x/T|0,base.y/T|0,false),sites=[];
-  const ok=(x,y)=>{for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const t=inside(x+i,y+j)?map[idx(x+i,y+j)]:ROCK;if(t!==SNOW&&t!==ICE)return false}return open[idx(x,y)]<65535};
-  const spot=(min,gap)=>{for(let i=0;i<6000;i++){const x=4+Math.random()*(W-8)|0,y=4+Math.random()*(H-8)|0,p={x:(x+.5)*T,y:(y+.5)*T},g=gap*(1-i/6000);if(ok(x,y)&&dist(p,base)>min*(1-i/9000)*T&&[...sites,...w.posts,...w.depots,...vents].every(o=>dist(o,p)>g*T))return p}return{x:base.x+200,y:base.y}};
+  const ok=(x,y)=>{for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const t=inside(x+i,y+j)?map[idx(x+i,y+j)]:ROCK;if(t!==SNOW&&t!==ICE&&t!==DEEP)return false}return open[idx(x,y)]<65535};
+  const spot=(min,gap)=>{for(let i=0;i<6000;i++){const x=4+Math.random()*(W-8)|0,y=4+Math.random()*(H-8)|0,p={x:(x+.5)*T,y:(y+.5)*T},g=gap*(1-i/6000);if(ok(x,y)&&dist(p,base)>min*(1-i/9000)*T&&[...sites,...w.posts,...w.depots,...vents,...w.sights].every(o=>dist(o,p)>g*T))return p}return{x:base.x+200,y:base.y}};
   const orders=mix(Object.keys(ORDERS)).slice(0,3).map(k=>({k,n:ORDERS[k][1],have:0}));
   const ids=g=>mix(FINDS.filter(f=>f[1]===g).map(f=>f[0])),add=(k,p,id)=>sites.push({k,id,x:p.x,y:p.y,p:0,done:0,found:0,near:0});
   let people=[];
   for(const{k,n}of orders){
-    if(k==='kern'){const l=ids('Eisbohrkerne');for(let i=0;i<n;i++)add(k,spot(16+i*14,14),l[i])}
-    if(k==='fund')add(k,spot(55,12),ids('Funde im Eis').sort((a,b)=>(book[a]?1:0)-(book[b]?1:0))[0]);
+    if(k==='kern'){const l=ids('Eisbohrkerne');for(let i=0;i<n;i++)add(k,spot(18+i*28,20),l[i])}
+    if(k==='fund')add(k,spot(85,14),ids('Funde im Eis').sort((a,b)=>(book[a]?1:0)-(book[b]?1:0))[0]);
     if(k==='quelle'){const l=ids('Heiße Quellen');mix(vents.filter(v=>open[idx(v.x/T|0,v.y/T|0)]<65535)).slice(0,n).forEach((v,i)=>add(k,v,l[i]))}
-    if(k==='gruppe'){const c=spot(38,10);people=[0,1,2].map(i=>person(c.x+Math.cos(i*2.1)*22,c.y+Math.sin(i*2.1)*22))}
+    if(k==='gruppe'){const c=spot(60,12);people=[0,1,2].map(i=>person(c.x+Math.cos(i*2.1)*22,c.y+Math.sin(i*2.1)*22))}
   }
   for(const o of orders)if(o.k==='quelle')o.n=Math.max(1,sites.filter(q=>q.k==='quelle').length);
   return{...w,turrets:[],cores:[],ammo:[],bases:[base],posts:w.posts.map(o=>({...o,side:0,gun:-1})),people,ex:{orders,sites,home:0}};
@@ -559,6 +588,7 @@ function survey(dt){
     if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd('hit');burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd('core');burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
   }
+  for(const o of S.sights)if(!o.seen&&live.some(p=>dist(p,o)<190)){o.seen=1;if(!haul.includes(o.k)){record(o.k);snd('core');tell('Entdeckt: '+titleOf(o.k))}}
   for(const p of live)for(const d of S.depots)if(d.hp>0&&dist(p,d)<42){d.hp=0;burst(d.x,d.y,16,'#b97b43');snd('core');p.heat=Math.min(100,p.heat+45);p.hp=Math.min(100,p.hp+40);say(p,'Vorratskiste: heißer Tee und Ersatzteile')}
   // Zu zweit dicht beieinander kühlt niemand aus, der Wärmere hilft dem Kälteren
   const[a,b]=live;if(b&&dist(a,b)<75){for(const p of live)p.heat=Math.min(100,p.heat+(1.1+S.storm.k)*L.cold*dt);const q=clamp((a.heat-b.heat)*.5,-9*dt,9*dt);a.heat-=q;b.heat+=q}
@@ -658,7 +688,7 @@ function onServer(q,m){
   if(m.t==='error'){const was=connected;q.gone=true;hangup();const t=String(m.reason||'Der Server hat die Anfrage abgelehnt.').slice(0,160);if(was){idle=true;menu(t)}else netMsg(t)}
 }
 // nach einer Unterbrechung: Eiswände abgleichen, die Partie bleibt bis "Weiter" angehalten
-function sync(){if(!paused&&S.over<0)setPause(true,true);sendE({k:'sync',map:map.join(''),hp:wallHp.join('')});$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.'}
+function sync(){if(!paused&&S.over<0)setPause(true,true);sendE({k:'sync',map:packMap()});$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.'}
 function peer(role){
   hangup();online=role;const c=pc=new RTCPeerConnection(ICE_CFG);
   chE=c.createDataChannel('ereignisse',{negotiated:true,id:1});chS=c.createDataChannel('stand',{negotiated:true,id:2,ordered:false,maxRetransmits:0});
@@ -681,9 +711,15 @@ function keepOpen(c,sdp){
     n++;list.forEach((p,i)=>{const q=[...p];q[0]='candidate:'+(n*100+i);q[3]=p[3]-n*256;c.addIceCandidate({candidate:q.join(' '),sdpMLineIndex:0}).catch(()=>{})});
   };
 }
+// Boden und Wandstärke eines Feldes passen in ein Zeichen
+const packMap=()=>Array.from(map,(t,i)=>String.fromCharCode(48+t*5+wallHp[i])).join('');
+function readMap(m){
+  if(m.map.length!==W*H){hangup();idle=true;menu('Ihr habt verschiedene Fassungen des Spiels offen. Ladet bitte beide die Seite neu und verbindet euch noch einmal.');return false}
+  chunks.clear();stale.clear();job=null;mapV++;const v=Array.from(m.map,c=>c.charCodeAt(0)-48);map=Uint8Array.from(v,n=>n/5|0);wallHp=Uint8Array.from(v,n=>n%5);return true;
+}
 function startOnline(){
   start(false,true,netEx);evq=[];seq=0;remote=null;
-  sendE({k:'start',map:map.join(''),hp:wallHp.join(''),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,ex:S.ex});
+  sendE({k:'start',map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,ex:S.ex});
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
@@ -694,10 +730,9 @@ function snapshot(){
 function onEvent(m){
   if(m.k==='pause')return setPause(m.v,true);
   if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){connected=true;startOnline()}else sync()}return}
-  if(m.k==='sync'){if(!S)return;chunks.clear();stale.clear();job=null;mapV++;map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
+  if(m.k==='sync'){if(!S)return;if(!readMap(m))return;if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
   if(m.k==='start'){
-    if(srv)connected=true;
-    chunks.clear();stale.clear();job=null;mapV++;map=Uint8Array.from(m.map,Number);wallHp=Uint8Array.from(m.hp,Number);vents=m.vents;pads=m.pads;
+    if(srv)connected=true;if(!readMap(m))return;vents=m.vents;pads=m.pads;
     S=blank(m);if(S.ex)team(2);solo=false;time=0;seen=0;paused=idle=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
     if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='j')record(e.id);else if(e.k==='p')flash(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
@@ -723,7 +758,7 @@ function guestStep(dt){
     if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
     track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
   for(const p of S.ex?S.players:[me])if(!(p.dead>0))explore(p);sonar(me,dt);
-  for(const s of S.shells){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}S.shells=S.shells.filter(s=>s.t>0&&tile(s.x,s.y)!==ROCK&&tile(s.x,s.y)!==WALL);
+  for(const s of S.shells){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}S.shells=S.shells.filter(s=>s.t>0&&!hard(tile(s.x,s.y)));
   sparks(dt);
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
@@ -732,7 +767,7 @@ function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu(touch?'Pause.'
 function finish(){
   if(S.ex){
     const n=S.ex.orders.length,done=`${n} von ${n} Aufträgen erfüllt`,k=fresh?`, ${fresh} ${fresh===1?'neuer Eintrag':'neue Einträge'} im Tagebuch`:'';
-    paused=true;show={t:0,on:true,team:0,haul:haul.slice(0,7),head:'Expedition geglückt!',why:done+k,text:`${done}${k}. Dein Forschungstagebuch hat jetzt ${pages()} von ${FINDS.length} Einträgen.`};return winTune();
+    paused=true;show={t:0,on:true,team:0,haul:haul.slice(0,8),head:'Expedition geglückt!',why:done+k,text:`${done}${k}. Dein Forschungstagebuch hat jetzt ${pages()} von ${FINDS.length} Einträgen.`};return winTune();
   }
   const p=S.players,me=online==='guest'?1:0,own=connected||solo,won=!own||S.over===me,w=S.why;
   const head=own?won?'Du gewinnst!':'Du hast verloren':NAME[S.over]+' gewinnt!',rival=solo?'Der Computer':NAME[1-me];
@@ -838,6 +873,11 @@ addEventListener('keydown',skip,true);addEventListener('pointerdown',skip,true);
 /* ---------- Hilfe: Bilder kommen aus denselben Zeichenfunktionen wie das Spiel ---------- */
 let helpAuto=false,idle=true; // idle: Startmenü, es läuft keine Partie
 const pos0=(x=0,y=0)=>({x,y}),spin=(f,k)=>()=>{g.scale(k,k);f()};
+// Kleines Stück Gelände für die Hilfe, mit denselben Pinseln wie im Spiel gezeichnet
+function patch(k){
+  const t={TREE,DEEP,LAKE,ICE}[k],m=map,h=wallHp;map=new Uint8Array(W*H);for(let y=9;y<12;y++)for(let x=9;x<12;x++)if(k!=='TREE'||y>9)map[idx(x,y)]=t;
+  const p=pads;pads=[];const c=document.createElement('canvas');c.width=c.height=288;const q=c.getContext('2d');q.scale(1.5,1.5);q.translate(-8.5*T,-8.5*T);for(const _ of area(q,6,6,14,14));map=m;wallHp=h;pads=p;g.drawImage(c,-36,-36,72,72);
+}
 const HELP=[['Das Ziel',[
   [()=>coreAt(0,0,15),`${NEED} Reaktorkerne`,'Sie liegen in den bewachten Stationen. Drüberfahren lädt einen Kern auf, dann ab in deine Basis. Du trägst immer nur einen und fährst damit langsamer. Kerne aus der gegnerischen Basis kannst du stehlen.'],
   [spin(()=>technician({...pos0(3,2),look:1,a:0,walk:0}),1.5),`${CREW} Techniker`,`Rosa Rauch zeigt, wo sie warten. Langsam heranfahren, dann steigen sie ein, bis zu ${SEATS} auf einmal. Bring sie in deine Basis oder zu einem eigenen Außenposten.`],
@@ -854,6 +894,7 @@ const HELP=[['Das Ziel',[
   [()=>{box(-36,-36,72,72,'#17415e');box(-36,-36,72,24,'#e8f1f6');box(-36,-12,72,10,'#8cc3dc');box(-36,-2,72,8,'#3f86a8');g.translate(0,4);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],'#ffd23f');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010')},'Gletscherspalte','Wer hineinfährt, stürzt ab und startet in der Basis neu. Das Warndreieck blinkt rechtzeitig. Auf Eis bremst du schlechter.'],
   [spin(()=>drawYeti({...pos0(-1,11),a:0,walk:12}),.68),'Yeti','Weder überfahren noch erschießen, sonst hast du sofort verloren. Er läuft von allein weg.'],
   [()=>{box(-36,-36,72,72,'#c3d3de');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const x=hash(i,1)*84-46,y=hash(i,2)*72-36;g.moveTo(x,y);g.lineTo(x+14,y-5)}g.stroke()},'Schneesturm','Alle sehen weniger weit, das Sonar ist gestört und du kühlst schneller aus. Gut zum Anschleichen.']]],
+ ['Die Landschaft',[['TREE','Wald','Versperrt Weg und Sicht. Ein Schuss fällt die Bäume, auf Expedition fährst du außen herum.'],['DEEP','Tiefschnee','Bremst dich um gut ein Drittel. Außen herum geht es oft schneller.'],['LAKE','Thermalsee','Zu tiefes Wasser zum Durchfahren, aber am Ufer wird dir schnell warm.'],['ICE','Blankes Eis','Zugefrorene Flüsse führen über Gletscherspalten hinweg. Hier rutschst du und bremst schlechter.']].map(([k,n,t])=>[()=>patch(k),n,t]).concat([[spin(()=>sightAt({...pos0(0,22),k:'wrack'}),.44),'Landmarken','Schiffswrack, Walskelett, Eisbogen und mehr. Gute Orientierungspunkte, auf der Karte hellblau. Auf Expedition kommen sie ins Tagebuch.']])],
  ['Die Karte oben rechts',[
   [()=>{box(-9,-9,18,18,COL[0])},'Basis','Orange oder Violett'],[()=>poly([[0,-10],[10,8],[-10,8]],COL[1]),'Außenposten','in der Farbe des Besitzers, weiß ist neutral'],
   [()=>circ(0,0,7,'#0aa883'),'Reaktorkern','sobald du ihn entdeckt hast'],[()=>circ(0,0,6,'#f07cc4'),'Techniker','sobald du ihn entdeckt hast'],
@@ -995,6 +1036,19 @@ function* area(c,x0,y0,x1,y1){
     if(rn(x,y,105)<.55){let a=X+rn(x,y,106)*T,b=Y+rn(x,y,107)*T,q=rn(x,y,108)*TAU;for(let i=0;i<4;i++){const u=a+Math.cos(q)*15,v=b+Math.sin(q)*15;L([[a,b],[u,v]],'#e6f7fb',1.8);if(i%2)L([[a,b],[a+Math.cos(q+1)*11,b+Math.sin(q+1)*11]],'#d5f0f7',1.1);a=u;b=v;q+=(rn(x,y,110+i)-.5)*1.5}}
     for(let i=0;i<3;i++)oval(X+rn(x,y,120+i)*T,Y+rn(x,y,125+i)*T,1.8,1.8,0,'#e8f8fc')});
   yield;line(ICE,'nw','#5f9dba88',7);c.restore();line(ICE,'nesw','#f8fcfe',5);
+  // Tiefschnee: weiche Wellen mit blauen Schatten
+  yield;c.save();c.translate(3,6);region(DEEP);c.fillStyle='#9db8cb99';c.fill();c.restore();region(DEEP);c.fillStyle='#f6fafd';c.fill();c.save();c.clip();
+  yield;each((x,y,k)=>{if(k!==DEEP)return;const X=x*T,Y=y*T;for(let i=0;i<2;i++){const a=X+rn(x,y,310+i)*20-8,b=Y+10+i*24+rn(x,y,312+i)*10,w=34+rn(x,y,314+i)*22;
+    c.fillStyle='#c6d8e5';c.beginPath();c.moveTo(a,b);c.quadraticCurveTo(a+w*.5,b-15,a+w,b);c.quadraticCurveTo(a+w*.55,b+9,a,b);c.fill();c.fillStyle='#ffffff';c.beginPath();c.moveTo(a,b);c.quadraticCurveTo(a+w*.5,b-15,a+w,b);c.quadraticCurveTo(a+w*.45,b-3,a,b);c.fill()}
+    if(rn(x,y,316)<.4)oval(X+rn(x,y,317)*T,Y+rn(x,y,318)*T,1.6,1.6,0,'#a9dff2')});c.restore();
+  yield;line(DEEP,'nw','#ffffff',4);line(DEEP,'se','#b3c9d9',3);
+  // Thermalseen: Mineralrand, flaches Ufer, tiefe Mitte
+  yield;line(LAKE,'nesw','#e9dcc0',30);line(LAKE,'nesw','#d9a35c',19);line(LAKE,'nesw','#f0cf7e',10);
+  region(LAKE);c.fillStyle='#35b7bd';c.fill();c.save();c.clip();
+  yield;line(LAKE,'nesw','#b9efdc',20);line(LAKE,'nesw','#74d8cf',9,3);
+  yield;each((x,y,k)=>{if(k!==LAKE)return;const X=(x+.5)*T,Y=(y+.5)*T;if([[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>at(x+a,y+b)===LAKE)){const gr=c.createRadialGradient(X,Y,0,X,Y,54);gr.addColorStop(0,'#127a96cc');gr.addColorStop(1,'#127a9600');c.fillStyle=gr;c.fillRect(X-54,Y-54,108,108)}
+    for(let i=0;i<2;i++){const a=x*T+rn(x,y,320+i)*30,b=y*T+rn(x,y,322+i)*T,w=9+rn(x,y,324+i)*13;c.strokeStyle='#d6fbf3b0';c.lineWidth=1.7;c.beginPath();c.moveTo(a,b);c.quadraticCurveTo(a+w*.5,b-4,a+w,b);c.stroke()}
+    if(rn(x,y,326)<.4)oval(X,Y+8,2.4,2,0,'#e4fff8')});c.restore();
   // Gletscherspalten: Eisschichten an der Nordwand, nach unten dunkler
   yield;region(GAP);c.fillStyle='#12344e';c.fill();c.save();c.clip();
   yield;each((x,y,k)=>{if(k!==GAP)return;const X=(x+.5)*T,Y=(y+.5)*T;
@@ -1016,6 +1070,12 @@ function* area(c,x0,y0,x1,y1){
     L([A,m(A,R,.45),R],'#33444f66',1.3);
     for(let i=0;i<3;i++){const t=.6+i*.13;L([m(A,l,t),m(m(A,l,t),m(A,R,t),.55)],'#a9bac5aa',1.2);L([m(m(A,r,t),m(A,R,t),.6),m(A,r,t)],'#2f404daa',1.2)}
     if(rn(x,y,270)<.55){const q=x*T+(rn(x,y,271)<.5?7:40),n=10+rn(x,y,272)*8;P([[q-9,B+1],[q,B-n],[q+2,B+2]],'#91a4b1');P([[q,B-n],[q+10,B],[q+2,B+2]],'#3f515e');P([[q-3.5,B-n*.62],[q,B-n],[q+3.5,B-n*.6],[q,B-n*.45]],'#f7fbfd')}});
+  // Verschneite Nadelbäume, von hinten nach vorn
+  yield;for(let y=y0;y<=y1;y++){if((y-y0)%3===2)yield;for(let x=x0;x<=x1;x++){if(at(x,y)!==TREE)continue;
+    for(let i=0;i<2;i++){const X=x*T+(i?33:14)+(rn(x,y,330+i)-.5)*12,B=y*T+(i?44:27)+(rn(x,y,332+i)-.5)*7,h=43+rn(x,y,334+i)*20,w=14+rn(x,y,336+i)*4;
+      oval(X+9,B+2,w*1.05,6,0,'#3a5f7c4d');c.fillStyle='#4a3324';c.fillRect(X-2.5,B-7,5,9);
+      for(let k=0;k<3;k++){const b=B-5-k*h*.24,t=b-h*.45,v=w*(1-k*.24);P([[X-v-1.6,b+1.6],[X,t-2.4],[X+v+1.6,b+1.6],[X,b+4.6]],'#16322d');P([[X-v,b],[X,t],[X,b+3]],k%2?'#3d7a62':'#36705a');P([[X,t],[X+v,b],[X,b+3]],'#234f43');
+        P([[X-v*.86,b-1.5],[X,t],[X+v*.3,b-h*.27],[X+v*.05,b-h*.2],[X-v*.2,b-h*.11],[X-v*.42,b-h*.12]],'#f7fbfd');P([[X,t],[X+v*.62,b-h*.15],[X+v*.3,b-h*.2],[X+v*.12,b-h*.14]],'#c3d8e4')}}}}
   // Eismauern aus gestapelten Blöcken
   yield;each((x,y,k)=>{if(k===WALL){c.fillStyle='#3a5f7c40';c.fillRect(x*T+7,y*T+9,T,T)}});
   yield;each((x,y,k)=>{if(k!==WALL)return;const X=x*T,Y=y*T,front=at(x,y+1)!==WALL;
@@ -1127,6 +1187,44 @@ function rover(p){
   g.translate(4,0);g.rotate(p.ta);circ(0,0,6.6,'#17212b');circ(0,0,5.3,c);box(0,-3.8,13,7.6,'#17212b');box(1,-2.8,9.5,5.6,'#40515e');box(1,-2.8,9.5,1.8,'#7d909e');circ(12.5,0,3.5,'#17212b');circ(12.5,0,2.4,'#8fd8ff');circ(0,0,2.2,l);
   g.restore();
 }
+/* Landmarken */
+function sightAt(o){
+  const el=(x,y,a,b,c,t=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,t,0,TAU);g.fill()},ln=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+  const D='#17212b';g.save();g.translate(o.x,o.y);g.lineCap=g.lineJoin='round';
+  if(o.k==='wrack'){
+    // Holzschiff, schräg im Eis festgefroren
+    el(6,24,76,20,'#2b4a6445');el(0,20,74,17,'#8fc6dc');el(0,18,68,13,'#c9ebf4');g.save();g.rotate(-.07);
+    for(const[x,h]of[[-22,86],[20,70]]){ln([[x,0],[x+5,-h]],D,7);ln([[x,0],[x+5,-h]],'#8a5529',4);ln([[x-17,-h*.62],[x+25,-h*.7]],D,5);ln([[x-17,-h*.62],[x+25,-h*.7]],'#a86c38',2.6)}
+    poly([[-36,-51],[-1,-57],[-5,-36],[-12,-27],[-17,-35],[-24,-24],[-33,-29]],D);poly([[-34,-49.5],[-3,-55],[-7,-37],[-12,-30],[-17,-38],[-24,-27],[-31.5,-31]],'#d8d2c0');poly([[-34,-49.5],[-3,-55],[-4,-50],[-34,-44]],'#f4f0e4');
+    ln([[-17,-84],[-62,-14]],'#5b4632',1.5);ln([[25,-68],[66,-17]],'#5b4632',1.5);
+    poly([[-68,-20],[-52,-8],[46,-8],[74,-24],[62,18],[-52,20]],D);poly([[-64,-16],[-52,-5],[46,-5],[69,-19],[59,15],[-50,17]],'#8a5529');poly([[-64,-16],[-52,-5],[46,-5],[69,-19],[67,-11],[47,2],[-52,2],[-62,-9]],'#b97b43');
+    for(const y of[6,11.5])ln([[-56,y-1],[60,y-3]],'#5e3a1c',1.6);for(const x of[-36,-12,12,36]){circ(x,7,4,D);circ(x,7,2.4,'#40515e')}poly([[18,17],[24,3],[31,9],[37,2],[42,16]],D);
+    el(-50,-9,15,4.5,'#f8fcfe',.5);el(-6,-8,24,3.6,'#f8fcfe');el(56,-14,14,4,'#f8fcfe',-.5);g.restore();el(-40,20,26,6,'#f4fafd');el(26,21,34,6,'#f4fafd');el(-4,23,24,5,'#fff');
+  }else if(o.k==='wal'){
+    // Skelett: Schädel, Rippenbögen, Wirbel
+    el(6,20,78,15,'#2b4a6440');const B='#efe6d0',S2='#c9b994';
+    ln([[-34,0],[-6,-6],[26,-2],[66,12]],D,10);ln([[-34,0],[-6,-6],[26,-2],[66,12]],B,6.5);for(let i=0;i<12;i++){const u=i/11,x=-30+u*92,y=u<.35?-1-u*14:-6+(u-.35)*26;circ(x,y,4.6-u*2,D);circ(x,y,3.4-u*1.8,'#fffaf0')}
+    for(let i=0;i<7;i++){const x=-24+i*9.5,h=44-Math.abs(i-2)*6;for(const[c,w]of[[D,6.4],[i%2?B:'#fffaf0',3.6]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,-4);g.bezierCurveTo(x-3,-h,x+17,-h,x+13,16);g.stroke()}}
+    poly([[52,12],[74,-4],[69,11],[78,22],[62,19]],D);poly([[56,12],[71,0],[66,11],[73,19],[62,16]],B);
+    g.fillStyle=D;g.beginPath();g.moveTo(-28,-14);g.quadraticCurveTo(-48,-26,-60,-8);g.lineTo(-84,10);g.lineTo(-60,15);g.quadraticCurveTo(-34,20,-28,6);g.fill();g.fillStyle=B;g.beginPath();g.moveTo(-31,-11);g.quadraticCurveTo(-47,-22,-58,-6);g.lineTo(-78,9);g.lineTo(-59,12);g.quadraticCurveTo(-36,16,-31,4);g.fill();g.fillStyle='#fffaf0';g.beginPath();g.moveTo(-31,-11);g.quadraticCurveTo(-47,-22,-58,-6);g.lineTo(-74,6);g.quadraticCurveTo(-48,-6,-31,-6);g.fill();el(-44,-1,5,4,D);ln([[-76,10],[-54,7]],S2,1.8);
+    el(-54,17,28,5,'#f6fbfd');el(8,18,36,5,'#f6fbfd');el(62,21,18,4,'#f6fbfd');
+  }else if(o.k==='funk'){
+    // Schüssel auf Gittermast, daneben eine eingeschneite Hütte
+    el(12,28,62,13,'#2b4a6445');box(24,-3,40,30,D);box(26,8,36,17,'#a8483a');for(let i=0;i<4;i++)box(26+i*9,8,1.5,17,'#7d3329');poly([[20,8],[31,-10],[57,-10],[68,8]],D);poly([[24,6],[32.5,-8],[55.5,-8],[64,6]],'#f6fafc');box(31,13,8,8,D);box(32.5,14.5,5,5,'#2c3f50');box(47,12,9,13,'#5e261e');
+    ln([[-26,26],[-6,-36]],D,6);ln([[14,26],[-2,-36]],D,6);ln([[-26,26],[-6,-36]],'#7d909e',3);ln([[14,26],[-2,-36]],'#7d909e',3);for(const[y,a,b]of[[12,-21,10],[-4,-16,6],[-19,-11,2]]){ln([[a,y],[b,y]],'#40515e',2.6);ln([[a,y],[b-3,y-14]],'#5b6d7b',1.7)}
+    g.save();g.translate(-5,-46);g.rotate(-.62);el(0,0,37,18,D);el(0,0,34.5,15.8,'#8fa3b1');el(0,-2.5,33,12.5,'#dbe6ec');el(5,-1,24,8,'#b4c6d2');ln([[-17,0],[0,-27],[17,0]],D,3);ln([[-17,0],[0,-27],[17,0]],'#7d909e',1.4);circ(0,-27,4,D);circ(0,-27,2.6,Math.sin(time*2.2)>.6?'#ff6a4a':'#7d2f2f');el(-20,4,10,4,'#fafdff',.3);g.restore();el(-22,27,18,5,'#f8fcfe');el(34,28,34,5,'#f8fcfe');
+  }else if(o.k==='bogen'){
+    // Eisbogen zum Durchfahren
+    el(8,24,70,11,'#2b4a6440');const arc=(m,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(-60-m,22+m*.4);g.bezierCurveTo(-64-m,-56-m,-26,-82-m,4,-80-m);g.bezierCurveTo(44,-78-m,66+m,-40,58+m,22+m*.4);g.lineTo(24-m,22+m*.4);g.bezierCurveTo(30-m,-20,16,-42+m,0,-42+m);g.bezierCurveTo(-18,-42+m,-30+m,-18,-24+m,22+m*.4);g.closePath();g.fill()};
+    arc(2.4,'#2f6f90');arc(0,'#8ccbe2');g.save();g.clip();poly([[-66,24],[-58,-34],[-30,-74],[4,-84],[-14,-56],[-38,-24],[-42,24]],'#c4eaf5');poly([[34,24],[42,-12],[30,-46],[60,-30],[70,24]],'#5ba6c4');poly([[-6,-40],[4,-62],[22,-58],[14,-38]],'#5ba6c4');ln([[-50,14],[-46,-18],[-30,-46],[-8,-64]],'#f0fbfe',3);ln([[46,16],[50,-16],[38,-44]],'#a9dcf0',2.4);ln([[-34,8],[-36,-14],[-28,-24]],'#7fbbd3',2);g.restore();
+    g.fillStyle='#fafdff';g.beginPath();g.moveTo(-42,-60);g.quadraticCurveTo(-18,-88,8,-84);g.quadraticCurveTo(36,-81,48,-56);g.quadraticCurveTo(34,-68,24,-64);g.quadraticCurveTo(10,-74,-4,-68);g.quadraticCurveTo(-22,-72,-42,-60);g.fill();for(const[x,l]of[[-12,9],[-3,14],[6,8],[13,11]])poly([[x-2.6,-41],[x+2.6,-41],[x,-41+l]],'#dff5fb');el(-42,22,24,5,'#fafdff');el(42,22,23,5,'#fafdff');
+  }else if(o.k==='nadel'){
+    el(10,26,58,12,'#2b4a6445');for(const[x,h,w,b]of[[-26,62,13,16],[24,74,14,17],[-4,98,17,22],[40,42,10,24],[-42,36,10,24],[12,48,11,28]]){poly([[x-w-2,b+1],[x-w*.5-1,b-h*.6],[x+2,b-h-4],[x+w*.6+1,b-h*.5],[x+w+2,b+1]],'#2f6f90');poly([[x-w,b],[x-w*.5,b-h*.6],[x+2,b-h],[x+1,b]],'#bfe8f4');poly([[x+1,b],[x+2,b-h],[x+w*.6,b-h*.5],[x+w,b]],'#5ba6c4');poly([[x-w*.35,b-h*.35],[x+1,b-h*.86],[x-w*.05,b-h*.2]],'#f2fcfe');ln([[x+w*.35,b-6],[x+w*.3,b-h*.36]],'#8ccbe2',1.6)}el(-24,27,26,5,'#fafdff');el(22,29,34,5,'#fafdff');
+  }else{
+    el(7,25,34,9,'#2b4a6445');for(const[x,y,a,b,c]of[[0,18,27,10,'#5f7280'],[-2,4,22,9,'#74889a'],[3,-9,18,8,'#5f7280'],[-1,-21,14,7,'#7f94a3'],[2,-32,10,6,'#64788a'],[0,-41,6.5,4.6,'#8397a5']]){el(x,y,a+1.8,b+1.8,D);el(x,y,a,b,c);el(x-a*.2,y-b*.42,a*.68,b*.36,'#9fb2be');}el(-3,-45,7,2.8,'#fafdff');el(-12,-3,9,2.6,'#fafdff');el(12,11,10,3,'#fafdff');poly([[4,-47],[12,-52],[15,-46],[8,-42]],'#c9503c');el(-14,26,20,5,'#fafdff');
+  }
+  g.restore();
+}
 /* Forschungsziele: Bohrstelle, Messpunkt an einer Quelle, Fund im Eis */
 function siteAt(o){
   g.save();g.translate(o.x,o.y);
@@ -1151,6 +1249,7 @@ function siteAt(o){
 // Bilder fürs Tagebuch, etwa 60 Punkte breit um den Ursprung
 function art(id){
   const el=(x,y,a,b,c,t=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,t,0,TAU);g.fill()},ln=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+  if(BULK[id]){const[k,y]={wrack:[.4,12],wal:[.4,4],funk:[.5,12],bogen:[.47,14],nadel:[.52,16],steine:[.75,6]}[id];g.save();g.scale(k,k);sightAt({k:id,x:id==='funk'?-14:0,y:y/k});return g.restore()}
   g.save();g.lineCap=g.lineJoin='round';
   if(id==='mammut'){
     el(2,24,27,4,'#2b4a6450');for(const x of[-13,-4,9,16])box(x-3.5,6,7,17,x===-4||x===16?'#6b452b':'#573620');for(const x of[-13,-4,9,16])box(x-3.5,21,7,2.6,'#d8c7a8');
@@ -1277,7 +1376,7 @@ const charts=[];
 function chart(p){
   const c=charts[p.i]=charts[p.i]||Object.assign(document.createElement('canvas'),{width:W,height:H});
   if(c.v===mapV&&c.seen===p.seen)return c;c.v=mapV;c.seen=p.seen;
-  const q=c.getContext('2d'),d=q.createImageData(W,H),o=new Uint32Array(d.data.buffer),cc=[0xfff0eadf,0xffe8d8a5,0xff7a6853,0xffd2b66f,0xff5e4117];
+  const q=c.getContext('2d'),d=q.createImageData(W,H),o=new Uint32Array(d.data.buffer),cc=[0xfff0eadf,0xffe8d8a5,0xff7a6853,0xffd2b66f,0xff5e4117,0xff63794b,0xffb8ab2e,0xfffefcf9];
   for(let i=0;i<o.length;i++)if(p.seen[i])o[i]=cc[map[i]];
   q.putImageData(d,0,0);return c;
 }
@@ -1290,6 +1389,9 @@ function view(p,vx,vw,vh){
   g.fillStyle='#b9ccd8';for(const m of S.marks)if(near(m)){g.save();g.translate(m.x,m.y);g.rotate(m.a);g.fillRect(-5,-19,11,8);g.fillRect(-5,11,11,8);g.fillStyle='#98afbf';for(const x of[-4,1.5]){g.fillRect(x,-18,2.4,6);g.fillRect(x,12,2.4,6)}g.fillStyle='#b9ccd8';g.restore()}
   for(const m of S.scars)if(near(m)){const star=(a,b,c,o)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<14;i++){const q=m.h+o+i*TAU/14,l=(i%2?a:b)*(.85+rn(i,m.x|0,5)*.3);g.lineTo(m.x+Math.cos(q)*l,m.y+Math.sin(q)*l*.85)}g.fill()};
     star(22,40,'#75879355',0);star(19,27,'#55646fbb',.2);star(13,17,'#333f49dd',.5);for(let i=0;i<7;i++){const a=m.h+i*.9,l=24+rn(i,m.y|0,6)*16;circ(m.x+Math.cos(a)*l,m.y+Math.sin(a)*l*.85,1.5+rn(i,m.x|0,7)*2.2,'#495763')}}
+  // Dampf über den Thermalseen
+  for(let y=Math.max(0,cy/T-1|0);y<Math.min(H,(cy+vh/z)/T+2);y++)for(let x=Math.max(0,cx/T|0);x<Math.min(W,(cx+vw/z)/T+1);x++)if(map[idx(x,y)]===LAKE&&rn(x,y,300)<.45){const u=(time*.16+rn(x,y,301))%1;circ((x+rn(x,y,302))*T+Math.sin(time*.7+x)*6+u*12,(y+.6)*T-u*48,8+u*17,`rgba(255,255,255,${.34*Math.sin(u*Math.PI)})`)}
+  for(const o of S.sights)if(Math.abs(o.x-p.x)<vw/z/2+130&&Math.abs(o.y-p.y)<vh/z/2+130)sightAt(o);
   for(const d of S.depots)if(d.hp>0&&near(d))depot(d);
   for(const d of S.ammo)if(near(d))ammoDepot(d);
   for(const o of S.posts)if(Math.abs(o.x-p.x)<vw/z/2+90&&Math.abs(o.y-p.y)<vh/z/2+90)outpost(o);
@@ -1305,6 +1407,7 @@ function view(p,vx,vw,vh){
   if(!(p.dead>0)&&!isBot(p)){const w=ahead(p);if(w){const k=.6+.4*Math.sin(time*14);g.save();g.translate(w.x,w.y);g.scale(1+k*.12,1+k*.12);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],k>.6?'#ffd23f':'#ff8a3d');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
   if(S.ex)for(const o of S.ex.sites)if(near(o))siteAt(o);
   for(const q of S.players)if(!(q.dead>0)){(S.ex?rover:crawler)(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
+  for(const o of S.sights)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y+6&&q.y>o.y-110&&Math.abs(q.x-o.x)<95))sightAt(o); // Fahrzeug dahinter wird verdeckt
   for(const h of S.people)if(near(h))technician(h);
   for(const h of S.cheer)joy(h);
   if(S.yeti.on&&near(S.yeti))drawYeti(S.yeti);
@@ -1332,10 +1435,11 @@ function view(p,vx,vw,vh){
   g.fillStyle=p.aboard?'#f2c230':'#9fb4c4';g.fillText('Bord '+p.aboard,vx+108,151);
   }
   // Karte: zeigt nur, was dieser Spieler schon erkundet hat
-  const ms=clamp((vw-205)/W,.6,2),mx=vx+vw-W*ms-14,my=14;g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
+  const ms=clamp((vw-205)/W,.4,272/W),mx=vx+vw-W*ms-14,my=14;g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
   g.imageSmoothingEnabled=false;g.drawImage(chart(p),mx,my,W*ms,H*ms);g.imageSmoothingEnabled=true;
   const dot=(o,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(mx+o.x/T*ms,my+o.y/T*ms,r,0,TAU);g.fill()},known=o=>p.seen[idx(o.x/T|0,o.y/T|0)];
   S.bases.forEach((b,i)=>{const q=5;g.fillStyle='#0c1826';g.fillRect(mx+b.x/T*ms-q-1,my+b.y/T*ms-q-1,q*2+2,q*2+2);g.fillStyle=COL[i];g.fillRect(mx+b.x/T*ms-q,my+b.y/T*ms-q,q*2,q*2)});vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.ammo.forEach(v=>known(v)&&(dot(v,'#0c1826',4.5),dot(v,'#f2c230',3.3)));S.cores.forEach(c=>c.by<0&&known(c)&&dot(c,'#0aa883',3.5));S.people.forEach(h=>known(h)&&(dot(h,'#0c1826',3.6),dot(h,'#f07cc4',2.6)));
+  S.sights.forEach(o=>{if(!known(o))return;const x=mx+o.x/T*ms,y=my+o.y/T*ms,t=q=>[[x,y-q],[x+q,y],[x,y+q],[x-q,y]];poly(t(4.6),'#0c1826');poly(t(3.1),'#8fe3ff')});
   S.posts.forEach(o=>{if(o.side<0&&!known(o))return;const x=mx+o.x/T*ms,y=my+o.y/T*ms,t=q=>[[x,y-q],[x+q,y+q*.8],[x-q,y+q*.8]];poly(t(6.5),'#0c1826');poly(t(4.6),o.side<0?'#dbe5ec':COL[o.side])});
   g.save();g.beginPath();g.rect(mx,my,W*ms,H*ms);g.clip();
   if(!(p.dead>0)&&S.storm.k<.5){g.strokeStyle=`rgba(77,255,207,${.75*(1-p.wave/WMAX)+.1})`;g.lineWidth=2;g.beginPath();g.arc(mx+p.wx/T*ms,my+p.wy/T*ms,p.wave/T*ms,0,TAU);g.stroke()}

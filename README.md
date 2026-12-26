@@ -8,10 +8,10 @@ Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läu
 
 ## Ziel
 
-Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktorkerne in der eigenen Basis und zwei gerettete Techniker. Fünf Kerne liegen in bewachten Stationen und lassen sich auch aus der gegnerischen Basis stehlen.
+Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktorkerne in der eigenen Basis und zwei gerettete Techniker. Sieben Kerne liegen in bewachten Stationen und lassen sich auch aus der gegnerischen Basis stehlen.
 
 - **Techniker:** Sie sitzen im Eis fest und machen mit rosa Rauch auf sich aufmerksam. Langsam heranfahren, bis zu drei passen an Bord, dann in die Basis oder zu einem eigenen Außenposten bringen.
-- **Außenposten:** Jede Seite beginnt mit zwei, zwei weitere sind neutral. Vier Sekunden allein im Kreis erobern sie samt Geschütz. Eigene Außenposten wärmen und reparieren.
+- **Außenposten:** Jede Seite beginnt mit drei, vier weitere sind neutral. Vier Sekunden allein im Kreis erobern sie samt Geschütz. Eigene Außenposten wärmen und reparieren.
 - **Kälte:** Unterwegs kühlt das Fahrzeug aus. Basis, eigene Außenposten und heiße Quellen wärmen es wieder auf.
 - **Sonar:** Eine Welle läuft regelmäßig über die Karte und zeigt kurz, wo der Gegner ist. Im Schneesturm ist es gestört.
 - **Munition:** Höchstens 20 Schuss. Nachgeladen wird nur an den Munitionsdepots mit gelbem Kreis.
@@ -23,6 +23,16 @@ Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktork
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
 
+## Landschaft
+
+Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Neben Bergen, Eis und Gletscherspalten gibt es:
+
+- **Wald:** versperrt Weg und Sicht, ein Schuss fällt die Bäume.
+- **Tiefschnee:** bremst um gut ein Drittel.
+- **Thermalseen:** nicht befahrbar, wärmen aber am Ufer.
+- **Zugefrorene Flüsse:** rutschig, führen dafür über Gletscherspalten hinweg.
+- **Landmarken:** Schiffswrack, Walskelett, Funkstation, Eisbogen, Eisnadeln und Steinmännchen. Auf der Karte hellblau.
+
 ## Expedition
 
 Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bildschirm oder online. Zu zweit seid ihr ein Team mit gemeinsamer Karte und gemeinsamen Aufträgen. Statt der Panzer fahren Forschungsmobile mit Kamera und Bohrer.
@@ -33,7 +43,7 @@ Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Qu
 - **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti.
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
-- **Tagebuch:** 16 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
+- **Tagebuch:** 22 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

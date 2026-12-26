@@ -105,6 +105,8 @@ const SOUND={
   full:k=>{k.hiss(0,.04,.2,1800,'bandpass',3);k.tone(.05,160,.12,.2,'triangle',110);k.tone(.12,1100,.2,.05,'square')},
   empty:k=>{k.hiss(0,.02,.16,2400,'bandpass',6);k.tone(.05,140,.06,.12,'square',110)},
   ice:k=>{k.hiss(0,.09,.2,3400,'highpass');for(let i=0;i<3;i++)k.tone(i*.03,1700+Math.random()*1900,.16,.035)},
+  hit:k=>{const h=.85+Math.random()*.3;k.tone(0,125*h,.3,.42,'sine',42);k.hiss(0,.26,.6,330*h,'lowpass',.8,120);k.hiss(0,.012,.16,1500*h,'bandpass',.8); // Einschlag im Fels
+    for(let i=0;i<7;i++){const a=.1+i*.055+Math.random()*.04;k.hiss(a,.035,.26-i*.03,(420+Math.random()*650)*h,'bandpass',2.2)}}, // Geröll poltert nach
   wood:k=>{k.hiss(0,.07,.28,700,'bandpass',3);k.tone(0,210,.09,.2,'triangle',110)},
   metal:k=>{k.hiss(0,.05,.2,1600);for(const m of[1,1.52,2.31])k.tone(0,340*m,.28,.05,'square',330*m)},
   // Expedition: Arbeitsgeräusche

@@ -72,6 +72,7 @@ Gegen den Computer und online lässt sich das Spiel mit den Fingern steuern, am 
 - **Rechts ziehen:** Turm drehen, bis zum äußeren Ring ziehen: schießen
 - **Rechts kurz tippen:** ein Schuss
 - **Knöpfe:** Mine legen und Pause
+- **Vollbild:** Knopf im Startmenü und im Pausenmenü
 
 ## Online spielen
 

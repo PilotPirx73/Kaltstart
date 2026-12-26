@@ -26,6 +26,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #shot{position:fixed;inset:0;z-index:6;background:#0c1826e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}#shot[hidden]{display:none}#shot figure{margin:0;padding:14px 14px 0;background:#fbfaf5;transform:rotate(-1.5deg);box-shadow:0 10px 40px #0009}#shot img{display:block;width:min(84vw,calc(66vh*1.2),720px);aspect-ratio:6/5}#shot figcaption{padding:12px;text-align:center;font:italic 700 22px system-ui;color:#22384c}.hi .see{margin-top:8px;padding:6px 12px;font-size:14px}
 .hi{display:flex;gap:12px;align-items:flex-start;padding:10px;background:#13263a;border-radius:8px;font-size:14.5px;line-height:1.4;color:#b9cedd}.hi canvas{flex:none;width:72px;height:72px;border-radius:6px;touch-action:auto}.hi b{display:block;color:#fff;font-size:15.5px}.hm canvas{width:34px;height:34px}
 #hb{position:fixed;left:12px;top:168px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;font-size:20px;-webkit-tap-highlight-color:transparent}#hb[hidden]{display:none}.touch #hb{left:68px;width:46px;height:46px}
+.pick #bfs{display:none}
 </style></head><body><canvas id="c"></canvas>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
@@ -34,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="shot" role="dialog" aria-modal="true" aria-labelledby="scap" hidden><figure><img id="spic" alt=""><figcaption id="scap"></figcaption></figure><button id="sx">Schließen</button></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
-<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button>
+<button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button><button id="bfs" hidden>Vollbild</button>
 <div id="exp" hidden><p>Kein Gegner, keine Waffen. Mit dem Forschungsmobil erkundest du das ewige Eis und erfüllst drei zufällige Forschungsaufträge. Zu zweit seid ihr ein Team. Was ihr entdeckt, landet im Tagebuch.</p>
 <button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button><button id="e4">Zurück</button></div>
 <div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
@@ -233,7 +234,7 @@ const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines
 function start(one,net,ex){
   if(!net)hangup();solo=one;let w=generate();if(ex)w=wild(w);S=blank(w);if(ex)team(one?1:2);
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
-  paused=idle=false;$('menu').hidden=true;time=0;pic=null;
+  paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
 }
 function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
@@ -338,14 +339,23 @@ function input(p){
 }
 
 /* ---------- Computergegner: Dijkstra-Feld vom Ziel aus, Eiswände sind teuer, aber passierbar ---------- */
-function field(tx,ty,walls=true){
-  const d=new Uint16Array(W*H).fill(65535),q=[[idx(tx,ty)]],slow=new Set();d[idx(tx,ty)]=0;
-  if(S)for(const b of builds()){const cx=b.x/T|0,cy=b.y/T|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(Math.hypot((cx+i+.5)*T-b.x,(cy+j+.5)*T-b.y)<b.r+16)slow.add(idx(cx+i,cy+j))}
-  for(let c=0;c<q.length;c++){const l=q[c];if(!l)continue;for(let i=0;i<l.length;i++){const n=l[i];if(d[n]!==c)continue;
-    const x=n%W,y=n/W|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!inside(x+a,y+b))continue;const m=idx(x+a,y+b),t=map[m];
-      if(t===ROCK||t===GAP||t===LAKE||((t===WALL||t===TREE)&&!walls))continue;const e=c+(t===WALL?7:t===TREE?5:t===DEEP?2:1)+(slow.has(m)?8:0);if(e<d[m]){d[m]=e;(q[e]=q[e]||[]).push(m)}}}}
+/* Wegekarte: Entfernung jedes Felds zum Ziel. Über die ganze Welt dauert das auf Handys lange, deshalb gibt der Rechengang
+   regelmäßig ab: field() rechnet am Stück (nur beim Aufbau der Welt), plan() verteilt die Arbeit auf viele Bilder. */
+function* fieldSteps(tx,ty,walls){
+  const d=new Uint16Array(W*H).fill(65535),q=Array.from({length:16},()=>[]),slow=new Uint8Array(W*H);d[idx(tx,ty)]=0;q[0].push(idx(tx,ty));
+  if(S)for(const b of builds()){const cx=b.x/T|0,cy=b.y/T|0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(inside(cx+i,cy+j)&&Math.hypot((cx+i+.5)*T-b.x,(cy+j+.5)*T-b.y)<b.r+16)slow[idx(cx+i,cy+j)]=8}
+  let left=1,k=0;
+  for(let c=0;left;c++){const l=q[c&15]; // kein Schritt kostet mehr als 15, 16 Fächer reichen also reihum
+    for(let i=0;i<l.length;i++){const n=l[i];left--;if(d[n]!==c)continue;if(++k%1100===0)yield;const x=n%W;
+      for(let v=0;v<4;v++){if(v===0?x===W-1:v===1?x===0:v===2?n>=W*(H-1):n<W)continue;const m=v===0?n+1:v===1?n-1:v===2?n+W:n-W,t=map[m];
+        if(t===ROCK||t===GAP||t===LAKE||((t===WALL||t===TREE)&&!walls))continue;const e=c+(t===WALL?7:t===TREE?5:t===DEEP?2:1)+slow[m];if(e<d[m]){d[m]=e;q[e&15].push(m);left++}}}
+    l.length=0}
   return d;
 }
+function field(tx,ty,walls=true){const it=fieldSteps(tx,ty,walls);let v;do v=it.next();while(!v.done);return v.value}
+const plans=[];
+function plan(o,at,walls){if(!o.plan){o.plan=1;plans.push({o,it:fieldSteps(at.x/T|0,at.y/T|0,walls)})}}
+function think(){const j=plans[0];if(!j)return;const v=j.it.next();if(v.done){j.o.path=v.value;j.o.plan=0;plans.shift()}}
 function bot(p,dt){
   const o={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null},foe=S.players[1-p.i],home=homeOf(p);
   const carry=S.cores.some(c=>c.by===p.i);
@@ -360,10 +370,10 @@ function bot(p,dt){
   }
   if(p.ammo<5)p.load=true;if(p.ammo>17)p.load=false;
   if(p.load&&!carry&&p.hp>35&&p.heat>32)goal=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);
-  p.pt-=dt;if(p.pt<=0||!p.path){p.pt=.5;p.path=field(Math.floor(goal.x/T),Math.floor(goal.y/T),p.ammo>4)}
-  const x=Math.floor(p.x/T),y=Math.floor(p.y/T);let n=null,b=p.path[idx(x,y)];
-  for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+a,y+c)&&p.path[idx(x+a,y+c)]<b){b=p.path[idx(x+a,y+c)];n={x:(x+a+.5)*T,y:(y+c+.5)*T,w:map[idx(x+a,y+c)]===WALL||map[idx(x+a,y+c)]===TREE}}
-  if(!n&&dist(p,goal)>12)n=goal;
+  p.pt-=dt;if(p.pt<=0||!p.path){p.pt=.5;plan(p,goal,p.ammo>4)}
+  const x=Math.floor(p.x/T),y=Math.floor(p.y/T);let n=null,b=p.path?p.path[idx(x,y)]:0;
+  if(p.path)for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+a,y+c)&&p.path[idx(x+a,y+c)]<b){b=p.path[idx(x+a,y+c)];n={x:(x+a+.5)*T,y:(y+c+.5)*T,w:map[idx(x+a,y+c)]===WALL||map[idx(x+a,y+c)]===TREE}}
+  if(!n&&p.path&&dist(p,goal)>12)n=goal;
   if(n){o.dir=Math.atan2(n.y-p.y,n.x-p.x);o.go=n.w?0:1}
   if(goal.per&&dist(p,goal)<110)o.go*=.45;
   if(p.back>0){p.back-=dt;o.dir=null;o.go=-.6;o.turn=.7}
@@ -397,8 +407,8 @@ function patrol(e,dt){
     if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.6*L.cd;fire(e,e.ta,-1,true)}
   }else{e.cd=Math.max(e.cd,L.react);
     const x=e.x/T|0,y=e.y/T|0;
-    if(!e.path||e.path[idx(x,y)]<2||e.path[idx(x,y)]===65535||e.life<0){const w=waypoint(false);e.path=field(w.x/T|0,w.y/T|0,false);e.life=45}
-    let b=e.path[idx(x,y)],n=null;for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+i,y+j)&&e.path[idx(x+i,y+j)]<b){b=e.path[idx(x+i,y+j)];n={x:(x+i+.5)*T,y:(y+j+.5)*T}}
+    if(!e.path||e.path[idx(x,y)]<2||e.path[idx(x,y)]===65535||e.life<0){if(!e.plan)plan(e,waypoint(false),false);e.path=null;e.life=45}
+    let b=e.path?e.path[idx(x,y)]:0,n=null;if(e.path)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(x+i,y+j)&&e.path[idx(x+i,y+j)]<b){b=e.path[idx(x+i,y+j)];n={x:(x+i+.5)*T,y:(y+j+.5)*T}}
     if(n)dir=Math.atan2(n.y-e.y,n.x-e.x);e.ta=turnTo(e.ta,e.a,2*dt);
   }
   if(dir===null)return;
@@ -421,8 +431,8 @@ function yeti(dt){
   if(n){dir=Math.atan2(y.y-n.y,y.x-n.x);v=95;y.path=null;y.rest=0;const q=k=>solid(y.x+Math.cos(dir+k)*26,y.y+Math.sin(dir+k)*26,12);if(q(0))dir+=q(1.2)?-1.2:1.2}
   else if((y.rest-=dt)<=0){
     const cx=y.x/T|0,cy=y.y/T|0;y.life-=dt;
-    if(!y.path||y.path[idx(cx,cy)]<2||y.path[idx(cx,cy)]===65535||y.life<0){const w=waypoint(false);y.path=field(w.x/T|0,w.y/T|0,false);y.life=40;y.rest=1.5+Math.random()*3}
-    let b=y.path[idx(cx,cy)];for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(cx+i,cy+j)&&y.path[idx(cx+i,cy+j)]<b){b=y.path[idx(cx+i,cy+j)];dir=Math.atan2((cy+j+.5)*T-y.y,(cx+i+.5)*T-y.x)}
+    if(!y.path||y.path[idx(cx,cy)]<2||y.path[idx(cx,cy)]===65535||y.life<0){if(!y.plan){plan(y,waypoint(false),false);y.rest=1.5+Math.random()*3}y.path=null;y.life=40}
+    let b=y.path?y.path[idx(cx,cy)]:0;if(y.path)for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(inside(cx+i,cy+j)&&y.path[idx(cx+i,cy+j)]<b){b=y.path[idx(cx+i,cy+j)];dir=Math.atan2((cy+j+.5)*T-y.y,(cx+i+.5)*T-y.x)}
   }
   if(dir!==null){y.a=turnTo(y.a,dir,6*dt);y.walk+=v*dt;const mx=Math.cos(dir)*v*dt,my=Math.sin(dir)*v*dt;if(!solid(y.x+mx,y.y,12))y.x+=mx;if(!solid(y.x,y.y+my,12))y.y+=my;bump(y,12)}
   for(const p of live)if(dist(p,y)<27&&Math.hypot(p.vx,p.vy)>35){if(!S.ex)lose(p.i,'überfahren');else{p.vx*=-.4;p.vy*=-.4;say(p,'Vorsicht! Nicht den Yeti anfahren')}}
@@ -518,7 +528,7 @@ function sparks(dt){
 }
 function step(dt){
   const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
-  weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
+  think();weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,path:null});continue}
@@ -689,7 +699,7 @@ function photo(p){
   const w=p.a+p.ta,y=S.yeti;flash(p.x+Math.cos(w)*34,p.y+Math.sin(w)*34);snd('photo');
   if(!y.on||dist(p,y)>520)return;const d=dist(p,y),q=Math.abs(angd(w,Math.atan2(y.y-p.y,y.x-p.x)));
   if(q>LENS)return say(p,'Der Yeti war nicht im Bild');if(d>FAR)return say(p,'Zu weit weg, langsam näher heran');if(!sight(p,y))return say(p,'Da ist etwas im Weg');
-  const id=S.storm.k>.5?'yetisturm':dark()>.6?'yetinacht':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');develop(id,p.i,{...y});tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
+  const id=S.storm.k>.5?'yetisturm':dark()>.6?'yetinacht':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');develop(id,p.i,{x:y.x,y:y.y,a:y.a,walk:y.walk});tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
 }
 /* Das fertige Yeti-Foto: Die Szene wird aus der Nähe neu gezeichnet, ohne Anzeigen und ohne das Fahrzeug des Fotografen.
    Es erscheint groß als Abzug und bleibt im Tagebuch, je Eintrag das neueste. Online zeichnet jeder sein Bild selbst. */
@@ -736,6 +746,13 @@ function openBook(){
 }
 function closeBook(){$('book').hidden=true;$('bx').blur()}
 const closeShot=()=>{$('shot').hidden=true};$('shot').onclick=closeShot;
+// Vollbild: nur anbieten, wo der Browser es kann (das iPhone kann es nicht). Auf Handys gleich quer
+const FS=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement,fsLabel=()=>{$('bfs').textContent=fsOn()?'Vollbild beenden':'Vollbild'};
+async function fullscreen(){
+  try{if(fsOn())return await(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    await(FS.requestFullscreen?FS.requestFullscreen({navigationUI:'hide'}):FS.webkitRequestFullscreen());if(touch)await screen.orientation?.lock?.('landscape')}catch(e){}
+}
+$('bfs').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);$('bfs').onclick=fullscreen;for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,fsLabel);
 $('b6').onclick=openBook;$('bx').onclick=closeBook;
 
 /* ---------- Online: direkte WebRTC-Verbindung. Der Gastgeber rechnet, der Gast sendet Eingaben ---------- */
@@ -1543,9 +1560,9 @@ function bar(x,y,w,v,c,l){g.fillStyle='#0c1826cc';g.fillRect(x-4,y-4,w+8,24);g.f
 const charts=[];
 function chart(p){
   const c=charts[p.i]=charts[p.i]||Object.assign(document.createElement('canvas'),{width:W,height:H});
-  if(c.v===mapV&&c.seen===p.seen)return c;c.v=mapV;c.seen=p.seen;
-  const q=c.getContext('2d'),d=q.createImageData(W,H),o=new Uint32Array(d.data.buffer),cc=[0xfff0eadf,0xffe8d8a5,0xff7a6853,0xffd2b66f,0xff5e4117,0xff63794b,0xffb8ab2e,0xfffefcf9];
-  for(let i=0;i<o.length;i++)if(p.seen[i])o[i]=cc[map[i]];
+  const now=performance.now();if(c.seen===p.seen&&(c.v===mapV||now-c.at<250))return c;c.v=mapV;c.seen=p.seen;c.at=now;
+  const q=c.getContext('2d',{willReadFrequently:true}),d=c.d=c.d||q.createImageData(W,H),o=new Uint32Array(d.data.buffer),cc=[0xfff0eadf,0xffe8d8a5,0xff7a6853,0xffd2b66f,0xff5e4117,0xff63794b,0xffb8ab2e,0xfffefcf9];
+  for(let i=0;i<o.length;i++)o[i]=p.seen[i]?cc[map[i]]:0;
   q.putImageData(d,0,0);return c;
 }
 /* Nacht: eine dunkle Fläche in geringer Auflösung, aus der Lichter herausgeschnitten werden */

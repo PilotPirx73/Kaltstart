@@ -38,14 +38,16 @@ Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liege
 
 Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bildschirm oder online. Zu zweit seid ihr ein Team mit gemeinsamer Karte und gemeinsamen Aufträgen. Statt der Panzer fahren Forschungsmobile mit Kamera und Bohrer.
 
-Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
+**Das Rätsel der acht Stationen:** Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. In acht Kapiteln folgst du der Spur von Station zu Station, liest das Logbuch, sammelst Beweise und triffst am Ende eine Entscheidung. Ein goldener Pfeil zeigt immer zum nächsten Ziel. Es gibt zwei Enden.
+
+**Freie Erkundung:** Jede Runde stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
 
 - **Bohren, messen, freilegen:** Im gelben Kreis anhalten, bis der Ring voll ist. Zu zweit geht es doppelt so schnell.
 - **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti. Das fertige Foto erscheint groß und bleibt im Tagebuch.
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
 - **Verlassene Stationen:** Anhalten startet den Generator. Danach wärmt und repariert die Station, deckt die Karte ringsum auf und gibt eine Seite aus dem Logbuch der früheren Mannschaft frei.
-- **Tagebuch:** 31 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
+- **Tagebuch:** 35 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

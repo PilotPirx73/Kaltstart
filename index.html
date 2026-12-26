@@ -13,7 +13,7 @@ button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border
 button:disabled{opacity:.5;cursor:default}button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 #nown{margin:2px 0 10px}#nown summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}#nown input{display:block;width:100%;margin:4px 0 10px;padding:9px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:16px/1.3 inherit;font-family:inherit}
-#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
+#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#ekind{display:flex;gap:8px;flex-wrap:wrap}#exp #ekind button{margin:0 0 12px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#exp #ekind button[aria-pressed=true],#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
 #lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden],#pad button[hidden]{display:none}
@@ -36,9 +36,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button><button id="bfs" hidden>Vollbild</button>
-<div id="exp" hidden><p>Kein Gegner, keine Waffen. Mit dem Forschungsmobil erkundest du das ewige Eis und erfüllst drei zufällige Forschungsaufträge. Zu zweit seid ihr ein Team. Was ihr entdeckt, landet im Tagebuch.</p>
+<div id="exp" hidden><div class="kind" id="ekind" role="group" aria-label="Art der Expedition"><button>Das Rätsel der acht Stationen</button><button>Freie Erkundung</button></div><p id="etext"></p>
 <button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button><button id="e4">Zurück</button></div>
-<div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
+<div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition: Rätsel</button><button>Expedition: frei</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <details id="nown"><summary>Über einen eigenen Spielserver eröffnen</summary><p>Hilft, wenn keine direkte Verbindung zustande kommt. Geeignet ist ein Server von Galaxy Wars, zum Beispiel auf einer Synology. Der Mitspieler braucht dann nur den Link.</p>
 <label for="nsrv">Adresse des Servers</label><input id="nsrv" type="url" placeholder="https://name.synology.me:8443" autocomplete="off" spellcheck="false">
@@ -118,6 +118,8 @@ const SOUND={
     if(Math.random()<.45)k.hiss(.06,.16,.12,900*h,'bandpass',1.2,2400*h,.05);for(let i=0;i<6;i++)k.hiss(.12+i*.035+Math.random()*.03,.016,.11-i*.012,2200+Math.random()*2600,'bandpass',1.8)}, // Riss und rieselnde Brocken, ohne klingenden Ton
   bubble:k=>{for(let i=0;i<3;i++){const f=260+Math.random()*320;k.tone(i*.07+Math.random()*.03,f,.09,.09,'sine',f*1.9)}},
   crank:(k,n=0)=>{k.tone(0,62+n*7,.13,.24,'sawtooth',48+n*7);k.hiss(.02,.1,.12,480+n*70,'lowpass')},
+  funk:k=>{k.hiss(0,.16,.1,1900,'bandpass',1.2);k.tone(.13,980,.07,.05,'square');k.tone(.23,1310,.09,.05,'square');k.hiss(.34,.1,.05,1500,'bandpass',1.2)}, // Funkgerät meldet sich
+  aus:k=>{k.tone(0,104,2,.16,'sawtooth',26,.05);k.tone(0,208,1.9,.11,'sine',48,.05);for(const a of[.2,.5,.95])k.tone(a,1500-a*500,.05,.04,'square');k.hiss(1.9,1.1,.03,500,'bandpass',1.2,900,.5)}, // Generatoren laufen aus, dann nur Wind
   // Expedition: Ergebnisse
   kern:k=>any([[1319,1760],[1175,1568],[1397,1865]]).forEach((f,i)=>bell(k,i*.13,f,.1)), // Eis klingt wie Glas
   quelle:k=>{for(let i=0;i<7;i++){const f=240+i*70;k.tone(i*.06,f,.11,.09,'sine',f*1.8)}k.hiss(.2,.7,.06,3000,'bandpass',.8,1400,.2)},
@@ -130,7 +132,9 @@ const SOUND={
   auftrag:k=>any([[523,784,1047],[587,880,1175],[494,740,988]]).forEach((f,i)=>k.tone(1+i*.13,f,i>1?.7:.2,.09,'triangle')),
 };
 function snd(kind,n){
-  emit({k:'s',v:kind,n});
+  emit({k:'s',v:kind,n});play(kind,n);
+}
+function play(kind,n){
   if(muted||!ac)return;
   const t=ac.currentTime,v=ac.createGain();v.connect(ac.destination);
   if(kind==='yeti'){const o=ac.createOscillator();o.type='sawtooth';o.connect(v);o.frequency.setValueAtTime(190,t);o.frequency.linearRampToValueAtTime(260,t+.25);o.frequency.exponentialRampToValueAtTime(60,t+1.1);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1.2);o.start(t);o.stop(t+1.2);return}
@@ -232,7 +236,7 @@ function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
 function start(one,net,ex){
-  if(!net)hangup();solo=one;let w=generate();if(ex)w=wild(w);S=blank(w);if(ex)team(one?1:2);
+  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex)w=wild(w,ex==='story');S=blank(w);if(ex)team(one?1:2);
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
@@ -250,6 +254,7 @@ function* builds(){
   for(const d of S.ammo)yield{x:d.x,y:d.y,r:25};
   for(const o of S.posts)yield{x:o.x-6,y:o.y+3,r:25};
   for(const o of S.sights)for(const[x,y,r]of BULK[o.k])yield{x:o.x+x,y:o.y+y,r};
+  if(S.ex&&S.ex.st&&S.ex.st.n===7){const o=S.ex.st.at[7];yield{x:o.x,y:o.y-26,r:58};if(S.yeti.on&&!S.ex.st.end)yield{x:S.yeti.x,y:S.yeti.y,r:15}}
   if(S.ex)for(const o of S.ex.camps){yield{x:o.x,y:o.y,r:44};for(const[x,y,r]of YARD)yield{x:o.x+x,y:o.y+y,r}}
 }
 function bump(o,r){
@@ -419,6 +424,7 @@ function patrol(e,dt){
 function lose(i,how){if(S.over>=0)return;S.over=1-i;S.why={i,how};snd('yeti')}
 function yeti(dt){
   const y=S.yeti;y.t-=dt;for(const p of S.players)p.yw-=dt;
+  if(S.ex&&S.ex.st&&S.ex.st.n===7)return; // vor seiner Höhle wartet er
   if(!y.on){
     if(y.t>0)return;const f=S.players[Math.random()*S.players.length|0];let w=null;
     for(let i=0;i<60&&!w;i++){const c=waypoint(false),d=dist(c,f);if(d>520&&d<1700&&S.players.every(p=>dist(c,p)>520))w=c}
@@ -528,7 +534,7 @@ function sparks(dt){
 }
 function step(dt){
   const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
-  think();weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
+  think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
     if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,path:null});continue}
@@ -619,6 +625,10 @@ const FINDS=[
  ['log6','Logbuch der Stationen','Tag 73','Die Messungen sind eindeutig: Unsere Generatoren tauen das Eis über seiner Höhle auf.'],
  ['log7','Logbuch der Stationen','Tag 80','Abstimmung in der Messe. Zwölf Stimmen dafür, keine dagegen. Wir schalten ab und gehen heim.'],
  ['log8','Logbuch der Stationen','Letzter Tag','Wer das liest: Bleibt nicht zu lange, nehmt nur Fotos mit. Und lasst ihm eine Dose Pfirsiche da.'],
+ ['dose','Das Rätsel','Leere Pfirsichdose','Sauber ausgeleckt und ordentlich verschlossen. Daneben ein Abdruck, so lang wie ein Unterarm.'],
+ ['schmelz','Das Rätsel','Kern mit Schmelzschichten','Für jede Woche, in der die Generatoren liefen, eine Schicht Schmelzwasser. Die Messung der Mannschaft stimmt.'],
+ ['ende1','Das Rätsel','Ende: Licht aus','Die Generatoren schweigen, das Eis wächst wieder zu. Am nächsten Morgen war die Dose leer und ordentlich verschlossen.'],
+ ['ende2','Das Rätsel','Ende: Licht an','Die Stationen leuchten wieder, die Forschung geht weiter. Nachts singt nur noch der Wind.'],
  ['gruppe','Menschen','Die verschollene Gruppe','Drei Forscher, wohlauf und hungrig. Sie hatten nur falsch herum auf die Karte geschaut.']];
 const ORDERS={kern:['Bohrkerne',3],quelle:['Quellen',3],yeti:['Yeti-Foto',1],gruppe:['Vermisste',3],fund:['Fund im Eis',1]};
 const LONG={kern:6,quelle:5,fund:9},PING=2200; // Arbeitszeit in Sekunden, Reichweite des Sonars
@@ -628,13 +638,13 @@ function record(id){
   emit({k:'j',id});if(!haul.includes(id))haul.push(id);if(!book[id])fresh++;book[id]=(book[id]||0)+1;try{localStorage.setItem('kaltstart-tagebuch',JSON.stringify(book))}catch(e){}
 }
 // Aus der Duellkarte wird Wildnis: keine Waffen, nur Unterkünfte, Vorräte und Forschungsziele
-function wild(w){
+function wild(w,story){
   const mix=l=>{for(let i=l.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l},base=w.bases[0],open=field(base.x/T|0,base.y/T|0,false),sites=[];
   const ok=(x,y)=>{for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const t=inside(x+i,y+j)?map[idx(x+i,y+j)]:ROCK;if(t!==SNOW&&t!==ICE&&t!==DEEP)return false}return open[idx(x,y)]<65535};
   const clear=p=>[...w.cores,w.bases[1]].every(c=>dist(c,p)>8*T),spot=(min,gap)=>{for(let i=0;i<6000;i++){const x=4+Math.random()*(W-8)|0,y=4+Math.random()*(H-8)|0,p={x:(x+.5)*T,y:(y+.5)*T},g=gap*(1-i/6000);if(ok(x,y)&&clear(p)&&dist(p,base)>min*(1-i/9000)*T&&[...sites,...w.posts,...w.depots,...vents,...w.sights].every(o=>dist(o,p)>g*T))return p}return{x:base.x+200,y:base.y}};
   // Die Stationen und die zweite Basis des Duells sind hier verlassene Forschungsstationen
   const looks=mix([0,1,2,3]),camps=[...w.cores,w.bases[1]].map((c,i)=>({x:c.x,y:c.y,v:looks[i%4],on:0,p:0}));
-  const orders=mix(Object.keys(ORDERS)).slice(0,3).map(k=>({k,n:ORDERS[k][1],have:0}));
+  const orders=story?[]:mix(Object.keys(ORDERS)).slice(0,3).map(k=>({k,n:ORDERS[k][1],have:0}));
   const ids=g=>mix(FINDS.filter(f=>f[1]===g).map(f=>f[0])),add=(k,p,id)=>sites.push({k,id,x:p.x,y:p.y,p:0,done:0,found:0,near:0});
   let people=[];
   for(const{k,n}of orders){
@@ -644,14 +654,25 @@ function wild(w){
     if(k==='gruppe'){const c=spot(60,12);people=[0,1,2].map(i=>person(c.x+Math.cos(i*2.1)*22,c.y+Math.sin(i*2.1)*22))}
   }
   for(const o of orders)if(o.k==='quelle')o.n=Math.max(1,sites.filter(q=>q.k==='quelle').length);
-  return{...w,turrets:[],cores:[],ammo:[],bases:[base],posts:w.posts.map(o=>({...o,side:0,gun:-1})),people,ex:{orders,sites,camps}};
+  return{...w,turrets:[],cores:[],ammo:[],bases:[base],posts:w.posts.map(o=>({...o,side:0,gun:-1})),people,ex:{orders,sites,camps,st:story?route():null}};
+  // Weg der Geschichte: vier Stationen, dazwischen je eine Spur, am Ende die Höhle. Sie bekommt freien Platz
+  function route(){
+    const at=[],left=camps.map((_,i)=>i),used=[];let from=base;
+    const by=(a,b)=>{for(let i=0;i<5000;i++){const u=.35+Math.random()*.3,q=(8+i/90)*T,x=(a.x+(b.x-a.x)*u+(Math.random()-.5)*2*q)/T|0,y=(a.y+(b.y-a.y)*u+(Math.random()-.5)*2*q)/T|0,p={x:(x+.5)*T,y:(y+.5)*T};
+      if(x>7&&y>7&&x<W-8&&y<H-8&&ok(x,y)&&clear(p)&&dist(p,base)>9*T&&[...used,...w.posts,...w.depots,...vents,...w.sights].every(o=>dist(o,p)>7*T)){used.push(p);return p}}return spot(20,8)};
+    for(let n=0;n<4;n++){left.sort((a,b)=>Math.abs(dist(camps[a],from)-58*T)-Math.abs(dist(camps[b],from)-58*T));const c=left.shift();if(n)at.push(by(from,camps[c]));at.push({c});from=camps[c]}
+    const far=left.map(i=>camps[i]).sort((a,b)=>dist(a,from)-dist(b,from))[0],cave=by(from,far),cx=cave.x/T|0,cy=cave.y/T|0;
+    for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++)if(Math.hypot(i*.85,j)<5)map[idx(cx+i,cy+j)]=SNOW;
+    return{n:0,at:[...at,cave],pick:[0,0],end:null};
+  }
 }
 function team(n){
   const b=S.bases[0],seen=new Uint8Array(W*H);S.yeti.t=6;fresh=0;haul=[];
-  S.players=Array.from({length:n},(_,i)=>({...newPlayer(i,{x:b.x,y:b.y+(n>1?i?40:-40:0)}),a:b.a,seen,note:'Deine Forschungsaufträge stehen links',noteT:6}));
+  S.players=Array.from({length:n},(_,i)=>({...newPlayer(i,{x:b.x,y:b.y+(n>1?i?40:-40:0)}),a:b.a,seen,note:S.ex.st?'':'Deine Forschungsaufträge stehen links',noteT:6}));if(S.ex.st)opening();else{radio=[];lastRadio=''}
 }
 const tell=t=>S.players.forEach(p=>say(p,t)),allDone=()=>S.ex.orders.every(o=>o.have>=o.n);
 function advance(k,n=1){
+  if(S.ex.st)return solve(k);
   const o=S.ex.orders.find(o=>o.k===k);if(!o||o.have>=o.n)return;o.have=Math.min(o.n,o.have+n);
   if(o.k==='gruppe'&&o.have>=o.n)record('gruppe');
   if(o.have>=o.n)snd('auftrag');
@@ -667,8 +688,51 @@ function reveal(x,y){
 function powerUp(o){
   o.p=1;o.on=1;snd('strom');burst(o.x,o.y-20,16,'#ffe09a');reveal(o.x,o.y);
   const open=S.ex.sites.filter(q=>!q.found).sort((a,b)=>dist(a,o)-dist(b,o));open.forEach((q,i)=>{if(!i||dist(q,o)<40*T)q.found=1});
+  if(S.ex.st){if(!solve('camp',o))tell('Strom läuft, Karte ergänzt');return}
   const page=FINDS.find(f=>f[0].startsWith('log')&&!book[f[0]]);if(page){record(page[0]);snd('seite')}
   tell(page?'Strom läuft, Karte ergänzt. Logbuch gefunden: '+page[2]:'Strom läuft, Karte ergänzt');
+}
+/* Die Geschichte: acht Kapitel, jedes mit einem Ziel, zu dem ein Pfeil führt. Gelöste Kapitel erzählen über Funk weiter */
+const STORY=[
+ {k:'camp',goal:'Generator der ersten Station starten',log:[1,2],say:'Etwas singt da draußen? Das Sonar meldet ganz in der Nähe der Route etwas im Eis. Bitte freilegen.'},
+ {k:'fund',id:'dose',goal:'Die Fundstelle im Eis freilegen',say:'Eine leere Pfirsichdose, und der Abdruck daneben stammt von keinem Menschen. In der nächsten Station muss mehr stehen.'},
+ {k:'camp',goal:'In der zweiten Station nach Antworten suchen',log:[3,4],say:'Sie haben jemanden gefüttert! Etwas Großes ist gerade auf dem Schirm. Wir brauchen ein Foto. Langsam heranfahren.'},
+ {k:'yeti',goal:'Den nächtlichen Gast fotografieren',say:'Es gibt ihn wirklich. Aber warum ist die Mannschaft dann fort? Die dritte Station liegt am nächsten.'},
+ {k:'camp',goal:'In der dritten Station weiterlesen',log:[5,6],say:'Die Generatoren sollen das Eis über seiner Höhle tauen? Das lässt sich prüfen: mit einem Bohrkern.'},
+ {k:'kern',id:'schmelz',goal:'Einen Bohrkern ziehen und die Messung prüfen',say:'Schmelzwasser, Schicht für Schicht. Sie hatten recht. Bleibt die letzte Frage: Was haben sie getan?'},
+ {k:'camp',goal:'Die letzten Seiten in der vierten Station finden',log:[7,8],say:'Sie sind freiwillig gegangen, seinetwegen. Und jetzt laufen die Generatoren wieder. Seine Höhle ist ganz nah. Was nun geschieht, entscheidet ihr dort draußen.'},
+ {k:'cave',goal:'Zur Höhle fahren und entscheiden'}];
+let radio=[],lastRadio='';
+// neu: Was vom vorigen Kapitel noch aussteht, ist überholt und steht im Tagebuch
+function funk(h,t,wait=0,neu=0){emit({k:'t',h,t,w:wait,n:neu});if(neu)radio=[];radio.push({h,t,w:wait,s:3+t.length/16})}
+function radioTick(dt){const q=radio[0];if(!q)return;if(q.w>0){q.w-=dt;return}if(!q.on){q.on=1;lastRadio=q.h+': '+q.t;play('funk')}if((q.s-=dt)<=0)radio.shift()}
+function opening(){radio=[];lastRadio='';radio.push({h:'Funkspruch der Basis',w:1.2,s:11,t:'Hier draußen standen acht Forschungsstationen. Vor einem Jahr sind alle gleichzeitig verstummt, die Mannschaft ist fort. Findet heraus, was geschehen ist.'},{h:'Funkspruch der Basis',w:0,s:7,t:'Der goldene Pfeil führt zur ersten Station. Haltet dort an, um den Generator zu starten.'})}
+const goalOf=()=>{const q=S.ex.st;if(!q||q.end)return null;const v=q.at[q.n];return STORY[q.n].k==='yeti'?S.yeti.on?S.yeti:null:v.c!==undefined?S.ex.camps[v.c]:v};
+function chapter(n){
+  const q=S.ex.st,E=S.ex,c=STORY[n],v=q.at[n];q.n=n;
+  if(c.id)E.sites.push({k:c.k,id:c.id,x:v.x,y:v.y,p:0,done:0,found:1,near:0});
+  if(c.k==='yeti')Object.assign(S.yeti,{on:true,x:v.x,y:v.y,t:90,path:null,rest:2});
+  if(c.k==='cave')Object.assign(S.yeti,{on:true,x:v.x,y:v.y+44,a:0,path:null,rest:9});
+  // Schon auf eigene Faust gestartete Stationen zählen nicht noch einmal, dann geht es zur nächsten dunklen
+  if(c.k==='camp'&&E.camps[v.c].on){const p=S.players[0],l=E.camps.map((o,i)=>i).filter(i=>!E.camps[i].on&&!q.at.some((a,j)=>j>n&&a.c===i)).sort((a,b)=>dist(E.camps[a],p)-dist(E.camps[b],p));if(l.length)v.c=l[0];else solve('camp',E.camps[v.c],0)}
+}
+function solve(k,o,neu=1){
+  const q=S.ex.st,c=STORY[q.n];if(!c||c.k!==k||q.end||k==='camp'&&S.ex.camps[q.at[q.n].c]!==o)return false;
+  let w=k==='yeti'?4.6:1.4;
+  if(c.log){for(const i of c.log){const f=FINDS.find(f=>f[0]==='log'+i);record(f[0]);funk('Logbuch, '+f[2],f[3],w,neu);w=.4;neu=0}snd('seite')}
+  snd('auftrag');funk('Funkspruch der Basis',c.say,w,neu);chapter(q.n+1);return true;
+}
+// Finale: links Strom aus und Pfirsiche dalassen, rechts Strom anlassen. Wer im Kreis anhält, entscheidet
+const CHOICE=[-135,135],CHOICER=62;
+function finale(dt,live){
+  const q=S.ex.st,o=q.at[7],y=S.yeti;
+  if(q.end){q.end.t-=dt;y.walk+=46*dt;if(q.end.k===0){y.a=Math.PI/2;y.y-=16*dt;if(q.end.t<5.4)y.on=false}else{y.a=0;y.x+=52*dt}if(q.end.t<=0)S.over=0;return}
+  if(!q.told&&live.some(p=>dist(p,o)<420)){q.told=1;funk('Funkspruch der Basis','Da ist er. Links: Strom aus und ihm Pfirsiche dalassen, wie die Mannschaft. Rechts: Strom anlassen und weiterforschen. Haltet im Kreis eurer Wahl an.')}
+  CHOICE.forEach((x,i)=>{
+    const n=live.filter(p=>Math.hypot(p.x-o.x-x,p.y-o.y-70)<CHOICER&&Math.hypot(p.vx,p.vy)<28).length,old=q.pick[i];if(q.end)return;q.pick[i]=clamp(old+(n?dt/3:-dt/2),0,1);
+    if(n&&Math.floor(old*6)!==Math.floor(q.pick[i]*6))snd('crank',Math.floor(q.pick[i]*6));
+    if(q.pick[i]>=1){q.end={k:i,t:8};if(i===0){S.ex.camps.forEach(c=>{c.on=0;c.p=0});snd('aus')}else snd('strom');const id='ende'+(i+1);record(id);funk(i?'Strom an':'Strom aus',FINDS.find(f=>f[0]===id)[3],1,1)}
+  });
 }
 function survey(dt){
   const E=S.ex,live=S.players.filter(p=>!(p.dead>0));
@@ -679,13 +743,14 @@ function survey(dt){
     if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k],Math.floor(o.p*LONG[o.k]*2));burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd(o.k);burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
   }
-  for(const o of E.camps){if(o.on)continue;let n=0;for(const p of live)if(dist(p,o)<YARDR){if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}
+  if(E.st&&E.st.n===7)finale(dt,live);
+  for(const o of E.camps){if(o.on||E.st&&E.st.end)continue;let n=0;for(const p of live)if(dist(p,o)<YARDR){if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}
     if(!n)continue;const old=o.p;o.p+=n*dt/3;if(Math.floor(old*7)!==Math.floor(o.p*7))snd('crank',Math.floor(o.p*7));if(o.p>=1)powerUp(o)}
   for(const o of S.sights)if(!o.seen&&live.some(p=>dist(p,o)<190)){o.seen=1;if(!haul.includes(o.k)){record(o.k);snd('sicht');tell('Entdeckt: '+titleOf(o.k))}}
   for(const p of live)for(const d of S.depots)if(d.hp>0&&dist(p,d)<42){d.hp=0;burst(d.x,d.y,16,'#b97b43');snd('crate');say(p,p.hp<99?'Vorratskiste: Tee wärmt dich auf, Ersatzteile reparieren dein Fahrzeug':'Vorratskiste: Heißer Tee wärmt dich auf');p.heat=Math.min(100,p.heat+45);p.hp=Math.min(100,p.hp+40)}
   // Zu zweit dicht beieinander kühlt niemand aus, der Wärmere hilft dem Kälteren
   const[a,b]=live;if(b&&dist(a,b)<75){for(const p of live)p.heat=Math.min(100,p.heat+(1.1+S.storm.k+.25*dark())*L.cold*dt);const q=clamp((a.heat-b.heat)*.5,-9*dt,9*dt);a.heat-=q;b.heat+=q}
-  if(allDone()&&live.some(p=>dist(p,S.bases[0])<BASER)&&!S.people.some(h=>h.off))S.over=0;
+  if(!E.st&&allDone()&&live.some(p=>dist(p,S.bases[0])<BASER)&&!S.people.some(h=>h.off))S.over=0;
 }
 function ping(p,old){
   const hit=o=>{const d=Math.hypot(o.x-p.wx,o.y-p.wy);return S.storm.k<.5&&d>=old&&d<p.wave&&d<PING};
@@ -719,15 +784,27 @@ function drawPic(w,h){
   const u=clamp((t-.3)/.9,0,1);if(u<1){g.fillStyle=`rgba(236,238,228,${1-u})`;g.fillRect(16,16,PW,PH)} // entwickelt sich
   g.strokeStyle='#17212b33';g.lineWidth=1;g.strokeRect(16,16,PW,PH);g.fillStyle='#22384c';g.font='italic 700 25px system-ui';g.textAlign='center';g.fillText(pic.title,PW/2+16,PH+59);g.textAlign='left';g.restore();
 }
+const wrap=(t,w)=>{const l=[''];for(const a of t.split(' ')){const b=l[l.length-1],c=b?b+' '+a:a;if(b&&g.measureText(c).width>w)l.push(a);else l[l.length-1]=c}return l};
+function chapterBox(vx){
+  const q=S.ex.st;g.font='600 13px system-ui';const l=q.end?['Danke, Funkstille.']:wrap(STORY[q.n].goal,138);box(vx+14,70,158,28+l.length*16,'#0c1826cc');
+  g.fillStyle='#ffd23f';g.font='700 12px system-ui';g.fillText(q.end?'Ende':`Kapitel ${q.n+1} von ${STORY.length}`,vx+24,88);g.fillStyle='#fff';g.font='600 13px system-ui';l.forEach((t,i)=>g.fillText(t,vx+24,105+i*16));
+}
+// Funkspruch: auf dem Computer unten, bei Touch oben zwischen Anzeigen und Karte. Liefert die Höhe, damit Meldungen ausweichen
+function radioBox(vx,vw,vh,mx,mapEnd){
+  const q=radio[0];if(!q||!q.on)return 0;const top=touch&&single(),gap=mx-vx-204,wide=top&&gap>250,w=Math.min(540,wide?gap:vw-36);g.font='500 14.5px system-ui';
+  const l=wrap(q.t,w-28),h=38+l.length*19,x=wide?vx+186+(gap-w)/2:vx+(vw-w)/2,y=!top?vh-76-h:wide?14:Math.max(168,mapEnd+14);
+  g.globalAlpha=clamp(q.s*2,0,1);box(x,y,w,h,'#0c1826ee');box(x,y,4,h,'#ffd23f');g.fillStyle='#ffd23f';g.font='700 12.5px system-ui';g.fillText(q.h,x+16,y+21);g.fillStyle='#fff';g.font='500 14.5px system-ui';l.forEach((t,i)=>g.fillText(t,x+16,y+42+i*19));g.globalAlpha=1;return top?h+8:0;
+}
 function orderList(vx){
+  if(S.ex.st)return chapterBox(vx);
   const l=S.ex.orders;box(vx+14,70,158,l.length*30,'#0c1826cc');g.font='600 13px system-ui';
   l.forEach((o,i)=>{const y=70+i*30,ok=o.have>=o.n;circ(vx+30,y+15,7.5,ok?'#4dffcf':'#3a5062');if(ok){g.strokeStyle='#0c1826';g.lineWidth=2.2;g.beginPath();g.moveTo(vx+26.5,y+15);g.lineTo(vx+29,y+18);g.lineTo(vx+34,y+12);g.stroke()}
     g.fillStyle=ok?'#9fe9d6':'#fff';g.fillText(ORDERS[o.k][0]+(o.n>1?` ${o.have}/${o.n}`:''),vx+45,y+19.5)});
 }
 // Gelber Pfeil zum nächsten bekannten Ziel
 function guide(p,vx,vw,vh){
-  if(p.dead>0)return;let n=null,d=1e9;for(const o of S.ex.sites)if(o.found&&!o.done&&dist(p,o)<d){d=dist(p,o);n=o}if(!n||d<230)return;
-  const a=Math.atan2(n.y-p.y,n.x-p.x),R=Math.min(vw,vh)*.3;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');g.fillStyle='#ffd23f';g.font='800 15px system-ui';g.textAlign='center';g.fillText('?',0,5.4);g.textAlign='left';g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#ffd23f');g.restore();
+  if(p.dead>0)return;const G=goalOf();if(S.ex.st&&(!G||dist(p,G)<230))return;let n=G,d=G?dist(p,G):1e9;if(!G)for(const o of S.ex.sites)if(o.found&&!o.done&&dist(p,o)<d){d=dist(p,o);n=o}if(!n||d<230)return;
+  const a=Math.atan2(n.y-p.y,n.x-p.x),R=Math.min(vw,vh)*.3;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);if(G){g.rotate(a);const u=2*Math.sin(time*5);poly([[23+u,0],[-10+u,-16],[-3+u,0],[-10+u,16]],'#17212b');poly([[18+u,0],[-6+u,-11.5],[0+u,0],[-6+u,11.5]],'#ffd23f');g.restore();return}circ(0,0,12,'#17212b');g.fillStyle='#ffd23f';g.font='800 15px system-ui';g.textAlign='center';g.fillText('?',0,5.4);g.textAlign='left';g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#ffd23f');g.restore();
 }
 function openBook(){
   const main=g,t0=time,px=2,B=$('bbody');B.textContent='';time=1.3;const n=pages();$('bsum').textContent=n?`${n} von ${FINDS.length} Einträgen. Neues entdeckst du auf Expedition.`:'Noch leer. Auf Expedition füllt es sich mit allem, was du entdeckst.';
@@ -858,7 +935,7 @@ function onEvent(m){
     if(srv)connected=true;if(!readMap(m))return;vents=m.vents;pads=m.pads;
     S=blank(m);if(S.ex)team(2);solo=false;time=0;seen=0;paused=idle=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
-    if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v,e.n);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='j')record(e.id);else if(e.k==='y')develop(e.id,e.by,e.y);else if(e.k==='r')reveal(e.x,e.y);else if(e.k==='p')flash(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
+    if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v,e.n);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='j')record(e.id);else if(e.k==='y')develop(e.id,e.by,e.y);else if(e.k==='t')funk(e.h,e.t,e.w,e.n);else if(e.k==='r')reveal(e.x,e.y);else if(e.k==='p')flash(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
     else if(e.k==='w'){wallHp[e.n]=e.h;if(!e.h)map[e.n]=SNOW;dirty(e.n%W,e.n/W|0)}
   }else if(m.k==='over'){S.over=m.w;S.why=m.why;S.players.forEach((p,i)=>p.kills=m.kills[i]);finish()}
 }
@@ -875,7 +952,7 @@ function onState(m){
 /* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
 const held={fire:0,mine:0};
 function guestStep(dt){
-  time+=dt;const me=S.players[1],o=input(me);held.fire=held.fire||o.fire;held.mine=held.mine||o.mine;
+  time+=dt;radioTick(dt);const me=S.players[1],o=input(me);held.fire=held.fire||o.fire;held.mine=held.mine||o.mine;
   if(!srv||++tick%3===0){sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:held.fire,mine:held.mine});held.fire=held.mine=0}
   for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
     if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
@@ -886,8 +963,11 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu(touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.');$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
+  if(S.ex&&S.ex.st){
+    const e=S.ex.st.end.k;paused=true;radio=[];show={t:0,on:true,team:0,haul:[...new Set(['ende'+(e+1),'dose','schmelz',...haul])].slice(0,8),head:'Rätsel gelöst!',why:e?'Der Strom bleibt an.':'Die Generatoren schweigen wieder.',text:`${FINDS.find(f=>f[0]==='ende'+(e+1))[3]} ${book.ende1&&book.ende2?'Beide Enden stehen jetzt im Tagebuch.':'Es gibt noch ein anderes Ende.'}`};return winTune();
+  }
   if(S.ex){
     const n=S.ex.orders.length,done=`${n} von ${n} Aufträgen erfüllt`,k=fresh?`, ${fresh} ${fresh===1?'neuer Eintrag':'neue Einträge'} im Tagebuch`:'';
     paused=true;show={t:0,on:true,team:0,haul:[...haul].sort((a,b)=>a.startsWith('log')-b.startsWith('log')).slice(0,8),head:'Expedition geglückt!',why:done+k,text:`${done}${k}. Dein Forschungstagebuch hat jetzt ${pages()} von ${FINDS.length} Einträgen.`};return winTune();
@@ -1028,6 +1108,7 @@ const HELP=[['Das Ziel',[
   [()=>{for(let i=0;i<3;i++)circ(-19+i*19,0,8,i<2?'#4dffcf':'#3a5062')},'Kreise neben „Minen“','So viele Kerne hast du schon in der Basis.'],
   [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]];
 HELP.push(['Auf Expedition',[
+  [()=>{g.rotate(-.5);poly([[24,0],[-14,-20],[-5,0],[-14,20]],'#17212b');poly([[18,0],[-9,-14],[-1,0],[-9,14]],'#ffd23f')},'Der Spur folgen','Im „Rätsel der acht Stationen“ zeigt der goldene Pfeil immer zum nächsten Ziel. Links oben steht, was dort zu tun ist. In der Pause kannst du den letzten Funkspruch noch einmal lesen.'],
   [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
   [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
   [spin(()=>siteAt({...pos0(),k:'fund',p:0,done:0}),.62),'Dunkler Schatten im Eis','Hier ist etwas eingefroren. Halte an und leg es frei.'],
@@ -1095,14 +1176,19 @@ $('ns').onclick=()=>{
 try{const o=localStorage.getItem('kaltstart-server');if(o){$('nsrv').value=o;$('nown').open=true}}catch(e){}
 $('b3').onclick=()=>{pick(false);$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 let netEx=false;
-function setNet(v){netEx=v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',!!i===v))}
-$('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(!!i));setNet(false);
+const NETS=[false,'story','frei'];
+function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
+// Expedition: Geschichte oder freie Erkundung
+let exKind='story';
+function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Folge der Spur von Station zu Station und finde heraus, warum. Kein Gegner, keine Waffen, und am Ende triffst du eine Entscheidung.':'Kein Gegner, keine Waffen. Du erkundest das ewige Eis auf eigene Faust, erfüllst drei zufällige Forschungsaufträge und füllst dein Tagebuch.'}
+setKind('story');$('ekind').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setKind(NETS[i+1]));
+$('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(NETS[i]));setNet(false);
 // Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
 function pick(v){$('exp').hidden=!v;$('box').classList.toggle('pick',v);$('title').textContent=v?'Expedition':TITLE;$('menu').scrollTop=0}
 $('b5').onclick=()=>{$('net').hidden=true;pick(true)};$('e4').onclick=()=>pick(false);
-$('e1').onclick=e=>{e.target.blur();start(true,false,true)};$('e2').onclick=e=>{e.target.blur();start(false,false,true)};
-$('e3').onclick=()=>{setNet(true);$('b3').click()};
-$('bsw').onclick=e=>{e.target.blur();setNet(!netEx);startOnline()};
+$('e1').onclick=e=>{e.target.blur();start(true,false,exKind)};$('e2').onclick=e=>{e.target.blur();start(false,false,exKind)};
+$('e3').onclick=()=>{setNet(exKind);$('b3').click()};
+$('bsw').onclick=e=>{e.target.blur();setNet(netEx?false:'story');startOnline()};
 $('nh').onclick=hostGame;$('nj').onclick=joinGame;
 $('ncopy').onclick=async()=>{const o=$('nout');o.select();let ok=false;try{await navigator.clipboard.writeText(o.value);ok=true}catch(e){ok=document.execCommand('copy')}$('ncopy').textContent=ok?'Kopiert':'Bitte mit Cmd+C kopieren';setTimeout(()=>$('ncopy').textContent='Kopieren',2000)};
 if(navigator.share){$('nshare').hidden=false;$('nshare').onclick=()=>navigator.share({text:$('nout').value}).catch(()=>{})}
@@ -1420,6 +1506,25 @@ function sightAt(o){
   g.restore();
 }
 /* Forschungsziele: Bohrstelle, Messpunkt an einer Quelle, Fund im Eis */
+// Konservendose mit Pfirsichbild
+function can(x,y,k=1){g.save();g.translate(x,y);g.scale(k,k);box(-9,-12,18,24,'#17212b');box(-7.5,-10.5,15,21,'#c9d6de');box(-7.5,-6,15,12.5,'#ff9a3d');circ(0,.3,4.3,'#ffd98a');circ(-1.2,-.8,1.7,'#fff0cf');box(-7.5,-10.5,15,2.6,'#eef5f9');g.restore()}
+function bolt(c){poly([[4,-20],[-11,3],[-2,3],[-5,20],[11,-4],[2,-4]],'#17212b');poly([[2.5,-15],[-7,1],[1,1],[-2,14],[7.5,-2],[0,-2]],c)}
+function caveAt(q){
+  const o=q.at[7],D='#17212b',el=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
+  g.save();g.translate(o.x,o.y);el(6,12,104,30,'#2b4a6455');
+  poly([[-100,14],[-92,-34],[-60,-78],[-18,-98],[30,-94],[70,-68],[96,-26],[102,14]],D);poly([[-96,11],[-88,-32],[-57,-74],[-17,-93],[29,-90],[67,-65],[92,-24],[98,11]],'#a9cbdd');
+  poly([[-88,-32],[-57,-74],[-17,-93],[29,-90],[67,-65],[40,-58],[4,-70],[-34,-52],[-62,-22]],'#f7fbfd');poly([[92,-24],[98,11],[58,11],[66,-30]],'#7fa9c2');
+  g.fillStyle=D;g.beginPath();g.moveTo(-42,14);g.quadraticCurveTo(-42,-52,2,-54);g.quadraticCurveTo(46,-50,46,14);g.fill();g.fillStyle='#0b1f33';g.beginPath();g.moveTo(-37,14);g.quadraticCurveTo(-36,-46,2,-48);g.quadraticCurveTo(41,-44,41,14);g.fill();
+  if(!q.end||q.end.k)for(const[x,l]of[[-22,16],[-6,22],[12,17],[27,12]]){poly([[x-4,-44+Math.abs(x)*.35],[x+4,-44+Math.abs(x)*.35],[x,-44+l+Math.abs(x)*.35]],'#d6f1ff');const u=(time*.7+x*.13)%1;circ(x,-26+u*36,1.7,`rgba(140,215,245,${1-u})`)} // Eis taut
+  else for(const x of[-28,-12,4,20,34])poly([[x-7,-46+Math.abs(x)*.4],[x+7,-46+Math.abs(x)*.4],[x,-12]],'#d6f1ff');
+  can(-62,20,.8);can(-76,24,.7);if(q.end&&!q.end.k)can(22,34,1.1);
+  if(!q.end)CHOICE.forEach((x,i)=>{g.save();g.translate(x,70);const c=i?'#4dffcf':'#ff9a3d';g.fillStyle='#0c182640';g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.fill();g.strokeStyle=c;g.lineWidth=3;g.setLineDash([10,8]);g.lineDashOffset=-time*14;g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
+    if(q.pick[i]>0){g.lineCap='round';g.strokeStyle=D;g.lineWidth=10;g.beginPath();g.arc(0,0,CHOICER,-Math.PI/2,-Math.PI/2+TAU*q.pick[i]);g.stroke();g.strokeStyle=c;g.lineWidth=6;g.stroke();g.lineCap='butt'}
+    if(i)bolt('#ffd23f');else{g.save();g.translate(-14,0);bolt('#8fa3b1');ln2(-15,-14,15,14);g.restore();can(20,2,1.25)}
+    g.font='700 14px system-ui';g.textAlign='center';const t=i?'Strom anlassen':'Strom aus, Pfirsiche da',w=g.measureText(t).width;box(-w/2-8,CHOICER+8,w+16,24,'#0c1826dd');g.fillStyle='#fff';g.fillText(t,0,CHOICER+25);g.textAlign='left';g.restore()});
+  g.restore();
+}
+function ln2(a,b,c,d){for(const[k,w]of[['#17212b',7],['#ff6a4a',3.5]]){g.strokeStyle=k;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}g.lineCap='butt'}
 function siteAt(o){
   g.save();g.translate(o.x,o.y);
   if(o.k==='kern'){
@@ -1488,6 +1593,9 @@ function art(id){
     glow(0,4,36,'60,220,210',.5);el(0,20,26,7,'#4c5a63');for(const[x,h,w,q]of[[-14,24,6,-.35],[14,27,6,.35],[-6,35,7,-.12],[6,42,7.5,.1]]){g.save();g.translate(x*.8,20);g.rotate(q);poly([[-w-1.3,0],[-w-1.3,-h+8],[0,-h-2],[w+1.3,-h+8],[w+1.3,0]],'#0f4a55');poly([[-w,0],[-w,-h+8],[0,-h],[0,0]],'#8ff5e6');poly([[0,0],[0,-h],[w,-h+8],[w,0]],'#2bb5ac');poly([[-w+1.5,-3],[-w+1.5,-h+9],[-1.5,-h+6]],'#e2fffa');g.restore()}
   }else if(id==='mikroben'){
     circ(0,0,30,'#17212b');circ(0,0,27,'#f3e3c0');circ(0,0,27,'#ffd98a55');for(const[x,y,a,c,d]of[[-11,-9,.5,'#5dbb63','#2f7d3a'],[10,-12,-.6,'#e2577d','#96334f'],[12,9,.9,'#5d8be0','#365a9e'],[-9,12,-.3,'#e6792e','#95480f']]){g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<6;i++)ln([[-7+i*2.8,-4],[-8+i*2.8,-8]],d,1.2),ln([[-7+i*2.8,4],[-8+i*2.8,8]],d,1.2);el(0,0,9.5,5.2,d);el(0,0,8.2,4,c);circ(4,-.6,1.5,'#fff');circ(4.3,-.6,.8,'#17212b');g.restore()}
+  }else if(id==='dose'){poly([[-26,22],[-22,14],[24,14],[28,22]],'#c3d7e4');can(-6,-2,1.5);el(20,12,9,4.5,'#8fb0c4');for(let i=0;i<4;i++)circ(12+i*5,5-(i===1||i===2?1.5:0),1.7,'#8fb0c4')
+  }else if(id==='schmelz'){g.rotate(-.5);box(-31,-10,62,20,'#17212b');box(-29,-8,58,16,'#bfe6f5');for(let i=0;i<8;i++)box(-26+i*7,-8,2.6,16,i%2?'#4aa3cf':'#2f7fb0');box(-29,-8,58,4,'#ffffff88')
+  }else if(id==='ende1'||id==='ende2'){const on=id==='ende2';box(-34,-34,68,68,on?'#24507a':'#0b1a38');for(let i=0;i<12;i++)circ(hash(i,4)*64-32,hash(i,5)*34-32,.6+hash(i,6)*.7,'#fff');box(-34,12,68,22,on?'#dfeaf1':'#9fb8cb');box(-17,-8,34,24,'#17212b');box(-15,-6,30,20,'#b8443c');poly([[-21,-6],[0,-21],[21,-6]],'#f4f9fc');for(const x of[-9,9]){if(on)glow(x,3,17,'255,225,120',.8);box(x-4,-1,8,8,on?'#ffe58a':'#17212b')}if(!on)can(24,18,.75)
   }else if(id==='gruppe'){for(let i=0;i<3;i++)technician({x:-18+i*18,y:4+(i===1?4:0),look:[1,2,3][i],a:0,walk:0,joy:1,up:0})
   }else{
     // Yeti als Sofortbild
@@ -1612,6 +1720,7 @@ function night(p,vx,vw,vh,cx,cy,z){
   S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);
   for(const o of S.turrets)if(!(o.dead>0))lamp(o,42,.7);for(const o of S.cores)lamp(o,70,.9);for(const o of S.ammo)lamp(o,75,.7);for(const o of S.people)lamp(o,62,.8,-8);for(const o of S.shells)lamp(o,85,.9);
   for(const o of S.fx)if(o.k==='flash')lamp(o,o.r*3.2,o.t/o.m);
+  if(S.ex&&S.ex.st&&S.ex.st.n===7)lamp(S.ex.st.at[7],330);
   if(S.ex){for(const o of S.ex.camps)lamp(o,o.on?280:50,o.on?1:.35);for(const o of S.ex.sites)if(o.found)lamp(o,64,o.done?.4:.75)}
   const e=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.drawImage(shade,0,0,w,h,vx,0,w/q,h/q);g.imageSmoothingEnabled=e;
   // Im Dunkeln verraten den Yeti seine Augen
@@ -1642,7 +1751,7 @@ function view(p,vx,vw,vh,near0){
   for(const c of S.cores)if(c.by<0&&near(c))coreAt(c.x,c.y);
   for(const f of S.falls){g.save();g.globalAlpha=1-f.t*f.t;g.translate(f.x,f.y);g.rotate(f.t*2.2);g.scale(1-f.t*.8,1-f.t*.8);g.translate(-f.x,-f.y);(S.ex?rover:crawler)({...S.players[f.i],...f,vx:0,vy:0});g.restore()}
   if(!(p.dead>0)&&!isBot(p)){const w=ahead(p);if(w){const k=.6+.4*Math.sin(time*14);g.save();g.translate(w.x,w.y);g.scale(1+k*.12,1+k*.12);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],k>.6?'#ffd23f':'#ff8a3d');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
-  if(S.ex){for(const o of S.ex.camps)if(Math.abs(o.x-p.x)<vw/z/2+190&&Math.abs(o.y-p.y)<vh/z/2+190)campAt(o);for(const o of S.ex.sites)if(near(o))siteAt(o)}
+  if(S.ex){for(const o of S.ex.camps)if(Math.abs(o.x-p.x)<vw/z/2+190&&Math.abs(o.y-p.y)<vh/z/2+190)campAt(o);for(const o of S.ex.sites)if(near(o))siteAt(o);if(S.ex.st&&S.ex.st.n===7&&Math.abs(S.ex.st.at[7].x-p.x)<vw/z/2+240&&Math.abs(S.ex.st.at[7].y-p.y)<vh/z/2+170)caveAt(S.ex.st)}
   for(const q of S.players)if(!(q.dead>0)){(S.ex?rover:crawler)(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   if(S.ex)for(const o of S.ex.camps)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y&&q.y>o.y-120&&Math.abs(q.x-o.x)<75))campHouse(o);
   for(const o of S.sights)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y+6&&q.y>o.y-110&&Math.abs(q.x-o.x)<95))sightAt(o); // Fahrzeug dahinter wird verdeckt
@@ -1685,6 +1794,7 @@ function view(p,vx,vw,vh,near0){
   if(!(p.dead>0)&&S.storm.k<.5){g.strokeStyle=`rgba(77,255,207,${.75*(1-p.wave/WMAX)+.1})`;g.lineWidth=2;g.beginPath();g.arc(mx+p.wx/T*ms,my+p.wy/T*ms,p.wave/T*ms,0,TAU);g.stroke()}
   if(S.ex){for(const o of S.ex.camps)if(known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;poly([[X-5.5,Y+5],[X-5.5,Y-1.5],[X,Y-6.5],[X+5.5,Y-1.5],[X+5.5,Y+5]],'#0c1826');poly([[X-4,Y+3.6],[X-4,Y-1],[X,Y-4.6],[X+4,Y-1],[X+4,Y+3.6]],o.on?'#ffd98a':'#a9bac5')}
     for(const o of S.ex.sites)if(o.found||known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.3,o.done?'#7f93a3':'#ffd23f');if(!o.done&&!o.near){g.fillStyle='#0c1826';g.font='800 8px system-ui';g.textAlign='center';g.fillText('?',X,Y+2.9);g.textAlign='left'}}for(const q of S.players)if(q!==p&&!(q.dead>0)){dot(q,'#0c1826',5);dot(q,COL[q.i],3.6)}}
+  if(S.ex&&S.ex.st){const o=goalOf();if(o){const X=mx+o.x/T*ms,Y=my+o.y/T*ms,u=time*.8%1;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.2,'#ffd23f');g.strokeStyle=`rgba(255,210,63,${1-u})`;g.lineWidth=2;g.beginPath();g.arc(X,Y,5+u*11,0,TAU);g.stroke()}}
   if(p.blip){const q=p.blip.t/3.2,c=S.ex?'#fff':COL[1-p.i];g.globalAlpha=Math.min(1,q*1.6);dot(p.blip,'#0c1826',6);dot(p.blip,c,4.5);g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.arc(mx+p.blip.x/T*ms,my+p.blip.y/T*ms,6+(1-q)*9,0,TAU);g.stroke();g.globalAlpha=1}
   g.restore();
   if(S.storm.k>=.5){g.fillStyle='#0c1826cc';g.fillRect(mx,my+H*ms-20,W*ms,20);g.fillStyle='#fff';g.font='600 12px system-ui';g.textAlign='center';g.fillText('Sonar gestört',mx+W*ms/2,my+H*ms-6);g.textAlign='left'}
@@ -1694,10 +1804,11 @@ function view(p,vx,vw,vh,near0){
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}
   const foe=S.players[1-p.i];
   if(foe&&S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
+  const rh=radioBox(vx,vw,vh,mx,my+H*ms);
   const msg=p.dead>0?(p.fell?'In die Spalte gestürzt':S.ex?'Unterkühlt':'Zerstört')+(S.ex?'. Das Rettungsteam bringt dich heim: ':'. Neustart in ')+Math.ceil(p.dead):p.noteT>0?p.note:'';
   if(msg){let f=17,w;g.textAlign='center';do{g.font=`600 ${f}px system-ui`;w=g.measureText(msg).width}while(w>vw-44&&--f>10);
     // bei Touch-Steuerung oben, damit die Daumen nichts verdecken
-    const top=touch&&single(),l=vx+180,q=mx-12,wide=top&&q-l>w+28,x=wide?(l+q)/2:vx+vw/2,y=!top?vh-64:wide?14:Math.max(168,my+H*ms+14);g.fillStyle='#0c1826dd';g.fillRect(x-w/2-14,y,w+28,36);g.fillStyle='#fff';g.fillText(msg,x,y+24)}
+    const top=touch&&single(),l=vx+180,q=mx-12,wide=top&&q-l>w+28,x=wide?(l+q)/2:vx+vw/2,y=(!top?vh-64:wide?14:Math.max(168,my+H*ms+14))+rh;g.fillStyle='#0c1826dd';g.fillRect(x-w/2-14,y,w+28,36);g.fillStyle='#fff';g.fillText(msg,x,y+24)}
   g.restore();
 }
 function render(){

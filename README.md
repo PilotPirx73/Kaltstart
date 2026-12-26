@@ -4,7 +4,7 @@ Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läu
 
 ## Starten
 
-`index.html` im Browser öffnen und „Zu zweit spielen“, „Gegen den Computer“ oder „Online spielen“ wählen.
+`index.html` im Browser öffnen und „Zu zweit spielen“, „Gegen den Computer“ oder „Online spielen“ wählen. Wer lieber in Ruhe erkundet, nimmt „Expedition“.
 
 ## Ziel
 
@@ -22,6 +22,18 @@ Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktork
 - **Schneestürme:** Weniger Sicht und mehr Kälte, dafür verrät kein Pfeil den Kernträger.
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
+
+## Expedition
+
+Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bildschirm oder online. Zu zweit seid ihr ein Team mit gemeinsamer Karte und gemeinsamen Aufträgen. Statt der Panzer fahren Forschungsmobile mit Kamera und Bohrer.
+
+Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
+
+- **Bohren, messen, freilegen:** Im gelben Kreis anhalten, bis der Ring voll ist. Zu zweit geht es doppelt so schnell.
+- **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti.
+- **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
+- **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
+- **Tagebuch:** 16 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

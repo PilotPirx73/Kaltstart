@@ -25,7 +25,7 @@ Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Parti
 
 ## Landschaft
 
-Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Neben Bergen, Eis und Gletscherspalten gibt es:
+Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liegen jedes Mal woanders, für beide Seiten spiegelgleich. Neben Bergen, Eis und Gletscherspalten gibt es:
 
 - **Wald:** versperrt Weg und Sicht, ein Schuss fällt die Bäume.
 - **Tiefschnee:** bremst um gut ein Drittel.
@@ -43,7 +43,8 @@ Jede Expedition stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Qu
 - **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti.
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
-- **Tagebuch:** 22 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
+- **Verlassene Stationen:** Anhalten startet den Generator. Danach wärmt und repariert die Station, deckt die Karte ringsum auf und gibt eine Seite aus dem Logbuch der früheren Mannschaft frei.
+- **Tagebuch:** 30 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

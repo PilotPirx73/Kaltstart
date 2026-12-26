@@ -809,7 +809,7 @@ function block(i,j){
   while(!job.it.next().done);b=job.b;finishJob();return b;
 }
 // Umgebung und beschädigte Wände in kleinen Schritten zeichnen, höchstens rund 2 ms pro Bild
-function ahead(i0,i1,j0,j1){
+function prepare(i0,i1,j0,j1){
   const t=performance.now();
   if(!job){
     let n=null;for(const k of stale){const[i,j]=k.split(',').map(Number);if(i>=i0&&i<=i1&&j>=j0&&j<=j1){n=[i,j];break}}
@@ -822,7 +822,7 @@ function ahead(i0,i1,j0,j1){
 }
 function ground(cx,cy,w,h){
   const s=CH*T,i0=Math.floor(cx/s),i1=Math.floor((cx+w)/s),j0=Math.floor(cy/s),j1=Math.floor((cy+h)/s);
-  ahead(i0,i1,j0,j1);
+  prepare(i0,i1,j0,j1);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)g.drawImage(block(i,j),i*s-2,j*s-2,s+4,s+4);
 }
 /* Fahrzeuge und Bauten: eigene Formen aus Flächen, Licht kommt immer von links oben */
@@ -1041,14 +1041,25 @@ function setLevel(i){L=LEVELS[i]||LEVELS[0];[...$('lev').querySelectorAll('butto
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
-let last=0,acc=0;
+let last=0,acc=0,was=[];
+/* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
+   auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */
+const movers=()=>[...S.players,...S.patrols,S.yeti],pose=o=>[o.x,o.y,o.a,o.ta];
+function between(k){
+  const l=movers(),now=l.map(pose),sh=S.shells.map(s=>[s.x,s.y]);
+  l.forEach((o,i)=>{const w=was[i];if(!w||Math.hypot(o.x-w[0],o.y-w[1])>40)return;
+    o.x=w[0]+(o.x-w[0])*k;o.y=w[1]+(o.y-w[1])*k;o.a=w[2]+angd(w[2],o.a)*k;if(o.ta!==undefined)o.ta=w[3]+angd(w[3],o.ta)*k});
+  for(const s of S.shells){s.x-=s.vx*(1-k)/60;s.y-=s.vy*(1-k)/60}
+  render();
+  l.forEach((o,i)=>{[o.x,o.y,o.a]=now[i];if(o.ta!==undefined)o.ta=now[i][3]});S.shells.forEach((s,i)=>{[s.x,s.y]=sh[i]});
+}
 function loop(t){
   acc+=Math.min(.1,(t-last)/1000||0);last=t;
-  while(acc>=1/60){acc-=1/60;if(paused||S.over>=0)continue;
+  while(acc>=1/60){acc-=1/60;if(paused||S.over>=0)continue;was=movers().map(pose);
     if(online==='guest'&&connected){guestStep(1/60);continue}
     step(1/60);if(online==='host'&&(++tick%(srv?3:2)===0||S.over>=0))snapshot();
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
-  render();requestAnimationFrame(loop);
+  if(paused||S.over>=0)render();else between(acc*60);requestAnimationFrame(loop);
 }
 function home(){start(false);idle=true;menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`);}
 home();

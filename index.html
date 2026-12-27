@@ -13,7 +13,7 @@ button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border
 button:disabled{opacity:.5;cursor:default}button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 #nown{margin:2px 0 10px}#nown summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}#nown input{display:block;width:100%;margin:4px 0 10px;padding:9px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:16px/1.3 inherit;font-family:inherit}
-#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#ekind{display:flex;gap:8px;flex-wrap:wrap}#exp #ekind button{margin:0 0 12px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#exp #ekind button[aria-pressed=true],#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
+#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden],#sav[hidden],#nmode button[hidden]{display:none}#sav{margin:0 0 14px;border-bottom:1px solid #2b4a66}#sav p{margin:0 0 10px}#sav #stext{color:#fff;font-weight:600}#exp #s1{background:#ff9a3d;color:#1b1206}.touch #s2{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#ekind{display:flex;gap:8px;flex-wrap:wrap}#exp #ekind button{margin:0 0 12px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#exp #ekind button[aria-pressed=true],#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
 #lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden],#pad button[hidden]{display:none}
@@ -43,9 +43,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button><button id="bfs" hidden>Vollbild</button>
-<div id="exp" hidden><div class="kind" id="ekind" role="group" aria-label="Art der Expedition"><button>Das Rätsel der acht Stationen</button><button>Freie Erkundung</button></div><p id="etext"></p>
+<div id="exp" hidden><div id="sav" hidden><p id="stext"></p><button id="s1">Allein weiterspielen</button><button id="s2">Zu zweit an diesem Gerät weiter</button><button id="s3">Online weiterspielen</button><p class="or">Oder beginne eine neue Expedition. Sie ersetzt den gespeicherten Stand.</p></div><div class="kind" id="ekind" role="group" aria-label="Art der Expedition"><button>Das Rätsel der acht Stationen</button><button>Freie Erkundung</button></div><p id="etext"></p>
 <button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button><button id="e4">Zurück</button></div>
-<div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition: Rätsel</button><button>Expedition: frei</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
+<div id="net" hidden><div id="nmode" role="group" aria-label="Spielart"><span>Wer eröffnet, wählt:</span><button>Duell</button><button>Expedition: Rätsel</button><button>Expedition: frei</button><button hidden>Gespeicherte Expedition</button></div><p id="nmsg">Eine Person eröffnet das Spiel, die andere tritt bei. Schickt euch die Codes nur privat, sie enthalten eure Internetadresse.</p>
 <button id="nh">Spiel eröffnen</button><button id="nj">Beitreten</button>
 <details id="nown"><summary>Über einen eigenen Spielserver eröffnen</summary><p>Hilft, wenn keine direkte Verbindung zustande kommt. Geeignet ist ein Server von Galaxy Wars, zum Beispiel auf einer Synology. Der Mitspieler braucht dann nur den Link.</p>
 <label for="nsrv">Adresse des Servers</label><input id="nsrv" type="url" placeholder="https://name.synology.me:8443" autocomplete="off" spellcheck="false">
@@ -250,7 +250,7 @@ function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
 function start(one,net,ex){
-  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}S=blank(w);if(ex)team(one?1:2);
+  saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}S=blank(w);if(ex)team(one?1:2);
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
@@ -1185,8 +1185,12 @@ function readMap(m){
   forget();const v=Array.from(m.map,c=>c.charCodeAt(0)-48);map=Uint8Array.from(v,n=>n/5|0);wallHp=Uint8Array.from(v,n=>n%5);return true;
 }
 function startOnline(){
-  start(false,true,netEx);evq=[];seq=0;remote=null;
-  sendE({k:'start',map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,ex:S.ex});
+  let old=false;if(netEx==='save'){const d=readSave();setNet(d?d.kind:'story');old=!!d&&restore(2,true)}
+  if(!old)start(false,true,netEx);sendStart(old);
+}
+function sendStart(old){
+  evq=[];seq=0;remote=null;
+  sendE({k:'start',res:old?{seen:bits(S.players[0].seen),time,haul,fresh,last:lastRadio}:0,map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,ex:S.ex});
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
@@ -1196,11 +1200,11 @@ function snapshot(){
 }
 function onEvent(m){
   if(m.k==='pause')return setPause(m.v,true);
-  if(online==='host'){if(m.k==='z')doMove(m.m);else if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){connected=true;startOnline()}else sync()}return}
+  if(online==='host'){if(m.k==='z')doMove(m.m);else if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){const on=connected&&S.ex&&S.over<0;connected=true;if(on){sendStart(true);if(paused)setPause(false,true)}else startOnline()}else sync()}return}
   if(m.k==='sync'){if(!S)return;if(!readMap(m))return;if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
   if(m.k==='start'){
     if(srv)connected=true;if(!readMap(m))return;vents=m.vents;pads=m.pads;
-    S=blank(m);if(S.ex)team(2);solo=false;time=0;seen=0;paused=idle=false;$('menu').hidden=true;
+    S=blank(m);if(S.ex)team(2);solo=false;time=0;if(m.res){const q=unbits(m.res.seen);for(const p of S.players)p.seen=q;time=m.res.time;haul=m.res.haul;fresh=m.res.fresh;lastRadio=m.res.last;greet()}seen=0;paused=idle=false;$('menu').hidden=true;
   }else if(m.k==='ev'&&S)for(const e of m.l){
     if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v,e.n);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='j')record(e.id);else if(e.k==='y')develop(e.id,e.by,e.y);else if(e.k==='t')funk(e.h,e.t,e.w,e.n);else if(e.k==='r')reveal(e.x,e.y);else if(e.k==='p')flash(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
     else if(e.k==='w'){wallHp[e.n]=e.h;if(!e.h)map[e.n]=SNOW;dirty(e.n%W,e.n/W|0)}
@@ -1231,8 +1235,9 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){if(!paused)store();menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:'')+(S.ex&&online!=='guest'?saved?' Dein Stand ist gespeichert, du kannst jederzeit aufhören und unter „Expedition“ weiterspielen.':' Achtung: Dieser Browser lässt kein Speichern zu.':''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
+  if(S.ex&&online!=='guest')dropSave();
   if(S.ex&&S.ex.st){
     const e=S.ex.st.end.k;paused=true;radio=[];show={t:0,on:true,team:0,haul:[...new Set(['ende'+(e+1),'familie','luftbild','lied',...haul])].slice(0,8),head:'Rätsel gelöst!',why:e?'Der Strom bleibt an.':'Die Generatoren schweigen wieder.',text:`${FINDS.find(f=>f[0]==='ende'+(e+1))[3]} ${book.ende1&&book.ende2?'Beide Enden stehen jetzt im Tagebuch.':'Es gibt noch ein anderes Ende.'} Gelöst in ${S.ex.st.sec<90?'einer Minute':Math.round(S.ex.st.sec/60)+' Minuten'} mit ${S.ex.st.tips===1?'einem Tipp':S.ex.st.tips?S.ex.st.tips+' Tipps':'keinem einzigen Tipp'}. Beim nächsten Mal sind alle Rätsel neu.`};return winTune();
   }
@@ -1249,6 +1254,37 @@ function finish(){
   // Online darf der Sieger erst zu Ende feiern
   if(connected){const b=$('bgo'),now=S;b.disabled=true;setTimeout(()=>{if(S===now)b.disabled=false},CHEER*1000)}
 }
+
+/* ---------- Spielstand: Expeditionen speichern sich alle zehn Sekunden, in der Pause und beim Verlassen der Seite ---------- */
+const SAVE='kaltstart-spielstand',WORLD=['bases','turrets','cores','depots','ammo','posts','people','sights','ex'];let saveT=0,saved=false,saveMap=null;
+const bits=a=>{let t='';for(let i=0;i<a.length;i+=8){let b=0;for(let j=0;j<8;j++)if(a[i+j])b|=1<<j;t+=String.fromCharCode(b)}return btoa(t)};
+const unbits=t=>{const a=new Uint8Array(W*H),b=atob(t);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i>>3)>>(i&7)&1;return a};
+function store(){
+  saveT=0;if(!S||!S.ex||idle||online==='guest'||S.over>=0||S.ex.st&&S.ex.st.end)return;
+  if(!saveMap||saveMap.S!==S)saveMap={S,t:packMap()};
+  const d={v:1,at:Date.now(),kind:S.ex.st?'story':'frei',lv:LEVELS.indexOf(L),time,map:saveMap.t,vents,pads,storm:S.storm,yeti:{...S.yeti,path:null,plan:0},pl:S.players.map(p=>({...p,seen:0,path:null,plan:0})),seen:bits(S.players[0].seen),haul,fresh,last:lastRadio,world:{}};
+  for(const k of WORLD)d.world[k]=S[k];
+  try{localStorage.setItem(SAVE,pack(d));saved=true}catch(e){saved=false}
+}
+function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE));return d&&d.v===1&&d.map.length===W*H&&d.world.ex&&d.pl.length?d:null}catch(e){return null}}
+function dropSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
+function greet(){radio=[];if(S.ex.st)radio.push({h:'Funkspruch der Basis',w:.8,s:7,t:`Willkommen zurück! Das Ziel: ${STORY[S.ex.st.n].goal}.`});else S.players.forEach(p=>say(p,'Willkommen zurück! Die Aufträge stehen links'))}
+// Weiter mit n Fahrzeugen, auch wenn es beim Speichern mehr oder weniger waren
+function restore(n,net){
+  const d=readSave();if(!d)return false;if(!net)hangup();solo=n===1;if(!readMap(d))return false;
+  vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);
+  const b=S.bases[0],seen=unbits(d.seen);
+  S.players=upTo(n).map(i=>({...newPlayer(i,{x:b.x,y:b.y+(i?40:-40)}),a:b.a,...d.pl[i],i,seen,path:null}));
+  for(const p of d.pl.slice(n)){S.players[0].aboard+=p.aboard;S.players[0].looks.push(...p.looks)} // Mitfahrer steigen um
+  paused=idle=false;$('menu').hidden=true;time=d.time;pic=null;plans.length=0;haul=d.haul;fresh=d.fresh;lastRadio=d.last;saveT=0;S.reach=field(b.x/T|0,b.y/T|0,false);greet();audio();return true;
+}
+// Menü: zeigt, was gespeichert ist
+function offerSave(){
+  const d=readSave(),b=$('nmode').querySelectorAll('button')[3];$('sav').hidden=b.hidden=!d;if(!d){if(netEx==='save')setNet('story');return}
+  const q=d.world.ex.st,m=Math.max(1,Math.round((q?q.sec:d.time)/60)),o=d.world.ex.orders;
+  $('stext').textContent=`Gespeichert: ${q?`Das Rätsel der acht Stationen, Kapitel ${q.n+1} von ${STORY.length}`:`Freie Erkundung, ${o.filter(o=>o.have>=o.n).length} von ${o.length} Aufträgen erfüllt`}, Spielzeit ${m} ${m===1?'Minute':'Minuten'}, zuletzt ${new Date(d.at).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} Uhr.`;
+}
+addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 
 /* ---------- Siegesfeier: Reaktor fährt hoch, Techniker jubeln, dazu Musik ---------- */
 const CHEER=11,FIRE=3.3; // Dauer und Zeitpunkt der Zündung in Sekunden
@@ -1364,7 +1400,7 @@ const HELP=[['Das Ziel',[
   [spin(()=>sled({...pos0(),a:-.4,ta:-.4,hp:40}),1.2),'Eispatrouille','Greift beide Seiten an. Zwei Treffer oder eine Mine genügen.'],
   [()=>{box(-36,-36,72,72,'#17415e');box(-36,-36,72,24,'#e8f1f6');box(-36,-12,72,10,'#8cc3dc');box(-36,-2,72,8,'#3f86a8');g.translate(0,4);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],'#ffd23f');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010')},'Gletscherspalte','Wer hineinfährt, stürzt ab und startet in der Basis neu. Das Warndreieck blinkt rechtzeitig. Auf Eis bremst du schlechter.'],
   [spin(()=>drawYeti({...pos0(-1,11),a:0,walk:12}),.68),'Yeti','Weder überfahren noch erschießen, sonst hast du sofort verloren. Er läuft von allein weg.'],
-  [()=>{box(-36,-36,72,72,'#091430');const q=g.createRadialGradient(-16,8,4,-16,8,62);q.addColorStop(0,'#fff6cf');q.addColorStop(1,'#fff6cf00');g.fillStyle=q;g.beginPath();g.moveTo(-16,8);g.arc(-16,8,62,-.75,.15);g.fill();g.save();g.translate(-18,9);g.rotate(-.3);g.scale(.62,.62);crawler({...pos0(),i:0,a:0,ta:0,vx:0,vy:0});g.restore();circ(19,-20,2.2,'#ffe98a');circ(26,-20,2.2,'#ffe98a')},'Nacht','Etwa alle vier Minuten wird es für gut eine Minute dunkel und etwas kälter. Du siehst nur, was deine Scheinwerfer oder andere Lampen beleuchten. Das breite Fahrlicht zeigt nach vorn, der Suchscheinwerfer folgt Turm oder Kamera. Auch Geschütze und Gegner sehen schlechter.'],
+  [()=>{box(-36,-36,72,72,'#091430');const q=g.createRadialGradient(-16,8,4,-16,8,62);q.addColorStop(0,'#fff6cf');q.addColorStop(1,'#fff6cf00');g.fillStyle=q;g.beginPath();g.moveTo(-16,8);g.arc(-16,8,62,-.75,.15);g.fill();g.save();g.translate(-18,9);g.rotate(-.3);g.scale(.62,.62);crawler({...pos0(),i:0,a:0,ta:0,vx:0,vy:0});g.restore();circ(19,-20,2.2,'#ffe98a');circ(26,-20,2.2,'#ffe98a')},'Nacht','Etwa alle vier Minuten wird es für gut eine Minute dunkel und etwas kälter. Du siehst nur, was deine Scheinwerfer oder andere Lampen beleuchten. Das breite Fahrlicht zeigt nach vorn, der Suchscheinwerfer folgt Turm oder Kamera. Felsen, Eiswände und Tannen werfen Schatten: Dahinter bleibt es dunkel. Auch Geschütze und Gegner sehen schlechter.'],
   [()=>{box(-36,-36,72,72,'#c3d3de');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const x=hash(i,1)*84-46,y=hash(i,2)*72-36;g.moveTo(x,y);g.lineTo(x+14,y-5)}g.stroke()},'Schneesturm','Alle sehen weniger weit, das Sonar ist gestört und du kühlst schneller aus. Gut zum Anschleichen.']]],
  ['Die Landschaft',[['TREE','Wald','Versperrt Weg und Sicht. Ein Schuss fällt die Bäume, auf Expedition fährst du außen herum.'],['DEEP','Tiefschnee','Bremst dich um gut ein Drittel. Außen herum geht es oft schneller.'],['LAKE','Thermalsee','Zu tiefes Wasser zum Durchfahren, aber am Ufer wird dir schnell warm.'],['ICE','Blankes Eis','Zugefrorene Flüsse führen über Gletscherspalten hinweg. Hier rutschst du und bremst schlechter.']].map(([k,n,t])=>[()=>patch(k),n,t]).concat([[spin(()=>sightAt({...pos0(0,22),k:'wrack'}),.44),'Landmarken','Schiffswrack, Walskelett, Eisbogen und mehr. Gute Orientierungspunkte, auf der Karte hellblau. Auf Expedition kommen sie ins Tagebuch.']])],
  ['Die Karte oben rechts',[
@@ -1447,7 +1483,7 @@ $('ns').onclick=()=>{
 try{const o=localStorage.getItem('kaltstart-server');if(o){$('nsrv').value=o;$('nown').open=true}}catch(e){}
 $('b3').onclick=()=>{pick(false);$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
 let netEx=false;
-const NETS=[false,'story','frei'];
+const NETS=[false,'story','frei','save'];
 function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
 // Expedition: Geschichte oder freie Erkundung
 let exKind='story';
@@ -1455,9 +1491,10 @@ function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)
 setKind('story');$('ekind').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setKind(NETS[i+1]));
 $('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(NETS[i]));setNet(false);
 // Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
-function pick(v){$('exp').hidden=!v;$('box').classList.toggle('pick',v);$('title').textContent=v?'Expedition':TITLE;$('menu').scrollTop=0}
+function pick(v){$('exp').hidden=!v;$('box').classList.toggle('pick',v);$('title').textContent=v?'Expedition':TITLE;offerSave();$('menu').scrollTop=0}
 $('b5').onclick=()=>{$('net').hidden=true;pick(true)};$('e4').onclick=()=>pick(false);
 $('e1').onclick=e=>{e.target.blur();start(true,false,exKind)};$('e2').onclick=e=>{e.target.blur();start(false,false,exKind)};
+$('s1').onclick=e=>{e.target.blur();restore(1)};$('s2').onclick=e=>{e.target.blur();restore(2)};$('s3').onclick=()=>{setNet('save');$('b3').click()};
 $('e3').onclick=()=>{setNet(exKind);$('b3').click()};
 $('bsw').onclick=e=>{e.target.blur();setNet(netEx?false:'story');startOnline()};
 $('nh').onclick=hostGame;$('nj').onclick=joinGame;
@@ -1634,7 +1671,7 @@ function crawler(p){
   const v=Math.hypot(p.vx,p.vy),roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%5+5)%5;
   g.save();g.translate(p.x,p.y);g.rotate(p.a);
   // Scheinwerfer
-  g.save();g.rotate(p.ta);shine(g,{x:14,y:0},0,150,.42,.36);g.restore();
+  g.save();g.rotate(p.ta);beamOf(p,14,150,.42);g.restore();
   // Auspuff
   for(let i=0;i<3;i++){const u=(time*1.6+i/3)%1;circ(-21-u*(9+v*.09),7+Math.sin(time*5+i*2)*2,2+u*5,`rgba(105,120,132,${.3*(1-u)})`)}
   // Vier Kettenläufe mit bewegten Gliedern
@@ -1673,7 +1710,7 @@ function rover(p){
   const c=COL[p.i],d=DARK[p.i],l=LITE[p.i],roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%6+6)%6;
   g.save();g.translate(p.x,p.y);
   // Blickfeld der Kamera
-  g.save();g.rotate(p.a+p.ta);shine(g,{x:8,y:0},0,FAR,LENS*1.12,.36);g.restore();
+  g.save();g.rotate(p.a+p.ta);beamOf(p,8,FAR,LENS*1.12);g.restore();
   g.rotate(p.a);
   for(let i=0;i<2;i++){const u=(time*1.2+i/2)%1;circ(-24-u*12,6,1.5+u*4,`rgba(255,255,255,${.4*(1-u)})`)}
   // Räder mit Achsen
@@ -1982,6 +2019,35 @@ function cone(half,rgb='255,248,205'){
   c.putImageData(m,0,0);return cones[key]=o;
 }
 const shine=(c,o,a,R,half,k,rgb)=>{const m=cone(half,rgb),f=R/CONE;c.save();c.imageSmoothingEnabled=true;c.globalAlpha*=k;c.translate(o.x,o.y);c.rotate(a);c.drawImage(m,0,-m.height*f/2,R,m.height*f);c.restore()};
+// Schatten: Felsen, Eiswände und Tannen halten das Licht auf. Ihre angestrahlte Seite bleibt hell, dahinter ist es dunkel
+function reach(o,a,R){
+  const dx=Math.cos(a)||1e-9,dy=Math.sin(a)||1e-9,sx=dx>0?1:-1,sy=dy>0?1:-1,ux=T/Math.abs(dx),uy=T/Math.abs(dy);
+  let i=Math.floor(o.x/T),j=Math.floor(o.y/T),tx=((dx>0?i+1:i)*T-o.x)/dx,ty=((dy>0?j+1:j)*T-o.y)/dy,hit=-1,end=R;
+  for(;;){
+    const t=Math.min(tx,ty);if(t>=end)return end;
+    if(tx<ty){tx+=ux;i+=sx}else{ty+=uy;j+=sy}
+    if(!inside(i,j))return t;const k=map[idx(i,j)];
+    if(hard(k)){if(hit<0)hit=t;end=Math.min(R,hit+T*(k===TREE?1.25:.9))}
+    else if(hit>=0)return Math.min(R,t+7+Math.max(0,-dy)*14); // Gipfel und Kronen ragen etwas über ihr Feld hinaus, vor allem nach oben
+  }
+}
+// Schneidet auf das Gebiet zu, das vom Punkt o aus im Winkel a ± half zu sehen ist. An Schattenkanten wird genauer nachgemessen
+function sightClip(c,o,a,half,R){
+  const n=Math.ceil(half*2/.014),pt=(b,d)=>c.lineTo(o.x+Math.cos(b)*d,o.y+Math.sin(b)*d);let b0=a-half,d0=reach(o,b0,R);
+  c.beginPath();if(half<Math.PI)c.moveTo(o.x,o.y);pt(b0,d0);
+  for(let i=1;i<=n;i++){
+    const b=a-half+half*2*i/n,d=reach(o,b,R);
+    if(Math.abs(d-d0)>14){let l=b0,h=b,e=d0,f=d;for(let k=0;k<5;k++){const m=(l+h)/2,q=reach(o,m,R);if(Math.abs(q-e)<Math.abs(q-f)){l=m;e=q}else{h=m;f=q}}pt(l,e);pt(h,f)}
+    pt(b,d);b0=b;d0=d;
+  }
+  c.closePath();c.clip();
+}
+const shineOn=(c,o,a,R,half,k)=>{c.save();sightClip(c,o,a,half*1.1+.1,R);shine(c,o,a,R,half,k);c.restore()};
+// Lichtkegel direkt am gedrehten Fahrzeug. Auf den Bildern der Hilfe gibt es kein Gelände, also auch keinen Schatten
+function beamOf(p,x,R,half){
+  if(!S||!S.players.includes(p))return shine(g,{x,y:0},0,R,half,.36);
+  const w=p.a+p.ta;g.rotate(-w);g.translate(-p.x,-p.y);shineOn(g,{x:p.x+Math.cos(w)*x,y:p.y+Math.sin(w)*x},w,R,half,.36);
+}
 for(const h of[.66,.36,.42])cone(h);cone(LENS*1.12); // gleich beim Laden, damit es im Spiel nicht hakt
 function night(p,vx,vw,vh,cx,cy,z){
   const q=.5,k=dark(),w=Math.ceil(vw*q),h=Math.ceil(vh*q);shade=shade||document.createElement('canvas');if(shade.width<w||shade.height<h){shade.width=Math.max(shade.width,w);shade.height=Math.max(shade.height,h)}
@@ -1989,8 +2055,8 @@ function night(p,vx,vw,vh,cx,cy,z){
   c.globalCompositeOperation='destination-out';c.setTransform(q*z,0,0,q*z,-cx*q*z,-cy*q*z);
   const seen=(o,R)=>o.x>cx-R&&o.y>cy-R&&o.x<cx+vw/z+R&&o.y<cy+vh/z+R;
   const lamp=(o,R,a=1,dy=0)=>{if(!seen(o,R))return;const y=o.y+dy,f=c.createRadialGradient(o.x,y,0,o.x,y,R);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.3,`rgba(0,0,0,${a*.84})`);f.addColorStop(.55,`rgba(0,0,0,${a*.5})`);f.addColorStop(.8,`rgba(0,0,0,${a*.14})`);f.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=f;c.beginPath();c.arc(o.x,y,R,0,TAU);c.fill()};
-  const beam=(o,a,R,half,k=.97)=>{if(seen(o,R))shine(c,o,a,R*1.12,+(half*1.2).toFixed(2),k)};
-  for(const o of S.players)if(!(o.dead>0)){lamp(o,115,.92);beam(o,o.a,285,.55,.85);beam(o,o.a+o.ta,460,.3)} // breites Fahrlicht nach vorn, schmaler Suchscheinwerfer folgt Turm oder Kamera
+  const beam=(o,a,R,half,k=.97)=>{if(seen(o,R))shineOn(c,o,a,R*1.12,+(half*1.2).toFixed(2),k)};
+  for(const o of S.players)if(!(o.dead>0)){if(seen(o,115)){c.save();sightClip(c,o,0,Math.PI,116);lamp(o,115,.92);c.restore()}beam(o,o.a,285,.55,.85);beam(o,o.a+o.ta,460,.3)} // breites Fahrlicht nach vorn, schmaler Suchscheinwerfer folgt Turm oder Kamera
   if(p.shot)lamp(p,165); // Blitzlicht
   for(const o of S.patrols)if(!(o.dead>0)){lamp(o,45,.7);beam(o,o.a,230,.35)}
   S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);
@@ -2099,6 +2165,8 @@ function render(){
 }
 addEventListener('keydown',e=>{
   if(/TEXTAREA|INPUT/.test(e.target.tagName))return;
+  // Firefox kann beim Tippen die Seitensuche öffnen, die dann alle weiteren Tasten schluckt. Strg/Cmd+F geht weiterhin
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key&&e.key.length===1&&e.code!=='Space')e.preventDefault();
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   if(!$('book').hidden){if(e.code==='Escape')$('shot').hidden?closeBook():closeShot();return}
@@ -2133,7 +2201,8 @@ function loop(t){
   acc+=Math.min(.1,(t-last)/1000||0);last=t;
   while(acc>=1/60){acc-=1/60;if(paused||S.over>=0)continue;was=movers().map(pose);
     if(online==='guest'&&connected){guestStep(1/60);continue}
-    step(1/60);if(online==='host'&&(++tick%(srv?3:2)===0||S.over>=0))snapshot();
+    step(1/60);if(S.ex&&(saveT+=1/60)>10)store();
+    if(online==='host'&&(++tick%(srv?3:2)===0||S.over>=0))snapshot();
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   if(paused||S.over>=0)render();else between(acc*60);requestAnimationFrame(loop);
 }

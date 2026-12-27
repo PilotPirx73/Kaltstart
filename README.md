@@ -10,7 +10,7 @@ Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läu
 
 Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktorkerne in der eigenen Basis und zwei gerettete Techniker. Sieben Kerne liegen in bewachten Stationen und lassen sich auch aus der gegnerischen Basis stehlen.
 
-- **Techniker:** Sie sitzen im Eis fest und machen mit rosa Rauch auf sich aufmerksam. Langsam heranfahren, bis zu drei passen an Bord, dann in die Basis oder zu einem eigenen Außenposten bringen.
+- **Techniker:** Sie sitzen im Eis fest und machen mit rosa Rauch auf sich aufmerksam. In ihrer Nähe anhalten, dann steigen sie ein. Wer weiterrollt, überfährt sie. Bis zu drei passen an Bord, dann in die Basis oder zu einem eigenen Außenposten bringen.
 - **Außenposten:** Jede Seite beginnt mit drei, vier weitere sind neutral. Vier Sekunden allein im Kreis erobern sie samt Geschütz. Eigene Außenposten wärmen und reparieren.
 - **Kälte:** Unterwegs kühlt das Fahrzeug aus. Basis, eigene Außenposten und heiße Quellen wärmen es wieder auf.
 - **Sonar:** Eine Welle läuft regelmäßig über die Karte und zeigt kurz, wo der Gegner ist. Im Schneesturm ist es gestört.
@@ -20,6 +20,15 @@ Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktork
 - **Yeti:** Er ist harmlos und scheu. Wer ihn überfährt oder erschießt, verliert sofort.
 - **Eispatrouillen:** Rote Kufenfahrzeuge greifen beide Seiten an.
 - **Schneestürme:** Weniger Sicht und mehr Kälte, dafür verrät kein Pfeil den Kernträger.
+
+## Ereignisse im Duell
+
+Etwa jede Minute passiert etwas Unerwartetes, für beide Seiten gleich günstig gelegen:
+
+- **Versorgungsabwurf:** Ein Flugzeug wirft eine Kiste ab, der Landeplatz steht auf beiden Karten. Wer zuerst da ist, bekommt alles aufgefüllt und für 45 Sekunden Stahlgranaten.
+- **Lawine:** Sechs Sekunden Vorwarnung, dann verschüttet sie die roten Felder. Zurück bleiben Tiefschnee und Eisbrocken, die sich wegschießen lassen.
+- **Mammutherde:** Sie stürmt an beiden Fahrzeugen vorbei quer über die Karte. Bäume reißt sie um, um Felsen, Spalten, Eiswände und Bauten läuft sie herum. Sechs Sekunden vorher erscheint ihre rote Spur. Wen sie überrennt, der startet in der Basis neu. In der eigenen Basis ist man sicher.
+- **Konvoi:** Drei Lastwagen mit zwei Begleitern queren die Karte. Jeder lässt Vorräte und Munition zurück, in einem sitzt ein Techniker.
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
 

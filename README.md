@@ -8,6 +8,16 @@ Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läu
 
 ## Ziel
 
+Das Ziel für das Duell wird im Menü gewählt, oder der Zufall entscheidet:
+
+- **Reaktor:** Drei Kerne und zwei Techniker in die eigene Basis bringen.
+- **Flaggenraub:** Zweimal die gegnerische Flagge aus der fremden Basis holen und nach Hause bringen.
+- **Funkturm:** Den Turm in der Kartenmitte erobern und insgesamt 150 Sekunden halten.
+
+Bei Flaggenraub und Funkturm bringen gerettete Techniker Stahlgranaten für 45 Sekunden.
+
+### Ziel „Reaktor“
+
 Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktorkerne in der eigenen Basis und zwei gerettete Techniker. Sieben Kerne liegen in bewachten Stationen und lassen sich auch aus der gegnerischen Basis stehlen.
 
 - **Techniker:** Sie sitzen im Eis fest und machen mit rosa Rauch auf sich aufmerksam. In ihrer Nähe anhalten, dann steigen sie ein. Wer weiterrollt, überfährt sie. Bis zu drei passen an Bord, dann in die Basis oder zu einem eigenen Außenposten bringen.

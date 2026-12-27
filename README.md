@@ -23,6 +23,10 @@ Wer zuerst den eigenen Reaktor startet, gewinnt. Dafür braucht es drei Reaktork
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
 
+## Duell: Techniker retten
+
+Im Menü lässt sich das Ziel im Duell umstellen. Bei „Techniker retten“ gibt es keine Kerne: Wer zuerst sechs Techniker gerettet hat, gewinnt. Wer einen überfährt, verliert sofort. Sie warten draußen und in den bewachten Stationen, auf der Karte sind sie als rosa Punkte zu sehen. Auch gegen den Computer und online.
+
 ## Landschaft
 
 Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liegen jedes Mal woanders, für beide Seiten spiegelgleich. Neben Bergen, Eis und Gletscherspalten gibt es:

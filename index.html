@@ -13,8 +13,9 @@ button{font:inherit;font-weight:600;padding:11px 20px;margin:0 8px 18px 0;border
 button:disabled{opacity:.5;cursor:default}button+button{background:#2b4a66;color:#fff}button:focus-visible{outline:3px solid #fff}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid #2b4a66}
 #nown{margin:2px 0 10px}#nown summary{cursor:pointer;font-size:14px;font-weight:600;padding:6px 0}#nown input{display:block;width:100%;margin:4px 0 10px;padding:9px;background:#0a1622;color:#cfe3f0;border:1px solid #3d5f7d;border-radius:6px;font:16px/1.3 inherit;font-family:inherit}
-#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#ekind{display:flex;gap:8px;flex-wrap:wrap}#exp #ekind button{margin:0 0 12px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#exp #ekind button[aria-pressed=true],#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
-#lev{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden]{display:none}#lev span{font-weight:600;margin-right:6px}#lev button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
+#exp{margin:0 0 16px;padding:14px 16px 0;background:#0f2031;border-radius:8px}#exp[hidden]{display:none}.pick #lev,.pick #ziel,.pick #msg,.pick #net,.pick #b1,.pick #b2,.pick #b3,.pick #b4,.pick #b5,.pick #b6{display:none}#exp button,#nmode button{margin-bottom:14px}#nmode{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#nmode span{font-size:14px;font-weight:600;margin-right:6px}#net #nmode button{margin:0 0 10px;padding:6px 14px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#ekind{display:flex;gap:8px;flex-wrap:wrap}#exp #ekind button{margin:0 0 12px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#exp #ekind button[aria-pressed=true],#net #nmode button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}.hi.no{opacity:.6}
+#lev,
+#ziel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 16px}#lev[hidden],#ziel[hidden]{display:none}#lev span,#ziel span{font-weight:600;margin-right:6px}#lev button,#ziel button{margin:0;padding:7px 16px;background:#0f2031;color:#cfe3f0;border:2px solid #3d5f7d}#lev button[aria-pressed=true],#ziel button[aria-pressed=true]{background:#e8f2f8;color:#13263a;border-color:#e8f2f8}
 #bgo{background:#ff9a3d;color:#1b1206}
 #pad button{position:fixed;width:46px;height:46px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#pad[hidden],#pad button[hidden]{display:none}
 #pad #tp{left:12px;top:142px}#pad #tm{right:14px;bottom:132px;width:62px;height:62px;font-size:14px;background:#7d2f2fd9}#pad #tm.on{background:#d9542b}#pad svg{width:18px;height:18px;fill:#fff}
@@ -35,6 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <div id="shot" role="dialog" aria-modal="true" aria-labelledby="scap" hidden><figure><img id="spic" alt=""><figcaption id="scap"></figcaption></figure><button id="sx">Schließen</button></div>
 <div id="menu"><div id="box"><h1 id="title"></h1><p id="msg"></p>
 <div id="lev" role="group" aria-label="Schwierigkeit"><span>Schwierigkeit</span><button>Leicht</button><button>Mittel</button><button>Schwer</button></div>
+<div id="ziel" role="group" aria-label="Ziel im Duell"><span>Ziel im Duell</span><button>Reaktor starten</button><button>Techniker retten</button></div>
 <button id="b2">Zu zweit spielen</button><button id="b1">Gegen den Computer</button><button id="b3">Online spielen</button><button id="b5">Expedition</button><button id="b6">Tagebuch</button><button id="bgo" hidden>Weiter</button><button id="bquit" hidden>Spiel beenden</button><button id="bsw" hidden></button><button id="bend" hidden>Verbindung trennen</button><button id="b4">Hilfe</button><button id="bfs" hidden>Vollbild</button>
 <div id="exp" hidden><div class="kind" id="ekind" role="group" aria-label="Art der Expedition"><button>Das Rätsel der acht Stationen</button><button>Freie Erkundung</button></div><p id="etext"></p>
 <button id="e1">Allein los</button><button id="e2">Zu zweit an diesem Gerät</button><button id="e3">Online zu zweit</button><button id="e4">Zurück</button></div>
@@ -59,7 +61,7 @@ document.title=TITLE;
 const $=id=>document.getElementById(id), cv=$('c');
 let g=cv.getContext('2d');
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
-const T=48,W=208,H=152,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,TREE=5,LAKE=6,DEEP=7,NEED=3,BASER=110,AMMO=20,CREW=2,SEATS=3,POSTR=70;
+const T=48,W=208,H=152,SNOW=0,ICE=1,ROCK=2,WALL=3,GAP=4,TREE=5,LAKE=6,DEEP=7,NEED=3,BASER=110,AMMO=20,CREW=2,RESCUE=6,SEATS=3,POSTR=70;
 const COL=['#ff9a3d','#b07cff'],NAME=['Orange','Violett'],TAU=Math.PI*2;
 let map,wallHp,vents,pads=[],S=null,solo=false,paused=true,muted=false,time=0;
 const keys={};
@@ -234,14 +236,17 @@ const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
 function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,cd:0,mcd:0,dead:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
+const blank=w=>({...w,players:w.bases.map((b,i)=>({...newPlayer(i,b),...(w.res?{note:`Rette als Erster ${w.res} Techniker. Aber überfahre keinen!`}:{})})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
+const crewGoal=()=>S.res||CREW;
+// Duell um Techniker: Statt der Kerne sitzen auch in den bewachten Stationen Menschen fest
+const rescue=w=>({...w,res:RESCUE,cores:[],people:[...w.people,...w.cores.map(c=>person(c.x,c.y))]});
 function start(one,net,ex){
-  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex)w=wild(w,ex==='story');S=blank(w);if(ex)team(one?1:2);
+  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex&&ex!=='rettung')w=wild(w,ex==='story');if(ex==='rettung')w=rescue(w);S=blank(w);if(ex&&!S.res)team(one?1:2);if(S.res)ex=false;
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
 }
-function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';paused=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
+function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';$('ziel').hidden=online==='guest'||!idle&&S.over<0;paused=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
 const homeOf=p=>S.bases[p.i]||S.bases[0],ours=(o,p)=>S.ex||o.side===p.i;
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
@@ -296,7 +301,7 @@ function perish(p,by){
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
   // Mitfahrer steigen unverletzt aus und warten auf den Nächsten
-  for(;p.aboard>0;p.aboard--){let q=null;for(let i=0;i<30&&!q;i++){const a=Math.random()*TAU,l=30+Math.random()*50,x=p.x+Math.cos(a)*l,y=p.y+Math.sin(a)*l;if(!solid(x,y,10))q=person(x,y)}q=q||person(p.x,p.y);q.look=p.looks.pop()??q.look;S.people.push(q)}
+  for(;p.aboard>0;p.aboard--){let q=null;for(let i=0;i<30&&!q;i++){const a=Math.random()*TAU,l=30+Math.random()*50,x=p.x+Math.cos(a)*l,y=p.y+Math.sin(a)*l;if(!solid(x,y,10))q=person(x,y)}q=q||person(p.x,p.y);if(S.res)q.safe=3;q.look=p.looks.pop()??q.look;S.people.push(q)}
 }
 
 /* ---------- Eingabe ---------- */
@@ -368,10 +373,11 @@ function bot(p,dt){
   if(!carry&&p.hp>35&&p.heat>32&&!(dist(p,home)<BASER&&(p.heat<90||p.hp<80))){
     let best=1e9;for(const c of S.cores)if(c.home!==p.i&&c.by<0){const d=dist(p,c)+(c.home>=0?400:0);if(d<best){best=d;goal=c}}
     const own=S.cores.filter(c=>c.home===p.i).length;if(own>=NEED)best=1e9;
-    if(p.saved+p.aboard<CREW)for(const h of S.people){const d=dist(p,h);if(d<best){best=d;goal=h}}
+    if(p.saved+p.aboard<crewGoal()&&p.aboard<SEATS)for(const h of S.people){const d=dist(p,h);if(d<best){best=d;goal=h}}
     // Außenposten mitnehmen, wenn sie deutlich näher liegen; angefangene Eroberungen zu Ende bringen
     if(p.hp>55&&p.ammo>5)for(const o of S.posts)if(o.side!==p.i){const d=dist(p,o);if(d<POSTR||d<best*1.25){best=d<POSTR?0:d;goal=o}}
-    if(p.aboard&&p.saved+p.aboard>=CREW&&best>0)goal=home;else if(best===1e9)goal=foe;
+    if(S.res&&p.aboard){const q=S.posts.filter(o=>o.side===p.i).concat(home).reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(p.aboard>=SEATS||p.saved+p.aboard>=S.res||dist(p,q)<best){goal=q;best=0}}
+    if(p.aboard&&p.saved+p.aboard>=crewGoal()&&best>0)goal=home;else if(best===1e9)goal=foe;
   }
   if(p.ammo<5)p.load=true;if(p.ammo>17)p.load=false;
   if(p.load&&!carry&&p.hp>35&&p.heat>32)goal=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);
@@ -381,6 +387,7 @@ function bot(p,dt){
   if(!n&&p.path&&dist(p,goal)>12)n=goal;
   if(n){o.dir=Math.atan2(n.y-p.y,n.x-p.x);o.go=n.w?0:1}
   if(goal.per&&dist(p,goal)<110)o.go*=.45;
+  if(S.res){const v=Math.hypot(p.vx,p.vy),R=tile(p.x,p.y)===ICE?330:170;if(S.people.some(h=>{const d=dist(p,h);return d<R&&(d<80||v<1||((h.x-p.x)*p.vx+(h.y-p.y)*p.vy)/(d*v)>.6)}))o.go=Math.min(o.go,.42)}
   if(p.back>0){p.back-=dt;o.dir=null;o.go=-.6;o.turn=.7}
   else if(o.go&&Math.hypot(p.vx,p.vy)<12){p.stuck+=dt;if(p.stuck>1.4){p.stuck=0;p.back=.5}}else p.stuck=0;
   let t=null,td=430*vis()*L.range;for(const e of[foe,...S.turrets,...S.patrols])if(e!==p&&!(e.dead>0)&&e.side!==p.i&&dist(p,e)<td&&sight(p,e)){t=e;td=dist(p,e)}
@@ -400,7 +407,7 @@ function waypoint(far){
   const reach=S.reach||(S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false));
   for(let i=0;i<400;i++){const x=3+Math.random()*(W-6)|0,y=3+Math.random()*(H-6)|0,p={x:(x+.5)*T,y:(y+.5)*T};
     if(reach[idx(x,y)]<65535&&S.bases.every(b=>dist(b,p)>750)&&(!far||S.players.every(q=>dist(q,p)>800)))return p}
-  return S.ex?{x:S.bases[0].x+90,y:S.bases[0].y}:{x:S.cores[2].x+72,y:S.cores[2].y};
+  return S.ex?{x:S.bases[0].x+90,y:S.bases[0].y}:S.res?{x:S.posts[3].x+60,y:S.posts[3].y}:{x:S.cores[2].x+72,y:S.cores[2].y};
 }
 function patrol(e,dt){
   if(e.dead>0){e.dead-=dt;if(e.dead<=0){const w=waypoint(true);Object.assign(e,{x:w.x,y:w.y,hp:40,dead:0,path:null})}return}
@@ -421,7 +428,7 @@ function patrol(e,dt){
   if(!solid(e.x+mx,e.y,13))e.x+=mx;if(!solid(e.x,e.y+my,13))e.y+=my;bump(e,13);
 }
 /* Der Yeti ist harmlos und scheu. Wer ihn überfährt oder erschießt, verliert sofort */
-function lose(i,how){if(S.over>=0)return;S.over=1-i;S.why={i,how};snd('yeti')}
+function lose(i,how,what='den Yeti'){if(S.over>=0)return;S.over=1-i;S.why={i,how,what};snd('yeti')}
 function yeti(dt){
   const y=S.yeti;y.t-=dt;for(const p of S.players)p.yw-=dt;
   if(S.ex&&S.ex.st&&S.ex.st.n===7)return; // vor seiner Höhle wartet er
@@ -445,6 +452,7 @@ function yeti(dt){
 }
 function checkWin(p){
   const n=S.cores.filter(c=>c.home===p.i).length;if(S.over>=0)return;
+  if(S.res){const f=S.players[1-p.i];if(p.saved>=S.res)S.over=p.i;else{say(p,`Gerettet: ${p.saved} von ${S.res}`);if(p.saved>=S.res-2)say(f,`Beeil dich, der Gegner hat schon ${p.saved} von ${S.res} gerettet`)}return}
   if(n>=NEED&&p.saved>=CREW){S.over=p.i}
   else if(n>=NEED)say(p,`Kerne komplett! ${CREW-p.saved===1?'Es fehlt noch ein':'Es fehlen noch '+(CREW-p.saved)} Techniker`);
   else if(p.saved>=CREW)say(p,`Technikerteam komplett! Noch ${NEED-n} ${NEED-n===1?'Kern':'Kerne'}`);
@@ -472,21 +480,30 @@ function joy(h){
   if(party)for(let i=0;i<6;i++){const u=(t*.9+i/6)%1,q=i*TAU/6+t;g.globalAlpha=1-u;g.save();g.translate(x+Math.cos(q)*(9+u*20),y-20-u*24+Math.sin(q)*6);g.rotate(t*4+i);box(-2,-1.3,4,2.6,['#ffd98a','#4dffcf','#f07cc4'][i%3]);g.restore()}
   g.globalAlpha=1;
 }
+// Im Rettungsduell weichen die Techniker nur langsam aus. Wer mit Tempo in einen hineinfährt, hat verloren
+function careful(dt){
+  for(const h of S.people)if(h.safe>0)h.safe-=dt;
+  for(const p of S.players){if(p.dead>0)continue;p.tw=(p.tw||0)-dt;const v=Math.hypot(p.vx,p.vy);if(v<95)continue;
+    for(const h of S.people){const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy),to=(dx*p.vx+dy*p.vy)/(d*v||1);
+      if(d<270&&to>.85&&p.tw<=0){p.tw=6;say(p,'Achtung, Techniker voraus! Langsam fahren')}
+      if(d<24&&to>0&&!(h.safe>0)){burst(h.x,h.y,16,'#f07cc4');return lose(p.i,'überfahren','einen Techniker')}}}
+}
 function crew(dt){
   for(const p of S.players){if(p.dead>0)continue;
     if(p.aboard&&(dist(p,homeOf(p))<BASER||!S.ex&&S.posts.some(o=>o.side===p.i&&dist(p,o)<POSTR))){p.saved+=p.aboard;say(p,S.ex?'In Sicherheit!':p.aboard>1?`${p.aboard} Techniker gerettet`:'Techniker gerettet');welcome(p);snd('saved',p.aboard);if(S.ex)advance('gruppe',p.aboard);p.aboard=0;if(!S.ex)checkWin(p)}
   }
+  if(S.res)careful(dt);
   for(const h of S.people){
     let n=null,d=135;for(const p of S.players)if(!(p.dead>0)){const e=dist(p,h);if(e<d){d=e;n=p}}
     if(!n)continue;const v=Math.hypot(n.vx,n.vy),w=Math.atan2(n.y-h.y,n.x-h.x);
     if(n.aboard>=SEATS){if(d<34&&n.noteT<0)say(n,'Kein Platz mehr an Bord')}
     else if(d<33&&v<95){h.off=1;n.aboard++;n.looks.push(h.look);snd('board');say(n,`${S.ex?'Forscher':'Techniker'} an Bord (${n.aboard} von ${SEATS})`);continue}
     // zur Hilfe laufen, vor schnellen Fahrzeugen zur Seite springen
-    const run=v<95&&n.aboard<SEATS?34:d<48&&v>=95?-150:0,a=run<0?w+(Math.sin(w-Math.atan2(n.vy,n.vx))>0?.9:-.9):w;
+    const run=v<95&&n.aboard<SEATS?34:v>=95?S.res?d<72?-75:0:d<48?-150:0:S.res&&d<62?-45:0,a=run<0?w+(Math.sin(w-Math.atan2(n.vy,n.vx))>0?.9:-.9):w;
     if(run){const mx=Math.cos(a)*run*dt,my=Math.sin(a)*run*dt;h.a=run<0?a+Math.PI:a;h.walk+=Math.abs(run)*dt;if(!solid(h.x+mx,h.y,8))h.x+=mx;if(!solid(h.x,h.y+my,8))h.y+=my;bump(h,8)}
   }
   S.people=S.people.filter(h=>!h.off);
-  if(!S.ex&&S.people.length<8&&(S.newP-=dt)<=0){S.newP=25;const w=waypoint(false);S.people.push(person(w.x,w.y))}
+  if(!S.ex&&S.people.length<(S.res?12:8)&&(S.newP-=dt)<=0){S.newP=S.res?12:25;const w=waypoint(!!S.res);S.people.push(person(w.x,w.y))}
 }
 function wreck(e){e.dead=40;burst(e.x,e.y,35,'#ffb35c');scar(e.x,e.y);snd('boom');if(Math.random()<.5)S.kits.push({x:e.x,y:e.y})}
 function weather(dt){
@@ -918,8 +935,8 @@ function readMap(m){
   forget();const v=Array.from(m.map,c=>c.charCodeAt(0)-48);map=Uint8Array.from(v,n=>n/5|0);wallHp=Uint8Array.from(v,n=>n%5);return true;
 }
 function startOnline(){
-  start(false,true,netEx);evq=[];seq=0;remote=null;
-  sendE({k:'start',map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,ex:S.ex});
+  start(false,true,netEx||duel);evq=[];seq=0;remote=null;
+  sendE({k:'start',map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,ex:S.ex,res:S.res});
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
@@ -974,9 +991,9 @@ function finish(){
   }
   const p=S.players,me=online==='guest'?1:0,own=connected||solo,won=!own||S.over===me,w=S.why;
   const head=own?won?'Du gewinnst!':'Du hast verloren':NAME[S.over]+' gewinnt!',rival=solo?'Der Computer':NAME[1-me];
-  const why=w?`${own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat'} den Yeti ${w.how} und damit verloren.`:won?'Der Reaktor läuft!':`${rival} hat den Reaktor zuerst gestartet.`;
+  const why=w?`${own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat'} ${w.what} ${w.how} und damit verloren.`:S.res?won?`Alle ${S.res} Techniker sind in Sicherheit!`:`${rival} hat zuerst ${S.res} Techniker gerettet.`:won?'Der Reaktor läuft!':`${rival} hat den Reaktor zuerst gestartet.`;
   const text=`${why} Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`;
-  if(won){paused=true;show={t:0,on:true,team:S.over,head,why,text};winTune();return}
+  if(won){paused=true;show={t:0,on:true,team:S.over,head,why,text,...(S.res?{haul:[]}:{})};winTune();return}
   show=null;menu(text);$('title').textContent=head;loseTune();
   // Online darf der Sieger erst zu Ende feiern
   if(connected){const b=$('bgo'),now=S;b.disabled=true;setTimeout(()=>{if(S===now)b.disabled=false},CHEER*1000)}
@@ -1107,6 +1124,9 @@ const HELP=[['Das Ziel',[
  ['Die Anzeigen oben links',[
   [()=>{for(let i=0;i<3;i++)circ(-19+i*19,0,8,i<2?'#4dffcf':'#3a5062')},'Kreise neben „Minen“','So viele Kerne hast du schon in der Basis.'],
   [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]];
+HELP.splice(1,0,['Duell: Techniker retten',[
+  [spin(()=>technician({...pos0(3,2),look:2,a:0,walk:0}),1.5),`${RESCUE} Techniker`,'Wer zuerst so viele gerettet hat, gewinnt. Kerne gibt es hier keine. Die Techniker warten draußen und in den bewachten Stationen, der rosa Pfeil zeigt zum nächsten.'],
+  [()=>{box(-36,-36,72,72,'#c3d3de');g.save();g.scale(1.15,1.15);technician({x:14,y:6,look:0,a:0,walk:0});g.restore();for(const y of[-9,3,15])box(-32,y,22-Math.abs(y-3)*.5,4,'#ff6a4a')},'Nicht überfahren','Wer mit Tempo in einen Techniker hineinfährt, hat sofort verloren. Brems rechtzeitig, vor allem auf Eis, bei Nacht und im Schneesturm.']]]);
 HELP.push(['Auf Expedition',[
   [()=>{g.rotate(-.5);poly([[24,0],[-14,-20],[-5,0],[-14,20]],'#17212b');poly([[18,0],[-9,-14],[-1,0],[-9,14]],'#ffd23f')},'Der Spur folgen','Im „Rätsel der acht Stationen“ zeigt der goldene Pfeil immer zum nächsten Ziel. Links oben steht, was dort zu tun ist. In der Pause kannst du den letzten Funkspruch noch einmal lesen.'],
   [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
@@ -1175,6 +1195,12 @@ $('ns').onclick=()=>{
 };
 try{const o=localStorage.getItem('kaltstart-server');if(o){$('nsrv').value=o;$('nown').open=true}}catch(e){}
 $('b3').onclick=()=>{pick(false);$('net').hidden=false;$('net').scrollIntoView({block:'nearest'})};
+// Ziel im Duell: Reaktor starten oder nur Techniker retten
+let duel=false;
+const homeText=()=>duel?`Rette ${RESCUE} Techniker aus dem Eis, bevor es der Gegner tut. Fahr langsam heran, denn wer einen überfährt, hat sofort verloren. Die rosa Punkte auf der Karte zeigen, wo sie warten.`:`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`;
+function setDuel(v){duel=v;$('ziel').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',!!i===!!v));$('nmode').querySelector('button').textContent=v?'Duell: Techniker retten':'Duell: Reaktor starten';if(S&&idle&&!connected)$('msg').textContent=homeText();try{localStorage.setItem('kaltstart-ziel',v||'')}catch(e){}}
+$('ziel').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{b.blur();setDuel(i?'rettung':false)});
+{let v='';try{v=localStorage.getItem('kaltstart-ziel')}catch(e){}setDuel(v==='rettung'?v:false)}
 let netEx=false;
 const NETS=[false,'story','frei'];
 function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
@@ -1776,18 +1802,19 @@ function view(p,vx,vw,vh,near0){
   bar(vx+18,18,150,p.hp,'#3f9b57',S.ex?'Fahrzeug':'Panzerung');bar(vx+18,46,150,p.heat,p.heat<30?'#3d8fd0':'#d9642b','Wärme');
   if(S.ex)orderList(vx);else{
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,70,158,30);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Minen '+p.mines,vx+24,90);
-  const own=S.cores.filter(c=>c.home===p.i).length;for(let i=0;i<NEED;i++){g.fillStyle=i<own?'#4dffcf':'#3a5062';g.beginPath();g.arc(vx+108+i*21,85,7,0,TAU);g.fill()}
+  if(S.res){g.fillStyle=p.aboard?'#f2c230':'#9fb4c4';g.fillText('Bord '+p.aboard,vx+108,90)}
+  else for(let i=0,own=S.cores.filter(c=>c.home===p.i).length;i<NEED;i++){g.fillStyle=i<own?'#4dffcf':'#3a5062';g.beginPath();g.arc(vx+108+i*21,85,7,0,TAU);g.fill()}
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,102,158,28);g.fillStyle=p.ammo>5?'#fff':'#ff9d8a';g.font='600 13px system-ui';g.fillText('Schuss '+p.ammo,vx+24,121);
   for(let i=0;i<AMMO/2;i++){const f=p.ammo-i*2;g.fillStyle=f>=2?'#f2c230':f===1?'#8f7a34':'#3a5062';g.fillRect(vx+97+i*7,109,4.5,14)}
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,132,158,28);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Team',vx+24,151);
-  for(let i=0;i<CREW;i++){const x=vx+66+i*15,c=i<p.saved?'#4dffcf':'#6b8499';circ(x,142,3.6,c);box(x-4.5,147,9,8,c)}
-  g.fillStyle=p.aboard?'#f2c230':'#9fb4c4';g.fillText('Bord '+p.aboard,vx+108,151);
+  for(let i=0;i<crewGoal();i++){const x=vx+(S.res?72+i*17:66+i*15),c=i<p.saved?'#4dffcf':'#6b8499';circ(x,142,3.6,c);box(x-4.5,147,9,8,c)}
+  if(!S.res){g.fillStyle=p.aboard?'#f2c230':'#9fb4c4';g.fillText('Bord '+p.aboard,vx+108,151)}
   }
   // Karte: zeigt nur, was dieser Spieler schon erkundet hat
   const ms=clamp((vw-205)/W,.4,272/W),mx=vx+vw-W*ms-14,my=14;g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
   g.imageSmoothingEnabled=false;g.drawImage(chart(p),mx,my,W*ms,H*ms);g.imageSmoothingEnabled=true;
   const dot=(o,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(mx+o.x/T*ms,my+o.y/T*ms,r,0,TAU);g.fill()},known=o=>p.seen[idx(o.x/T|0,o.y/T|0)];
-  S.bases.forEach((b,i)=>{const q=5;g.fillStyle='#0c1826';g.fillRect(mx+b.x/T*ms-q-1,my+b.y/T*ms-q-1,q*2+2,q*2+2);g.fillStyle=COL[i];g.fillRect(mx+b.x/T*ms-q,my+b.y/T*ms-q,q*2,q*2)});vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.ammo.forEach(v=>known(v)&&(dot(v,'#0c1826',4.5),dot(v,'#f2c230',3.3)));S.cores.forEach(c=>c.by<0&&known(c)&&dot(c,'#0aa883',3.5));S.people.forEach(h=>known(h)&&(dot(h,'#0c1826',3.6),dot(h,'#f07cc4',2.6)));
+  S.bases.forEach((b,i)=>{const q=5;g.fillStyle='#0c1826';g.fillRect(mx+b.x/T*ms-q-1,my+b.y/T*ms-q-1,q*2+2,q*2+2);g.fillStyle=COL[i];g.fillRect(mx+b.x/T*ms-q,my+b.y/T*ms-q,q*2,q*2)});vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.ammo.forEach(v=>known(v)&&(dot(v,'#0c1826',4.5),dot(v,'#f2c230',3.3)));S.cores.forEach(c=>c.by<0&&known(c)&&dot(c,'#0aa883',3.5));S.people.forEach(h=>(S.res||known(h))&&(dot(h,'#0c1826',3.6),dot(h,'#f07cc4',2.6)));
   S.sights.forEach(o=>{if(!known(o))return;const x=mx+o.x/T*ms,y=my+o.y/T*ms,t=q=>[[x,y-q],[x+q,y],[x,y+q],[x-q,y]];poly(t(4.6),'#0c1826');poly(t(3.1),'#8fe3ff')});
   S.posts.forEach(o=>{if(o.side<0&&!known(o))return;const x=mx+o.x/T*ms,y=my+o.y/T*ms,t=q=>[[x,y-q],[x+q,y+q*.8],[x-q,y+q*.8]];poly(t(6.5),'#0c1826');poly(t(4.6),o.side<0?'#dbe5ec':COL[o.side])});
   g.save();g.beginPath();g.rect(mx,my,W*ms,H*ms);g.clip();
@@ -1802,6 +1829,8 @@ function view(p,vx,vw,vh,near0){
   const b=homeOf(p);if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   if(S.ex)guide(p,vx,vw,vh);
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}
+  // Rosa Pfeil: der nächste Techniker, solange noch Platz an Bord ist
+  if(S.res&&!(p.dead>0)&&p.aboard<SEATS&&p.saved+p.aboard<S.res&&S.people.length){const h=S.people.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,h)>260){const a=Math.atan2(h.y-p.y,h.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');circ(0,-3.4,3.1,'#f07cc4');box(-4,.4,8,6.6,'#f07cc4');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f07cc4');g.restore()}}
   const foe=S.players[1-p.i];
   if(foe&&S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);coreAt(0,0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
   const rh=radioBox(vx,vw,vh,mx,my+H*ms);
@@ -1836,7 +1865,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function setLevel(i){L=LEVELS[i]||LEVELS[0];[...$('lev').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',LEVELS[k]===L));try{localStorage.setItem('kaltstart-stufe',LEVELS.indexOf(L))}catch(e){}}
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
-$('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
+$('b2').onclick=e=>{e.target.blur();start(false,false,duel)};$('b1').onclick=e=>{e.target.blur();start(true,false,duel)};
 let last=0,acc=0,was=[];
 /* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
    auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */
@@ -1858,7 +1887,7 @@ function loop(t){
     if(S.over>=0){sendE({k:'over',w:S.over,why:S.why,kills:S.players.map(p=>p.kills)});finish()}}
   if(paused||S.over>=0)render();else between(acc*60);requestAnimationFrame(loop);
 }
-function home(){start(false);idle=true;menu(`Starte deinen Reaktor als Erster: Bring ${NEED} Kerne in deine Basis und rette ${CREW} Techniker aus dem Eis. Was die Dinge in der Landschaft bedeuten, steht in der Hilfe. Du kannst sie auch während des Spiels öffnen, mit dem Fragezeichen oder der Taste H.`);}
+function home(){start(false);idle=true;menu(homeText())}
 home();
 fromLink();
 requestAnimationFrame(loop);

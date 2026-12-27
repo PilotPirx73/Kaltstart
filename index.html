@@ -27,9 +27,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 .hi{display:flex;gap:12px;align-items:flex-start;padding:10px;background:#13263a;border-radius:8px;font-size:14.5px;line-height:1.4;color:#b9cedd}.hi canvas{flex:none;width:72px;height:72px;border-radius:6px;touch-action:auto}.hi b{display:block;color:#fff;font-size:15.5px}.hm canvas{width:34px;height:34px}
 #hb{position:fixed;left:12px;top:168px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#13263ad9;color:#fff;border:2px solid #ffffff80;font-size:20px;-webkit-tap-highlight-color:transparent}#hb[hidden]{display:none}.touch #hb{left:68px;width:46px;height:46px}
 .pick #bfs{display:none}
+#nb{position:fixed;left:60px;top:168px;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:#ffd23f;color:#17212b;border:2px solid #17212b;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}#nb[hidden]{display:none}#nb svg{width:20px;height:20px}.touch #nb{left:124px;width:46px;height:46px}
+#rz{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:24px;padding:12px;background:#0c1826ee;overflow:auto}#rz[hidden]{display:none}#rz canvas{flex:none;width:min(92vw,calc(100vh - 24px),560px);height:auto;aspect-ratio:1;border-radius:8px;touch-action:none;cursor:pointer}#rs{width:min(300px,92vw)}#rs h2{margin:0 0 8px;font-size:24px}#rs p{margin:0 0 12px;font-size:15.5px;line-height:1.45}#rs #rm{min-height:22px;color:#4dffcf;font-weight:600}#rs button{margin-bottom:10px}#rs .rk{font-size:13.5px}.touch .rk{display:none}
+@media(max-aspect-ratio:1/1){#rz{flex-direction:column;justify-content:safe center;gap:12px}#rz canvas{width:min(92vw,calc(100vh - 270px),560px)}#rs{width:min(560px,92vw)}}
+#notiz{position:fixed;inset:0;z-index:5;background:#0c1826;overflow:auto;padding:0 max(16px,calc(50vw - 480px)) 32px}#notiz[hidden]{display:none}#notiz h3{margin:20px 0 6px;font-size:19px;color:#ffd98a}#notiz p{margin:0 0 10px}#notiz canvas{display:block;height:auto;border-radius:6px;margin:0 0 10px;touch-action:auto}.frs{display:flex;flex-wrap:wrap;gap:10px}.frs canvas{cursor:pointer}.cmp{align-items:flex-start}.cmp canvas{cursor:default}.cmp canvas+canvas{flex:1 1 480px;min-width:0}
 </style></head><body><canvas id="c"></canvas>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
+<button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
+<div id="rz" role="dialog" aria-modal="true" aria-labelledby="rt" hidden><canvas id="rc" width="960" height="960" aria-label="Rätselfeld"></canvas><div id="rs"><h2 id="rt"></h2><p id="rp"></p><p id="rm" aria-live="polite"></p><button id="rtip">Tipp</button><button id="rweg">Später</button><p class="rk">Mit der Maus oder mit den Pfeiltasten und Enter. T: Tipp, Esc: später weitermachen.</p></div></div>
+<div id="notiz" role="dialog" aria-modal="true" aria-labelledby="ntitle" hidden><div class="top"><h2 id="ntitle">Notizen</h2><button id="nx">Schließen</button></div><p id="ngoal"></p><div id="nbody"></div></div>
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="htitle" hidden><div id="htop"><h2 id="htitle">Hilfe</h2><button id="hx">Schließen</button></div><div id="hbody"></div><h3>Steuerung</h3><div id="hctl"></div></div>
 <div id="book" role="dialog" aria-modal="true" aria-labelledby="btitle" hidden><div class="top"><h2 id="btitle">Forschungstagebuch</h2><button id="bx">Schließen</button></div><p id="bsum"></p><div id="bbody"></div></div>
 <div id="shot" role="dialog" aria-modal="true" aria-labelledby="scap" hidden><figure><img id="spic" alt=""><figcaption id="scap"></figcaption></figure><button id="sx">Schließen</button></div>
@@ -92,7 +99,7 @@ function tones(t,out){
     for(const[k,g]of[[1,.5],[2.01,.3],[5.03,.2]]){const o=ac.createOscillator(),q=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*k,a);o.frequency.linearRampToValueAtTime(f2*k,a+len);q.gain.value=g;o.connect(q);q.connect(w);o.start(a);o.stop(a+len)}
     if(grit){const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const s=ac.createBufferSource(),h=ac.createBiquadFilter(),q=ac.createGain();s.buffer=b;h.type='bandpass';h.frequency.value=gf;h.Q.value=.9;q.gain.value=grit;s.connect(h);h.connect(q);q.connect(m);s.start(a)}
   };
-  return{tone,hiss,motor};
+  return{tone,hiss,motor,dt};
 }
 const bell=(k,at,f,vol=.1,len=.9)=>{k.tone(at,f,len,vol);k.tone(at,f*2.76,len*.5,vol*.35);k.tone(at,f*5.4,len*.2,vol*.15)};
 const SOUND={
@@ -129,6 +136,13 @@ const SOUND={
   bild:k=>{SOUND.photo(k,0,.24);SOUND.photo(k,0,.48);any([[659,880],[698,932],[622,831]]).forEach((f,i)=>k.tone(.8+i*.13,f,i?.55:.22,.1,'triangle'))}, // gelungen: zwei weitere Auslöser, dann ein kurzer Zweiklang
   strom:k=>{for(const a of[0,.15,.27])k.tone(a,70,.12,.24,'sawtooth',45);k.tone(.38,48,1.5,.13,'sawtooth',104,.12);k.tone(.38,96,1.5,.12,'sine',208,.12);for(const a of[.85,.98,1.12])k.tone(a,1900+a*300,.05,.03,'square')}, // Generator stottert, läuft, Lampen flackern an
   seite:k=>{k.hiss(1.45,.2,.13,2200,'bandpass',.9,5200,.06);k.hiss(1.68,.12,.09,3800,'bandpass',1,1800,.02)},
+  // Rätsel
+  klick:k=>{k.hiss(0,.02,.2,2600,'bandpass',2);k.tone(0,420,.05,.07,'triangle',300)},
+  schalter:k=>{k.hiss(0,.03,.35,1500,'bandpass',1.5);k.tone(.02,130,.08,.2,'triangle',80)},
+  papier:k=>{k.hiss(0,.14,.13,2600,'bandpass',.9,4800,.04)},
+  falsch:k=>{k.tone(0,196,.18,.12,'triangle',180);k.tone(.16,147,.3,.12,'triangle',135)},
+  geloest:k=>[523,659,784,1047].forEach((f,i)=>k.tone(i*.09,f,.5,.1,'triangle')),
+  ton:(k,n=0)=>{const f=[196,233,262,294,349][n]/k.dt;k.tone(0,f*.94,.75,.2,'triangle',f,.07);k.tone(.03,f*1.5,.6,.05,'sine',f*1.5,.1);k.hiss(0,.6,.03,f*3,'bandpass',3,f*4,.12)}, // Yeti-Stimme
   auftrag:k=>any([[523,784,1047],[587,880,1175],[494,740,988]]).forEach((f,i)=>k.tone(1+i*.13,f,i>1?.7:.2,.09,'triangle')),
 };
 function snd(kind,n){
@@ -236,7 +250,7 @@ function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 const blank=w=>({...w,players:w.bases.map((b,i)=>newPlayer(i,b)),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[]});
 function start(one,net,ex){
-  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex)w=wild(w,ex==='story');S=blank(w);if(ex)team(one?1:2);
+  if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}S=blank(w);if(ex)team(one?1:2);
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
@@ -254,7 +268,7 @@ function* builds(){
   for(const d of S.ammo)yield{x:d.x,y:d.y,r:25};
   for(const o of S.posts)yield{x:o.x-6,y:o.y+3,r:25};
   for(const o of S.sights)for(const[x,y,r]of BULK[o.k])yield{x:o.x+x,y:o.y+y,r};
-  if(S.ex&&S.ex.st&&S.ex.st.n===7){const o=S.ex.st.at[7];yield{x:o.x,y:o.y-26,r:58};if(S.yeti.on&&!S.ex.st.end)yield{x:S.yeti.x,y:S.yeti.y,r:15}}
+  if(S.ex&&S.ex.st){const q=S.ex.st;for(const o of S.ex.caves)yield{x:o.x,y:o.y-26,r:58};if(q.n===ZW&&!q.end){const o=q.at[ZW];yield{x:S.yeti.x,y:S.yeti.y,r:15};for(const m of kin(q))yield{x:o.x+m.x,y:o.y+m.y+8,r:10}}}
   if(S.ex)for(const o of S.ex.camps){yield{x:o.x,y:o.y,r:44};for(const[x,y,r]of YARD)yield{x:o.x+x,y:o.y+y,r}}
 }
 function bump(o,r){
@@ -424,7 +438,7 @@ function patrol(e,dt){
 function lose(i,how){if(S.over>=0)return;S.over=1-i;S.why={i,how};snd('yeti')}
 function yeti(dt){
   const y=S.yeti;y.t-=dt;for(const p of S.players)p.yw-=dt;
-  if(S.ex&&S.ex.st&&S.ex.st.n===7)return; // vor seiner Höhle wartet er
+  if(S.ex&&S.ex.st&&S.ex.st.n>=ZL)return; // jetzt ist er zu Hause
   if(!y.on){
     if(y.t>0)return;const f=S.players[Math.random()*S.players.length|0];let w=null;
     for(let i=0;i<60&&!w;i++){const c=waypoint(false),d=dist(c,f);if(d>520&&d<1700&&S.players.every(p=>dist(c,p)>520))w=c}
@@ -533,6 +547,7 @@ function sparks(dt){
   for(const f of S.falls)f.t+=dt;S.falls=S.falls.filter(f=>f.t<1);
 }
 function step(dt){
+  if(S.ex&&S.ex.st){if(S.ex.pz)return pzTick(dt);S.ex.st.sec+=dt} // beim Rätseln steht die Welt still
   const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
   think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);yeti(dt);if(S.ex)survey(dt);else outposts(dt);crew(dt);
   for(const p of S.players){
@@ -611,6 +626,7 @@ const FINDS=[
  ['yetiruhe','Yeti','Yeti in Ruhe','Er steht nur da und schaut in die Ferne. Vielleicht genießt er die Aussicht.'],
  ['yetinacht','Yeti','Yeti bei Nacht','Zwei gelbe Augen im Dunkeln, dann der Blitz. Er hat höflich gewunken.'],
  ['yetisturm','Yeti','Yeti im Schneesturm','Unscharf, aber eindeutig. Der Sturm scheint ihm nichts auszumachen.'],
+ ['familie','Yeti','Die Yeti-Familie','Er war nie allein. Die Kleinen tragen Mützen, vermutlich aus dem Fundbüro der Station.'],
  ['wrack','Landmarken','Schiffswrack','Vor Jahrhunderten vom Eis eingeschlossen. Der Kompass zeigt immer noch nach Hause.'],
  ['wal','Landmarken','Walskelett','So weit weg vom Meer. Das Eis muss einmal viel weiter draußen begonnen haben.'],
  ['funk','Landmarken','Verlassene Funkstation','Die Schüssel dreht sich nicht mehr, aber im Kopfhörer rauscht es noch.'],
@@ -627,6 +643,8 @@ const FINDS=[
  ['log8','Logbuch der Stationen','Letzter Tag','Wer das liest: Bleibt nicht zu lange, nehmt nur Fotos mit. Und lasst ihm eine Dose Pfirsiche da.'],
  ['dose','Das Rätsel','Leere Pfirsichdose','Sauber ausgeleckt und ordentlich verschlossen. Daneben ein Abdruck, so lang wie ein Unterarm.'],
  ['schmelz','Das Rätsel','Kern mit Schmelzschichten','Für jede Woche, in der die Generatoren liefen, eine Schicht Schmelzwasser. Die Messung der Mannschaft stimmt.'],
+ ['luftbild','Das Rätsel','Das zerrissene Luftbild','Neun Teile, vom Wind verstreut. Auf der Rückseite steht: „Bitte nicht wieder zusammensetzen.“ Zu spät.'],
+ ['lied','Das Rätsel','Das Lied der Yetis','Vier Bruchstücke, ein Lied. Es klingt wie Wind, aber nur fast.'],
  ['ende1','Das Rätsel','Ende: Licht aus','Die Generatoren schweigen, das Eis wächst wieder zu. Am nächsten Morgen war die Dose leer und ordentlich verschlossen.'],
  ['ende2','Das Rätsel','Ende: Licht an','Die Stationen leuchten wieder, die Forschung geht weiter. Nachts singt nur noch der Wind.'],
  ['gruppe','Menschen','Die verschollene Gruppe','Drei Forscher, wohlauf und hungrig. Sie hatten nur falsch herum auf die Karte geschaut.']];
@@ -654,16 +672,33 @@ function wild(w,story){
     if(k==='gruppe'){const c=spot(60,12);people=[0,1,2].map(i=>person(c.x+Math.cos(i*2.1)*22,c.y+Math.sin(i*2.1)*22))}
   }
   for(const o of orders)if(o.k==='quelle')o.n=Math.max(1,sites.filter(q=>q.k==='quelle').length);
-  return{...w,turrets:[],cores:[],ammo:[],bases:[base],posts:w.posts.map(o=>({...o,side:0,gun:-1})),people,ex:{orders,sites,camps,st:story?route():null}};
-  // Weg der Geschichte: vier Stationen, dazwischen je eine Spur, am Ende die Höhle. Sie bekommt freien Platz
+  return{...w,turrets:[],cores:[],ammo:[],bases:[base],posts:w.posts.map(o=>({...o,side:0,gun:-1})),people,ex:{orders,sites,camps,...(story?route():{st:null})}};
+  // Weg der Geschichte: vier Stationen, dazwischen je eine Spur. Dazu acht Schnipsel des Luftbilds rund um die Stationen und
+  // fünf Höhlen, von denen eine bewohnt ist. Alles, was die Lösung ausmacht, wird hier jedes Mal neu gewürfelt
   function route(){
     const at=[],left=camps.map((_,i)=>i),used=[];let from=base;
     const by=(a,b)=>{for(let i=0;i<5000;i++){const u=.35+Math.random()*.3,q=(8+i/90)*T,x=(a.x+(b.x-a.x)*u+(Math.random()-.5)*2*q)/T|0,y=(a.y+(b.y-a.y)*u+(Math.random()-.5)*2*q)/T|0,p={x:(x+.5)*T,y:(y+.5)*T};
       if(x>7&&y>7&&x<W-8&&y<H-8&&ok(x,y)&&clear(p)&&dist(p,base)>9*T&&[...used,...w.posts,...w.depots,...vents,...w.sights].every(o=>dist(o,p)>7*T)){used.push(p);return p}}return spot(20,8)};
     for(let n=0;n<4;n++){left.sort((a,b)=>Math.abs(dist(camps[a],from)-58*T)-Math.abs(dist(camps[b],from)-58*T));const c=left.shift();if(n)at.push(by(from,camps[c]));at.push({c});from=camps[c]}
-    const far=left.map(i=>camps[i]).sort((a,b)=>dist(a,from)-dist(b,from))[0],cave=by(from,far),cx=cave.x/T|0,cy=cave.y/T|0;
-    for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++)if(Math.hypot(i*.85,j)<5)map[idx(cx+i,cy+j)]=SNOW;
-    return{n:0,at:[...at,cave],pick:[0,0],end:null};
+    const caves=[],free=(p,l,d)=>l.every(o=>dist(o,p)>d*T);
+    for(let i=0;i<30000&&caves.length<5;i++){const x=13+rand(W-26),y=13+rand(H-26),p={x:(x+.5)*T,y:(y+.5)*T},m={x:W*T-p.x,y:H*T-p.y},gap=46-i/900;
+      if(ok(x,y)&&free(p,camps,17)&&dist(p,base)>(38-i/2000)*T&&free(p,caves,gap)&&free(m,[p,...caves],Math.min(24,gap))&&free(p,[...used,...w.posts,...w.depots,...vents,...w.sights],6))caves.push(p)}
+    if(caves.length<3)return null;
+    for(const c of caves)for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++)if(Math.hypot(i*.85,j)<5)map[idx((c.x/T|0)+i,(c.y/T|0)+j)]=SNOW;
+    caves.forEach((c,i)=>Object.assign(c,{n:'ABCDE'[i],leer:0,seen:0}));
+    for(let n=0;n<4;n++)for(let j=0;j<2;j++){const c=camps[at[n*2].c];let p=null;
+      for(let i=0;i<4000&&!p;i++){const u=Math.random()*TAU,l=9+Math.random()*(15+i/250),x=c.x/T+Math.cos(u)*l|0,y=c.y/T+Math.sin(u)*l|0,v={x:(x+.5)*T,y:(y+.5)*T};if(x>3&&y>3&&x<W-4&&y<H-4&&ok(x,y)&&clear(v)&&dist(v,base)>8*T&&free(v,[...used,...sites],7-i/800)&&free(v,caves,8)&&free(v,[...w.posts,...w.depots,...vents,...w.sights],4))p=v}
+      p=p||spot(10,8);const u=Math.random()*TAU,l=Math.random()*5.5*T;
+      sites.push({k:'teil',id:'luftbild',g:n,x:p.x,y:p.y,c:{x:p.x+Math.cos(u)*l,y:p.y+Math.sin(u)*l,far:430},hint:0,p:0,done:0,found:0,near:0})}
+    // Rätsel: an den vier Stationen der Spur je eine andere Art, an den übrigen gemischt
+    const four=shuf(['rohr','schalt','welle','code']),more=shuf([...four]);at.forEach((v,i)=>{if(i%2===0)camps[v.c].k=four[i/2]});camps.filter(c=>!c.k).forEach((c,i)=>c.k=more[i%4]);
+    // Lied: die Töne an den Nahtstellen sind alle verschieden, deshalb passt nur eine Reihenfolge
+    const seam=shuf(upTo(5)),song=upTo(9).map(i=>i%2?0:seam[i/2]);for(let i=1;i<9;i+=2)song[i]=any(upTo(5).filter(v=>v!==song[i-1]&&v!==song[i+1]));
+    let fr;do fr=shuf(upTo(4));while(fr.every((v,i)=>v===i));
+    const turn=LEVELS.indexOf(L)>0,snake=any([[0,1,2,5,4,3,6,7,8],[0,3,6,7,4,1,2,5,8],[2,1,0,3,4,5,8,7,6],[2,5,8,7,4,1,0,3,6]]);
+    const real=rand(caves.length),home=caves[real];
+    return{caves,keep:{},pz:null,st:{n:0,at:[...at,null,null,null,home,home],pick:[0,0],end:null,real,nt:0,nf:0,tips:0,sec:0,skip:0,song,fr:fr.map(i=>song.slice(i*2,i*2+3)),
+      mix:shuf(upTo(9)),rot:upTo(9).map(()=>turn?rand(4):0),line:snake.map(i=>[75+i%3*150+(i===4?0:rand(70)-35),75+(i/3|0)*150+(i===4?0:rand(70)-35)]),kids:shuf(upTo(8)).slice(0,1+rand(3))}};
   }
 }
 function team(n){
@@ -687,65 +722,93 @@ function reveal(x,y){
 // Verlassene Station: anhalten startet den Generator, dann gibt es Wärme, Karte und eine Seite Logbuch
 function powerUp(o){
   o.p=1;o.on=1;snd('strom');burst(o.x,o.y-20,16,'#ffe09a');reveal(o.x,o.y);
-  const open=S.ex.sites.filter(q=>!q.found).sort((a,b)=>dist(a,o)-dist(b,o));open.forEach((q,i)=>{if(!i||dist(q,o)<40*T)q.found=1});
-  if(S.ex.st){if(!solve('camp',o))tell('Strom läuft, Karte ergänzt');return}
+  const open=S.ex.sites.filter(q=>!q.found&&q.k!=='teil').sort((a,b)=>dist(a,o)-dist(b,o));open.forEach((q,i)=>{if(!i||dist(q,o)<40*T)q.found=1});
+  if(S.ex.st){if(!solve('camp',o))bonus(o);return}
   const page=FINDS.find(f=>f[0].startsWith('log')&&!book[f[0]]);if(page){record(page[0]);snd('seite')}
   tell(page?'Strom läuft, Karte ergänzt. Logbuch gefunden: '+page[2]:'Strom läuft, Karte ergänzt');
 }
-/* Die Geschichte: acht Kapitel, jedes mit einem Ziel, zu dem ein Pfeil führt. Gelöste Kapitel erzählen über Funk weiter */
+// Stationen abseits der Spur helfen: Sie orten zwei Schnipsel oder schließen eine falsche Höhle aus
+function bonus(o){
+  const l=S.ex.sites.filter(q=>q.k==='teil'&&!q.done&&!q.found).sort((a,b)=>dist(a,o)-dist(b,o)).slice(0,2);l.forEach(q=>q.found=1);
+  if(l.length)return tell(l.length>1?'Strom läuft. Die Station hat zwei Schnipsel des Luftbilds geortet':'Strom läuft. Die Station hat einen Schnipsel geortet');
+  const c=S.ex.st.n<=ZH&&S.ex.caves.filter(c=>!c.leer).length>2&&ruleOut();tell(c?`Strom läuft. Laut Stationsbuch ist Höhle ${c.n} leer`:'Strom läuft, Karte ergänzt');
+}
+/* Die Geschichte: zwölf Kapitel. Bis zur letzten Station führt ein Pfeil, danach hilft nur Nachdenken */
 const STORY=[
- {k:'camp',goal:'Generator der ersten Station starten',log:[1,2],say:'Etwas singt da draußen? Das Sonar meldet ganz in der Nähe der Route etwas im Eis. Bitte freilegen.'},
- {k:'fund',id:'dose',goal:'Die Fundstelle im Eis freilegen',say:'Eine leere Pfirsichdose, und der Abdruck daneben stammt von keinem Menschen. In der nächsten Station muss mehr stehen.'},
+ {k:'camp',goal:'Generator der ersten Station starten',log:[1,2],say:'Im Funkraum hängt ein leerer Rahmen: Das Luftbild der Gegend ist zerrissen und fortgeweht. Zwei Kreise auf der Karte zeigen, wo Schnipsel liegen. Das Sonar meldet außerdem etwas im Eis.'},
+ {k:'fund',id:'dose',goal:'Die Fundstelle im Eis freilegen',say:'Eine leere Pfirsichdose, darin ein Schnipsel des Luftbilds. Der Abdruck daneben stammt von keinem Menschen. In der nächsten Station muss mehr stehen.'},
  {k:'camp',goal:'In der zweiten Station nach Antworten suchen',log:[3,4],say:'Sie haben jemanden gefüttert! Etwas Großes ist gerade auf dem Schirm. Wir brauchen ein Foto. Langsam heranfahren.'},
- {k:'yeti',goal:'Den nächtlichen Gast fotografieren',say:'Es gibt ihn wirklich. Aber warum ist die Mannschaft dann fort? Die dritte Station liegt am nächsten.'},
+ {k:'yeti',goal:'Den nächtlichen Gast fotografieren',say:'Es gibt ihn wirklich. Aber warum ist die Mannschaft dann fort? Weiter zur dritten Station.'},
  {k:'camp',goal:'In der dritten Station weiterlesen',log:[5,6],say:'Die Generatoren sollen das Eis über seiner Höhle tauen? Das lässt sich prüfen: mit einem Bohrkern.'},
- {k:'kern',id:'schmelz',goal:'Einen Bohrkern ziehen und die Messung prüfen',say:'Schmelzwasser, Schicht für Schicht. Sie hatten recht. Bleibt die letzte Frage: Was haben sie getan?'},
- {k:'camp',goal:'Die letzten Seiten in der vierten Station finden',log:[7,8],say:'Sie sind freiwillig gegangen, seinetwegen. Und jetzt laufen die Generatoren wieder. Seine Höhle ist ganz nah. Was nun geschieht, entscheidet ihr dort draußen.'},
- {k:'cave',goal:'Zur Höhle fahren und entscheiden'}];
+ {k:'kern',id:'schmelz',goal:'Einen Bohrkern ziehen und die Messung prüfen',say:'Schmelzwasser, Schicht für Schicht. Sie hatten recht. Bleibt die Frage: Was haben sie getan?'},
+ {k:'camp',goal:'Die letzten Seiten in der vierten Station finden',log:[7,8],say:'Sie sind freiwillig gegangen, seinetwegen. Wo seine Höhle liegt, haben sie nirgends notiert. Nur das zerrissene Luftbild zeigt es. Wir brauchen alle neun Teile.'},
+ {k:'teile',goal:'Alle Teile des Luftbilds im Schnee finden',say:'Das sind alle neun! Setzt das Luftbild zusammen.'},
+ {k:'bild',goal:'Das Luftbild in den Notizen zusammensetzen',say:q=>`${S.ex.caves.length===5?'Fünf':'Mehrere'} Höhlen kommen infrage, sie stehen jetzt auf der Karte in den Notizen. Welche passt zum Luftbild? Einen Pfeil gibt es diesmal nicht.`},
+ {k:'hoehle',goal:'Die Höhle vom Luftbild auf der Karte erkennen und hinfahren',say:'Das ist sie, das Gelände stimmt! Drinnen glimmen Augen, aber niemand traut sich heraus. Haltet vor der Höhle an und spielt ihnen ihr Lied vor.'},
+ {k:'lied',goal:'Vor der Höhle anhalten und das Lied spielen',say:q=>`Er ist nicht allein! Auf dem Türschild der Station standen ihre Namen: ${q.kids.map(i=>KIDS[i]).join(', ').replace(/, ([^,]*)$/,' und $1')}. Links: Strom aus und Pfirsiche dalassen, wie die Mannschaft. Rechts: Strom anlassen und weiterforschen. Haltet im Kreis eurer Wahl an.`},
+ {k:'cave',goal:'Vor der Höhle entscheiden'}];
 let radio=[],lastRadio='';
 // neu: Was vom vorigen Kapitel noch aussteht, ist überholt und steht im Tagebuch
 function funk(h,t,wait=0,neu=0){emit({k:'t',h,t,w:wait,n:neu});if(neu)radio=[];radio.push({h,t,w:wait,s:3+t.length/16})}
 function radioTick(dt){const q=radio[0];if(!q)return;if(q.w>0){q.w-=dt;return}if(!q.on){q.on=1;lastRadio=q.h+': '+q.t;play('funk')}if((q.s-=dt)<=0)radio.shift()}
-function opening(){radio=[];lastRadio='';radio.push({h:'Funkspruch der Basis',w:1.2,s:11,t:'Hier draußen standen acht Forschungsstationen. Vor einem Jahr sind alle gleichzeitig verstummt, die Mannschaft ist fort. Findet heraus, was geschehen ist.'},{h:'Funkspruch der Basis',w:0,s:7,t:'Der goldene Pfeil führt zur ersten Station. Haltet dort an, um den Generator zu starten.'})}
-const goalOf=()=>{const q=S.ex.st;if(!q||q.end)return null;const v=q.at[q.n];return STORY[q.n].k==='yeti'?S.yeti.on?S.yeti:null:v.c!==undefined?S.ex.camps[v.c]:v};
+function opening(){radio=[];lastRadio='';radio.push({h:'Funkspruch der Basis',w:1.2,s:11,t:'Hier draußen standen acht Forschungsstationen. Vor einem Jahr sind alle gleichzeitig verstummt, die Mannschaft ist fort. Findet heraus, was geschehen ist.'},{h:'Funkspruch der Basis',w:0,s:7,t:'Der goldene Pfeil führt zur ersten Station. Haltet dort an und bringt den Generator in Gang.'})}
+const goalOf=p=>{const q=S.ex.st;if(!q||q.end)return null;const v=q.at[q.n];
+  if(q.n===ZT){const l=S.ex.sites.filter(o=>o.k==='teil'&&!o.done).map(o=>o.found?o:o.c).sort((a,b)=>dist(a,p)-dist(b,p));return l[0]||null}if(!v)return null;
+  return STORY[q.n].k==='yeti'?S.yeti.on?S.yeti:null:v.c!==undefined?S.ex.camps[v.c]:v};
 function chapter(n){
   const q=S.ex.st,E=S.ex,c=STORY[n],v=q.at[n];q.n=n;
   if(c.id)E.sites.push({k:c.k,id:c.id,x:v.x,y:v.y,p:0,done:0,found:1,near:0});
   if(c.k==='yeti')Object.assign(S.yeti,{on:true,x:v.x,y:v.y,t:90,path:null,rest:2});
+  if(c.k==='hoehle')for(const o of E.caves)reveal(o.x,o.y);
+  if(c.k==='lied')S.yeti.on=false;
   if(c.k==='cave')Object.assign(S.yeti,{on:true,x:v.x,y:v.y+44,a:0,path:null,rest:9});
+  if(c.k==='bild')openPz('bild');
   // Schon auf eigene Faust gestartete Stationen zählen nicht noch einmal, dann geht es zur nächsten dunklen
   if(c.k==='camp'&&E.camps[v.c].on){const p=S.players[0],l=E.camps.map((o,i)=>i).filter(i=>!E.camps[i].on&&!q.at.some((a,j)=>j>n&&a.c===i)).sort((a,b)=>dist(E.camps[a],p)-dist(E.camps[b],p));if(l.length)v.c=l[0];else solve('camp',E.camps[v.c],0)}
 }
 function solve(k,o,neu=1){
   const q=S.ex.st,c=STORY[q.n];if(!c||c.k!==k||q.end||k==='camp'&&S.ex.camps[q.at[q.n].c]!==o)return false;
   let w=k==='yeti'?4.6:1.4;
+  if(k==='fund')q.nt++;if(k==='bild')record('luftbild');if(k==='lied'){record('lied');record('familie')}
+  if(k==='camp'){S.ex.sites.forEach(o=>{if(o.k==='teil'&&o.g===q.n/2)o.hint=1});q.nf++}
   if(c.log){for(const i of c.log){const f=FINDS.find(f=>f[0]==='log'+i);record(f[0]);funk('Logbuch, '+f[2],f[3],w,neu);w=.4;neu=0}snd('seite')}
-  snd('auftrag');funk('Funkspruch der Basis',c.say,w,neu);chapter(q.n+1);return true;
+  snd('auftrag');funk('Funkspruch der Basis',typeof c.say==='string'?c.say:c.say(q),w,neu);chapter(q.n+1);return true;
 }
 // Finale: links Strom aus und Pfirsiche dalassen, rechts Strom anlassen. Wer im Kreis anhält, entscheidet
 const CHOICE=[-135,135],CHOICER=62;
 function finale(dt,live){
-  const q=S.ex.st,o=q.at[7],y=S.yeti;
+  const q=S.ex.st,o=q.at[ZW],y=S.yeti;
   if(q.end){q.end.t-=dt;y.walk+=46*dt;if(q.end.k===0){y.a=Math.PI/2;y.y-=16*dt;if(q.end.t<5.4)y.on=false}else{y.a=0;y.x+=52*dt}if(q.end.t<=0)S.over=0;return}
-  if(!q.told&&live.some(p=>dist(p,o)<420)){q.told=1;funk('Funkspruch der Basis','Da ist er. Links: Strom aus und ihm Pfirsiche dalassen, wie die Mannschaft. Rechts: Strom anlassen und weiterforschen. Haltet im Kreis eurer Wahl an.')}
   CHOICE.forEach((x,i)=>{
     const n=live.filter(p=>Math.hypot(p.x-o.x-x,p.y-o.y-70)<CHOICER&&Math.hypot(p.vx,p.vy)<28).length,old=q.pick[i];if(q.end)return;q.pick[i]=clamp(old+(n?dt/3:-dt/2),0,1);
     if(n&&Math.floor(old*6)!==Math.floor(q.pick[i]*6))snd('crank',Math.floor(q.pick[i]*6));
     if(q.pick[i]>=1){q.end={k:i,t:8};if(i===0){S.ex.camps.forEach(c=>{c.on=0;c.p=0});snd('aus')}else snd('strom');const id='ende'+(i+1);record(id);funk(i?'Strom an':'Strom aus',FINDS.find(f=>f[0]===id)[3],1,1)}
   });
 }
+// Schnipsel aufsammeln und Höhlen besuchen
+function trail(E,q,live){
+  const slow=p=>Math.hypot(p.vx,p.vy)<28;
+  for(const o of E.sites)if(o.k==='teil'&&!o.done)for(const p of live){const d=dist(p,o);if(d<260)o.found=o.near=1;
+    if(d<38){o.done=1;q.nt++;snd('papier');snd('sicht');burst(o.x,o.y,10,'#fbfaf5');tell(`Teil des Luftbilds gefunden: ${q.nt} von ${PIECES}`);break}}
+  if(q.n===ZT&&q.nt>=PIECES)return solve('teile');
+  E.caves.forEach((o,i)=>{for(const p of live){if(dist(p,o)>175)continue;
+    if(q.n===ZH){if(i===q.real)return solve('hoehle');if(!o.leer){o.leer=1;snd('falsch');funk('Höhle '+o.n,'Leer, nur Schnee und ein alter Handschuh. Vergleicht das Gelände noch einmal mit dem Luftbild.',.3,1)}}
+    else if(q.n<ZH&&!o.seen){o.seen=1;say(p,`Höhle ${o.n}. Im Dunkeln rührt sich nichts`)}}});
+  if(q.n===ZL){const o=q.at[ZL],l=live.filter(p=>dist(p,o)<190);if(!l.length)q.skip=0;else if(!q.skip&&l.some(slow))openPz('lied')}
+}
 function survey(dt){
   const E=S.ex,live=S.players.filter(p=>!(p.dead>0));
+  if(E.st)trail(E,E.st,live);
   for(const o of E.sites){
-    let n=0;for(const p of live){const d=dist(p,o);if(d<330)o.found=o.near=1;
+    if(o.k==='teil')continue;let n=0;for(const p of live){const d=dist(p,o);if(d<330)o.found=o.near=1;
       if(!o.done&&d<(o.k==='quelle'?74:62)){if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um zu bohren':'Anhalten, um es freizulegen')}}
     if(o.done||!n)continue;const old=o.p;o.p+=n*dt/LONG[o.k];
     if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k],Math.floor(o.p*LONG[o.k]*2));burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd(o.k);burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
   }
-  if(E.st&&E.st.n===7)finale(dt,live);
-  for(const o of E.camps){if(o.on||E.st&&E.st.end)continue;let n=0;for(const p of live)if(dist(p,o)<YARDR){if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}
-    if(!n)continue;const old=o.p;o.p+=n*dt/3;if(Math.floor(old*7)!==Math.floor(o.p*7))snd('crank',Math.floor(o.p*7));if(o.p>=1)powerUp(o)}
+  if(E.st&&E.st.n===ZW)finale(dt,live);
+  for(const o of E.camps){if(o.on||E.st&&E.st.end)continue;let n=0,by=0;for(const p of live)if(dist(p,o)<YARDR){by++;if(o.skip)continue;if(Math.hypot(p.vx,p.vy)<28)n++;else if(!(p.noteT>0)&&o.p<=0)say(p,'Verlassene Station: anhalten, um den Generator zu starten')}
+    if(!by)o.skip=0;if(!n)continue;const old=o.p;o.p+=n*dt/(E.st?1.2:3);if(Math.floor(old*7)!==Math.floor(o.p*7))snd('crank',Math.floor(o.p*7));if(o.p>=1){if(E.st){o.p=0;return openPz(o.k,E.camps.indexOf(o))}powerUp(o)}}
   for(const o of S.sights)if(!o.seen&&live.some(p=>dist(p,o)<190)){o.seen=1;if(!haul.includes(o.k)){record(o.k);snd('sicht');tell('Entdeckt: '+titleOf(o.k))}}
   for(const p of live)for(const d of S.depots)if(d.hp>0&&dist(p,d)<42){d.hp=0;burst(d.x,d.y,16,'#b97b43');snd('crate');say(p,p.hp<99?'Vorratskiste: Tee wärmt dich auf, Ersatzteile reparieren dein Fahrzeug':'Vorratskiste: Heißer Tee wärmt dich auf');p.heat=Math.min(100,p.heat+45);p.hp=Math.min(100,p.hp+40)}
   // Zu zweit dicht beieinander kühlt niemand aus, der Wärmere hilft dem Kälteren
@@ -754,7 +817,7 @@ function survey(dt){
 }
 function ping(p,old){
   const hit=o=>{const d=Math.hypot(o.x-p.wx,o.y-p.wy);return S.storm.k<.5&&d>=old&&d<p.wave&&d<PING};
-  for(const o of S.ex.sites)if(!o.found&&hit(o)){o.found=1;if(!(p.noteT>0))say(p,'Das Sonar meldet ein Forschungsziel')}
+  for(const o of S.ex.sites)if(!o.found&&hit(o)&&(o.k!=='teil'||Math.hypot(o.x-p.wx,o.y-p.wy)<640)){o.found=1;if(!(p.noteT>0))say(p,o.k==='teil'?'Das Sonar meldet einen Schnipsel in der Nähe':'Das Sonar meldet ein Forschungsziel')}
   if(S.yeti.on&&hit(S.yeti))p.blip={x:S.yeti.x,y:S.yeti.y,t:2.6};else for(const h of S.people)if(hit(h))p.blip={x:h.x,y:h.y,t:2.6};
   if(p.wave>PING)p.wave=0;
 }
@@ -764,7 +827,7 @@ function photo(p){
   const w=p.a+p.ta,y=S.yeti;flash(p.x+Math.cos(w)*34,p.y+Math.sin(w)*34);snd('photo');
   if(!y.on||dist(p,y)>520)return;const d=dist(p,y),q=Math.abs(angd(w,Math.atan2(y.y-p.y,y.x-p.x)));
   if(q>LENS)return say(p,'Der Yeti war nicht im Bild');if(d>FAR)return say(p,'Zu weit weg, langsam näher heran');if(!sight(p,y))return say(p,'Da ist etwas im Weg');
-  const id=S.storm.k>.5?'yetisturm':dark()>.6?'yetinacht':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');develop(id,p.i,{x:y.x,y:y.y,a:y.a,walk:y.walk});tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
+  const id=S.ex.st&&S.ex.st.n===ZW?'familie':S.storm.k>.5?'yetisturm':dark()>.6?'yetinacht':y.rest>0?'yetiruhe':'yetigang';record(id);snd('bild');develop(id,p.i,{x:y.x,y:y.y,a:y.a,walk:y.walk});tell('Ins Tagebuch: '+titleOf(id));advance('yeti');
 }
 /* Das fertige Yeti-Foto: Die Szene wird aus der Nähe neu gezeichnet, ohne Anzeigen und ohne das Fahrzeug des Fotografen.
    Es erscheint groß als Abzug und bleibt im Tagebuch, je Eintrag das neueste. Online zeichnet jeder sein Bild selbst. */
@@ -785,8 +848,9 @@ function drawPic(w,h){
   g.strokeStyle='#17212b33';g.lineWidth=1;g.strokeRect(16,16,PW,PH);g.fillStyle='#22384c';g.font='italic 700 25px system-ui';g.textAlign='center';g.fillText(pic.title,PW/2+16,PH+59);g.textAlign='left';g.restore();
 }
 const wrap=(t,w)=>{const l=[''];for(const a of t.split(' ')){const b=l[l.length-1],c=b?b+' '+a:a;if(b&&g.measureText(c).width>w)l.push(a);else l[l.length-1]=c}return l};
+let boxEnd=0;
 function chapterBox(vx){
-  const q=S.ex.st;g.font='600 13px system-ui';const l=q.end?['Danke, Funkstille.']:wrap(STORY[q.n].goal,138);box(vx+14,70,158,28+l.length*16,'#0c1826cc');
+  const q=S.ex.st;g.font='600 13px system-ui';const l=q.end?['Danke, Funkstille.']:wrap(STORY[q.n].goal,138),x=q.n<=ZT?`Luftbild ${q.nt}/${PIECES}, Lied ${q.nf}/4`:'',h=28+l.length*16+(x?20:0);boxEnd=70+h;box(vx+14,70,158,h,'#0c1826cc');if(x){g.fillStyle='#ffd98a';g.font='600 12px system-ui';g.fillText(x,vx+24,60+h)}
   g.fillStyle='#ffd23f';g.font='700 12px system-ui';g.fillText(q.end?'Ende':`Kapitel ${q.n+1} von ${STORY.length}`,vx+24,88);g.fillStyle='#fff';g.font='600 13px system-ui';l.forEach((t,i)=>g.fillText(t,vx+24,105+i*16));
 }
 // Funkspruch: auf dem Computer unten, bei Touch oben zwischen Anzeigen und Karte. Liefert die Höhe, damit Meldungen ausweichen
@@ -803,7 +867,7 @@ function orderList(vx){
 }
 // Gelber Pfeil zum nächsten bekannten Ziel
 function guide(p,vx,vw,vh){
-  if(p.dead>0)return;const G=goalOf();if(S.ex.st&&(!G||dist(p,G)<230))return;let n=G,d=G?dist(p,G):1e9;if(!G)for(const o of S.ex.sites)if(o.found&&!o.done&&dist(p,o)<d){d=dist(p,o);n=o}if(!n||d<230)return;
+  if(p.dead>0)return;const G=goalOf(p);if(S.ex.st&&(!G||dist(p,G)<(G.far||230)))return;let n=G,d=G?dist(p,G):1e9;if(!G)for(const o of S.ex.sites)if(o.found&&!o.done&&dist(p,o)<d){d=dist(p,o);n=o}if(!n||d<230)return;
   const a=Math.atan2(n.y-p.y,n.x-p.x),R=Math.min(vw,vh)*.3;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);if(G){g.rotate(a);const u=2*Math.sin(time*5);poly([[23+u,0],[-10+u,-16],[-3+u,0],[-10+u,16]],'#17212b');poly([[18+u,0],[-6+u,-11.5],[0+u,0],[-6+u,11.5]],'#ffd23f');g.restore();return}circ(0,0,12,'#17212b');g.fillStyle='#ffd23f';g.font='800 15px system-ui';g.textAlign='center';g.fillText('?',0,5.4);g.textAlign='left';g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#ffd23f');g.restore();
 }
 function openBook(){
@@ -831,6 +895,209 @@ async function fullscreen(){
 }
 $('bfs').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);$('bfs').onclick=fullscreen;for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,fsLabel);
 $('b6').onclick=openBook;$('bx').onclick=closeBook;
+
+/* ---------- Rätsel: jede Partie neu gewürfelt. Der Stand liegt in S.ex.pz, online rechnet der Gastgeber ---------- */
+const ZT=7,ZB=8,ZH=9,ZL=10,ZW=11,PIECES=9; // Kapitel: Teile suchen, Bild legen, Höhle finden, Lied spielen, Wahl
+const rand=n=>Math.random()*n|0,shuf=l=>{for(let i=l.length-1;i>0;i--){const j=rand(i+1);[l[i],l[j]]=[l[j],l[i]]}return l},upTo=n=>Array.from({length:n},(_,i)=>i);
+const SIGNS=['Kreis','Dreieck','Quadrat','Stern','Raute','Kreuz'],SCOL=['#ffd23f','#ff8a3d','#5fb4ff','#f07cc4','#4dffcf','#e8f2f8'];
+function signAt(i,x,y,r){
+  const at=(n,f)=>upTo(n).map(k=>{const[q,l]=f(k);return[x+Math.cos(q)*l,y+Math.sin(q)*l]}),U=-Math.PI/2;
+  if(i===0){circ(x,y,r,'#17212b');return circ(x,y,r*.8,SCOL[0])}
+  const f=s=>i===1?at(3,k=>[U+k*TAU/3,r*1.12*s]).map(([a,b])=>[a,b+r*.15]):i===2?at(4,k=>[U/2+k*TAU/4,r*1.2*s]):i===3?at(10,k=>[U+k*TAU/10,(k%2?r*.52:r*1.12)*s]):i===4?[[x,y-r*1.1*s],[x+r*.78*s,y],[x,y+r*1.1*s],[x-r*.78*s,y]]:[[-.36,-1],[.36,-1],[.36,-.36],[1,-.36],[1,.36],[.36,.36],[.36,1],[-.36,1],[-.36,.36],[-1,.36],[-1,-.36],[-.36,-.36]].map(([a,b])=>[x+a*r*(s<1?.86:1),y+b*r*(s<1?.86:1)]);
+  poly(f(1),'#17212b');poly(f(i===1||i===3?.7:.79),SCOL[i]);
+}
+// Leitungen: vier Bits je Kachel, Norden, Osten, Süden, Westen
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]],turnM=(m,n)=>(m<<n|m>>4-n)&15;
+const step4=(i,d,n)=>{const x=i%n+DIRS[d][0],y=(i/n|0)+DIRS[d][1];return x<0||y<0||x>=n||y>=n?-1:y*n+x};
+function powered(q){
+  const on=Array(q.n*q.n).fill(0),l=[q.src];on[q.src]=1;
+  while(l.length){const i=l.pop();for(let d=0;d<4;d++){const j=q.m[i]>>d&1?step4(i,d,q.n):-1;if(j>=0&&!on[j]&&q.m[j]>>(d+2&3)&1){on[j]=1;l.push(j)}}}
+  return on;
+}
+function press(q,i){q.s[i]^=1;for(const j of[i,...upTo(4).map(d=>step4(i,d,q.n))])if(j>=0)q.a[j]^=1}
+const DIAL=[['Frequenz',7],['Stärke',6],['Versatz',8],['Oberton',5]];
+const waveAt=(p,x)=>(.34+.1*p[1])*Math.sin(TAU*(1.4+p[0]*.55)*x+p[2]*TAU/8)+(p[3]||0)*.07*Math.sin(TAU*(1.4+p[0]*.55)*3*x);
+const marks=(g,c)=>{const hit=g.filter((v,i)=>c[i]===v).length;return[hit,g.filter(v=>c.includes(v)).length-hit]};
+const MAKE={
+  rohr(lv){
+    const n=[4,5,5,6][lv],s=Array(n*n).fill(0),src=rand(n*n),l=[src],seen=new Set(l);
+    while(seen.size<n*n){const i=l[Math.random()<.6?l.length-1:rand(l.length)],d=shuf([0,1,2,3]).find(d=>{const j=step4(i,d,n);return j>=0&&!seen.has(j)});
+      if(d===undefined){l.splice(l.indexOf(i),1);continue}const j=step4(i,d,n);s[i]|=1<<d;s[j]|=1<<(d+2&3);seen.add(j);l.push(j)}
+    return{n,src,s,m:s.map(v=>turnM(v,rand(4))),lk:Array(n*n).fill(0)};
+  },
+  schalt(lv){const n=[3,3,4,4][lv],q={n,a:Array(n*n).fill(1),s:Array(n*n).fill(0),h:-1};shuf(upTo(n*n)).slice(0,[3,4,5,6][lv]).forEach(i=>press(q,i));return q},
+  welle(lv){const z=DIAL.slice(0,lv?4:3).map(d=>rand(d[1]));return{z,p:z.map((v,i)=>(v+1+rand(DIAL[i][1]-1))%DIAL[i][1])}},
+  code(lv){const z=lv?6:5;return{z,c:shuf(upTo(z)).slice(0,lv?4:3),g:[],e:[],rev:0}},
+  bild(lv,st){return{o:[...st.mix],r:[...st.rot],sel:-1}},
+  lied(lv,st){return{song:st.song,fr:st.fr,at:0,h:-1}}};
+const DONE={rohr:q=>powered(q).every(Boolean),schalt:q=>q.a.every(Boolean),welle:q=>q.p.every((v,i)=>v===q.z[i]),code:q=>q.g.length>0&&marks(q.g[q.g.length-1],q.c)[0]===q.c.length,bild:q=>q.o.every((v,i)=>v===i&&!q.r[i]),lied:q=>q.at>=q.song.length};
+const RTXT={
+  rohr:['Leitungen zum Generator','Dreh die Kacheln, bis alle Leitungen Strom haben. Der Blitz ist der Generator.'],
+  schalt:['Sicherungskasten','Schalte alle Lampen ein. Jeder Schalter wirkt auch auf die Nachbarn oben, unten, links und rechts.'],
+  welle:['Notruf-Frequenz','Stell die Regler so ein, dass deine türkise Welle genau auf der gelben liegt. Dann springt der Generator an.'],
+  code:['Zeichenschloss','Finde die richtigen Zeichen in der richtigen Reihenfolge, keines kommt doppelt vor. Voller Punkt: Zeichen und Platz stimmen. Ring: Zeichen stimmt, Platz nicht.'],
+  bild:['Das zerrissene Luftbild','Tippe zwei Teile an, um sie zu tauschen. Tippe dasselbe Teil zweimal an, um es zu drehen. Die rote Linie verbindet alle Teile.'],
+  lied:['Das Lied der Yetis','Vier Bruchstücke, vom Wind verweht. Der letzte Ton eines Stücks ist zugleich der erste des nächsten. Spiel das ganze Lied, gemeinsame Töne nur einmal.']};
+function makePz(k,lv,st){let q;do q=MAKE[k](lv,st);while(DONE[k](q)&&k!=='bild');return{k,ok:0,...q}}
+function openPz(k,camp=-1){
+  const E=S.ex,key=camp<0?k:'c'+camp,lv=clamp(LEVELS.indexOf(L)+(E.camps.filter(c=>c.on).length>1?1:0),0,3);
+  E.pz=E.keep[key]||{...makePz(k,lv,E.st),camp,key};delete E.keep[key];snd('klick');
+}
+// Felder zum Antippen im Raster 480 x 480: [x, y, Breite, Höhe]
+const grid=(n,m=16)=>upTo(n*n).map(i=>{const s=(480-m*2)/n;return[m+i%n*s,m+(i/n|0)*s,s,s]});
+function cells(q){
+  if(q.k==='rohr'||q.k==='schalt')return grid(q.n);if(q.k==='bild')return grid(3,15);
+  if(q.k==='welle'){const w=448/q.p.length;return q.p.flatMap((_,i)=>[0,1].map(j=>[16+i*w+3+j*(w/2-1),378,w/2-5,76]))}
+  if(q.k==='code'){const w=448/(q.z+1);return upTo(q.z+1).map(i=>[16+i*w+3,404,w-6,62])}
+  return upTo(5).map(i=>[16+i*89.6+3,366,83.6,98]);
+}
+// Alle Züge laufen hier durch, auch die des Gasts
+const act=m=>{if(online==='guest'&&connected)sendE({k:'z',m});else doMove(m)};
+function doMove(m){
+  const E=S&&S.ex;if(!E||!E.st||S.over>=0)return;let q=E.pz;
+  if(m.t==='bild'){if(!q&&E.st.n===ZB)openPz('bild');return}
+  if(m.t==='hoehle'){if(!q&&E.st.n===ZH){E.st.tips++;const o=ruleOut();if(o)funk('Funkspruch der Basis',`Höhle ${o.n} scheidet aus, dort passt das Gelände nicht zum Luftbild.`,.4,1)}return}
+  if(!q||q.ok)return;
+  if(m.t==='weg'){E.pz=null;E.keep[q.key]=q;if(q.camp>=0)Object.assign(E.camps[q.camp],{skip:1,p:0});else E.st.skip=1;return}
+  if(m.t==='tip'){E.st.tips++;hint(q);snd('klick')}
+  else{
+    const i=m.i;if(!(i>=0&&i<cells(q).length))return;
+    if(q.k==='rohr'){if(q.lk[i])return;q.m[i]=turnM(q.m[i],1);snd('klick')}
+    else if(q.k==='schalt'){press(q,i);q.h=-1;snd('schalter')}
+    else if(q.k==='welle'){const j=i>>1,n=DIAL[j][1];q.p[j]=(q.p[j]+(i&1?1:n-1))%n;snd('klick')}
+    else if(q.k==='code'){
+      if(i===q.z)q.e.pop();else if(q.e.includes(i))q.e=q.e.filter(v=>v!==i);else q.e.push(i);snd('klick');
+      if(q.e.length===q.c.length){q.g.push(q.e);q.e=[];if(!DONE.code(q))snd('falsch')}
+    }else if(q.k==='bild'){
+      if(q.sel<0)q.sel=i;else if(q.sel===i){q.r[i]=(q.r[i]+1)%4}else{const j=q.sel;[q.o[i],q.o[j]]=[q.o[j],q.o[i]];[q.r[i],q.r[j]]=[q.r[j],q.r[i]];q.sel=-1}
+      snd('papier');
+    }else{q.h=-1;snd('ton',i);if(q.song[q.at]===i)q.at++;else{q.bad=.6;q.at=q.song[0]===i?1:0}}
+  }
+  if(DONE[q.k](q)){q.ok=1.7;q.sel=-1;snd('geloest')}
+}
+function hint(q){
+  if(q.k==='rohr'){const i=shuf(upTo(q.m.length)).find(i=>q.m[i]!==q.s[i]);if(i!==undefined){q.m[i]=q.s[i];q.lk[i]=1}}
+  else if(q.k==='schalt')q.h=q.s.indexOf(1);
+  else if(q.k==='welle'){const i=q.p.findIndex((v,i)=>v!==q.z[i]);if(i>=0)q.p[i]=q.z[i]}
+  else if(q.k==='code')q.rev=Math.min(q.c.length,q.rev+1);
+  else if(q.k==='bild'){const i=q.o.findIndex((v,i)=>v!==i||q.r[i]);if(i>=0){const j=q.o.indexOf(i);[q.o[i],q.o[j]]=[q.o[j],q.o[i]];q.r[j]=q.r[i];q.r[i]=0}q.sel=-1}
+  else q.h=q.song[q.at];
+}
+function ruleOut(){const E=S.ex,o=shuf(E.caves.filter((c,i)=>i!==E.st.real&&!c.leer))[0];if(o)o.leer=1;return o}
+function pzTick(dt){
+  const E=S.ex,q=E.pz;E.st.sec+=dt;if(q.bad>0)q.bad-=dt;if(!q.ok)return;
+  if((q.ok-=dt)>0)return;E.pz=null;for(const p of S.players)p.cd=.7;
+  if(q.camp>=0)powerUp(E.camps[q.camp]);else solve(q.k);
+}
+/* Luftbild: die echte Landschaft rund um die gesuchte Höhle, mit roter Linie durch alle neun Teile */
+let pho=null;
+function foto(){
+  if(pho&&pho.S===S)return pho.c;
+  const c=document.createElement('canvas'),q=c.getContext('2d'),st=S.ex.st,o=S.ex.caves[st.real],x=(o.x/T|0)-12,y=(o.y/T|0)-12,k=450/(24*T),main=g;c.width=c.height=450;
+  q.scale(k,k);q.translate(-x*T,-y*T);for(const _ of area(q,x-2,y-2,x+25,y+25));
+  const by=v=>v.x>(x-2)*T&&v.y>(y-2)*T&&v.x<(x+26)*T&&v.y<(y+26)*T;
+  g=q;try{vents.filter(by).forEach(ventAt);S.posts.filter(by).forEach(outpost);S.ex.camps.filter(by).forEach(v=>campAt({...v,on:0,p:0}));S.sights.filter(by).forEach(sightAt)}finally{g=main}
+  q.setTransform(1,0,0,1,0,0);q.fillStyle='rgba(222,196,140,.16)';q.fillRect(0,0,450,450);
+  const P=st.line;q.lineCap=q.lineJoin='round';for(const[s,w]of[['#fff9',9],['#d8362b',4.5]]){q.strokeStyle=s;q.lineWidth=w;q.beginPath();q.moveTo(...P[0]);for(let i=1;i<P.length-1;i++)q.quadraticCurveTo(...P[i],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);q.lineTo(...P[P.length-1]);q.stroke();q.beginPath();q.moveTo(209,209);q.lineTo(241,241);q.moveTo(241,209);q.lineTo(209,241);q.stroke()}
+  q.strokeStyle='#fbfaf5';q.lineWidth=14;q.strokeRect(0,0,450,450);
+  pho={S,c};return c;
+}
+function pieceAt(i,r,x,y,s){g.save();g.translate(x+s/2,y+s/2);g.rotate(r*Math.PI/2);g.drawImage(foto(),i%3*150,(i/3|0)*150,150,150,-s/2,-s/2,s,s);g.restore()}
+/* Anzeige des Rätsels */
+let cur=0,curOn=false,rzOld=null,padOld=0;const rc=$('rc');
+function drawRz(){
+  const q=S&&S.ex&&S.ex.pz,on=!!q&&!paused&&S.over<0,key=on?q.key:null;
+  if(key!==rzOld){rzOld=key;$('rz').hidden=!on;for(const k in keys)keys[k]=false;stick.l=stick.r=null;padOld=63;if(on){cur=0;curOn=false;$('rt').textContent=RTXT[q.k][0];$('rp').textContent=RTXT[q.k][1]}}
+  if(!on)return;
+  const t=q.ok?'Gelöst!':q.k==='code'?`Versuch ${q.g.length+1}`:q.k==='lied'?(q.bad>0?'Das war ein falscher Ton. Noch einmal von vorn.':`${q.at} von ${q.song.length} Tönen`):q.k==='rohr'?`${powered(q).filter(Boolean).length} von ${q.n*q.n} Kacheln unter Strom`:q.k==='schalt'?`${q.a.filter(Boolean).length} von ${q.n*q.n} Lampen an`:'';
+  if($('rm').textContent!==t)$('rm').textContent=t;$('rtip').disabled=$('rweg').disabled=q.ok>0;
+  const main=g,C=cells(q);g=rc.getContext('2d');g.setTransform(2,0,0,2,0,0);box(0,0,480,480,'#0f2031');g.lineCap=g.lineJoin='round';
+  try{PAINT[q.k](q,C)}finally{
+    if(curOn&&!q.ok){const[x,y,w,h]=C[Math.min(cur,C.length-1)];g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(x+2,y+2,w-4,h-4)}
+    if(q.ok){g.strokeStyle='#4dffcf';g.lineWidth=8;g.strokeRect(4,4,472,472)}g=main}
+  // Gamepad: Steuerkreuz oder Stick, A wählt, B schließt
+  let b=0;for(const p of navigator.getGamepads?.()||[])if(p){const d=n=>p.buttons[n]?.pressed;[d(12)||p.axes[1]<-.6,d(13)||p.axes[1]>.6,d(14)||p.axes[0]<-.6,d(15)||p.axes[0]>.6,d(0),d(1)].forEach((v,i)=>{if(v)b|=1<<i})}
+  const neu=b&~padOld;padOld=b;['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'].forEach((k,i)=>{if(neu>>i&1)pzKey(k)});
+}
+const PAINT={
+  rohr(q,C){const on=powered(q);C.forEach(([x,y,s],i)=>{
+    box(x+2,y+2,s-4,s-4,q.lk[i]?'#24513f':'#1d3850');const cx=x+s/2,cy=y+s/2,c=on[i]?'#ffd23f':'#7f93a3';
+    for(const[k,w]of[['#0c1826',s*.27],[c,s*.15]]){g.strokeStyle=k;g.lineWidth=w;g.beginPath();for(let d=0;d<4;d++)if(q.m[i]>>d&1){g.moveTo(cx,cy);g.lineTo(cx+DIRS[d][0]*(s/2-3),cy+DIRS[d][1]*(s/2-3))}g.stroke()}
+    const n=[0,1,2,3].filter(d=>q.m[i]>>d&1).length;if(i===q.src){circ(cx,cy,s*.31,'#0c1826');g.save();g.translate(cx,cy);g.scale(s/76,s/76);bolt('#ffd23f');g.restore()}else if(n===1){circ(cx,cy,s*.23,'#0c1826');circ(cx,cy,s*.17,on[i]?'#fff0b0':'#4b6275')}})},
+  schalt(q,C){C.forEach(([x,y,s],i)=>{const cx=x+s/2,cy=y+s/2;box(x+4,y+4,s-8,s-8,q.a[i]?'#3b5a3e':'#1d3850');if(q.a[i])glow(cx,cy,s*.48,'255,225,120',.7);circ(cx,cy,s*.25,'#0c1826');circ(cx,cy,s*.2,q.a[i]?'#ffe58a':'#42596b');if(q.a[i])circ(cx-s*.06,cy-s*.07,s*.06,'#fff');
+    if(q.h===i){g.strokeStyle='#4dffcf';g.lineWidth=5;g.strokeRect(x+7,y+7,s-14,s-14)}})},
+  welle(q,C){
+    box(16,16,448,260,'#0a1622');g.strokeStyle='#1d3850';g.lineWidth=1.5;g.beginPath();for(let i=1;i<8;i++){g.moveTo(16+i*56,16);g.lineTo(16+i*56,276)}for(let i=1;i<4;i++){g.moveTo(16,16+i*65);g.lineTo(464,16+i*65)}g.stroke();
+    for(const[p,c,w]of[[q.z,'#ffd23f',9],[q.p,q.ok?'#fff':'#22d3b6',4]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let x=0;x<=440;x+=3){const y=146-waveAt(p,x/440)*108;x?g.lineTo(20+x,y):g.moveTo(20+x,y)}g.stroke()}
+    const w=448/q.p.length;g.textAlign='center';q.p.forEach((v,i)=>{const x=16+(i+.5)*w;g.fillStyle='#b9cedd';g.font='600 17px system-ui';g.fillText(DIAL[i][0],x,318);g.fillStyle='#fff';g.font='700 27px system-ui';g.fillText(v+1,x,354)});
+    C.forEach(([x,y,a,b],i)=>{box(x,y,a,b,'#2b4a66');g.fillStyle='#fff';g.font='700 34px system-ui';g.fillText(i&1?'+':'−',x+a/2,y+b/2+12)});g.textAlign='left'},
+  code(q,C){
+    const n=q.c.length,l=q.g.slice(-6),X=i=>62+i*62;
+    l.forEach((v,r)=>{const y=38+r*49;box(22,y-22,436,44,'#17304a');g.fillStyle='#7f93a3';g.font='600 14px system-ui';g.fillText(q.g.length-l.length+r+1,29,y+5);v.forEach((s,i)=>signAt(s,X(i)+10,y,14));const[a,b]=marks(v,q.c);for(let i=0;i<n;i++){const x=340+i*28;if(i<a)circ(x,y,9,'#4dffcf');else if(i<a+b){g.strokeStyle='#4dffcf';g.lineWidth=3;g.beginPath();g.arc(x,y,7.5,0,TAU);g.stroke()}else circ(x,y,3,'#4b6275')}});
+    if(!l.length){g.fillStyle='#b9cedd';g.font='600 17px system-ui';g.textAlign='center';g.fillText(`Wähle unten ${n} Zeichen`,240,170);g.textAlign='left'}
+    for(let i=0;i<n;i++){const x=240+(i-(n-1)/2)*72;box(x-31,328,62,62,'#0a1622');g.strokeStyle=i<q.rev?'#4dffcf':'#3d5f7d';g.lineWidth=2.5;g.strokeRect(x-31,328,62,62);if(q.e[i]!==undefined)signAt(q.e[i],x,359,20);else if(i<q.rev){g.globalAlpha=.45;signAt(q.c[i],x,359,20);g.globalAlpha=1}}
+    C.forEach(([x,y,w,h],i)=>{const used=q.e.includes(i);box(x,y,w,h,used?'#17304a':'#2b4a66');if(i<q.z){g.globalAlpha=used?.35:1;signAt(i,x+w/2,y+h/2,18);g.globalAlpha=1}else{g.strokeStyle='#fff';g.lineWidth=4.5;g.beginPath();const a=x+w/2,b=y+h/2;g.moveTo(a+14,b);g.lineTo(a-13,b);g.lineTo(a-4,b-9);g.moveTo(a-13,b);g.lineTo(a-4,b+9);g.stroke()}})},
+  bild(q,C){C.forEach(([x,y,s],i)=>{const m=q.ok?0:1.5;pieceAt(q.o[i],q.r[i],x+m,y+m,s-m*2);if(q.sel===i){g.strokeStyle='#ffd23f';g.lineWidth=6;g.strokeRect(x+4,y+4,s-8,s-8)}})},
+  lied(q,C){
+    q.fr.forEach((f,i)=>{const x=16+i%2*228,y=16+(i>>1)*100;fragAt(f,x,y,220,90)});
+    const n=q.song.length,w=448/n;for(let i=0;i<n;i++){const x=16+(i+.5)*w;if(i<q.at)signAt(q.song[i],x,276,16);else circ(x,276,i===q.at?8:5,q.bad>0?'#ff6a4a':i===q.at?'#fff':'#4b6275')}
+    C.forEach(([x,y,a,b],i)=>{box(x,y,a,b,q.h===i?'#1d6b5a':'#2b4a66');signAt(i,x+a/2,y+b/2,25)})}};
+function fragAt(f,x,y,w,h){box(x,y,w,h,'#17304a');f.forEach((s,i)=>{if(i){g.strokeStyle='#4b6275';g.lineWidth=3;g.beginPath();g.moveTo(x+w*(i-.5)/3+w/6-w*.06,y+h/2);g.lineTo(x+w*(i-.5)/3+w/6+w*.06,y+h/2);g.stroke()}signAt(s,x+w*(i+.5)/3,y+h/2,h*.23)})}
+function pzKey(k){
+  const q=S.ex.pz;if(!q||q.ok)return;const C=cells(q),d={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}[k];
+  if(d){if(!curOn){curOn=true;return}const m=c=>[c[0]+c[2]/2,c[1]+c[3]/2],[x,y]=m(C[cur]);let b=-1,l=1e9;C.forEach((c,i)=>{const[u,v]=m(c),f=(u-x)*d[0]+(v-y)*d[1],s=Math.abs((u-x)*d[1])+Math.abs((v-y)*d[0]);if(f>4&&f+s*2.5<l){l=f+s*2.5;b=i}});if(b>=0)cur=b}
+  else if(k==='Enter'||k==='Space'){if(curOn)act({t:'i',i:cur});else curOn=true}
+  else if(k==='KeyT')act({t:'tip'});else if(k==='Escape')act({t:'weg'});
+}
+rc.addEventListener('pointerdown',e=>{
+  const q=S&&S.ex&&S.ex.pz;if(!q||q.ok)return;e.preventDefault();const b=rc.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*480,y=(e.clientY-b.top)/b.height*480,i=cells(q).findIndex(([a,c,w,h])=>x>=a&&x<a+w&&y>=c&&y<c+h);
+  if(i>=0){cur=i;curOn=false;act({t:'i',i})}
+});
+$('rtip').onclick=e=>{e.currentTarget.blur();act({t:'tip'})};$('rweg').onclick=e=>{e.currentTarget.blur();act({t:'weg'})};
+/* Notizen: Luftbild, Lied und große Karte. Hält das Spiel an wie die Hilfe */
+let notesRun=false;
+function openNotes(){
+  const E=S&&S.ex;if(!E||!E.st||E.pz||S.over>=0||idle||!$('notiz').hidden)return;notesRun=!paused;if(notesRun)setPause(true);
+  const st=E.st,p=S.players[online==='guest'?1:0],main=g,B=$('nbody');B.textContent='';if(charts[p.i])charts[p.i].at=-1e9;
+  const head=t=>{const h=document.createElement('h3');h.textContent=t;B.append(h)},para=t=>{const h=document.createElement('p');h.textContent=t;B.append(h)};
+  const paint=(w,h,label,f,to=B)=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;c.style.cssText=`width:${w}px;max-width:100%`;c.setAttribute('role','img');c.setAttribute('aria-label',label);to.append(c);g=c.getContext('2d');g.scale(2,2);try{f()}finally{g=main}return c};
+  const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;B.append(b)};
+  const atlas=to=>{
+    paint(W*4.5,H*4.5,'Karte der Expedition',()=>{const m=4.5,X=o=>o.x/T*m,Y=o=>o.y/T*m,known=o=>p.seen[idx(o.x/T|0,o.y/T|0)];box(0,0,W*m,H*m,'#0a1622');g.imageSmoothingEnabled=false;g.drawImage(chart(p),0,0,W*m,H*m);
+    vents.forEach(v=>known(v)&&circ(X(v),Y(v),4,'#d9542b'));S.sights.forEach(v=>known(v)&&poly([[X(v),Y(v)-6],[X(v)+6,Y(v)],[X(v),Y(v)+6],[X(v)-6,Y(v)]],'#8fe3ff'));
+    for(const o of E.camps)if(known(o)){const a=X(o),b=Y(o);poly([[a-9,b+8],[a-9,b-2],[a,b-10],[a+9,b-2],[a+9,b+8]],'#0c1826');poly([[a-6.5,b+6],[a-6.5,b-1],[a,b-7],[a+6.5,b-1],[a+6.5,b+6]],o.on?'#ffd98a':'#a9bac5')}
+    for(const o of E.sites)if(o.k==='teil'&&!o.done){if(o.found){circ(X(o),Y(o),8,'#0c1826');circ(X(o),Y(o),6,'#ffd23f')}else if(o.hint)ringAt(X(o.c),Y(o.c),9*m)}
+    const q=S.bases[0];box(X(q)-7,Y(q)-7,14,14,'#0c1826');box(X(q)-5,Y(q)-5,10,10,COL[0]);
+    for(const o of E.caves)if(known(o)||st.n>=ZH)caveMark(o,X(o),Y(o),11);
+    for(const q of S.players)if(!(q.dead>0)){circ(X(q),Y(q),7,'#0c1826');circ(X(q),Y(q),5.4,'#fff');circ(X(q),Y(q),3.4,COL[q.i])}},to);
+  };
+  $('ngoal').textContent=st.end?'':'Dein Ziel: '+STORY[st.n].goal+'.';
+  head('Luftbild');
+  if(st.n>ZB){para('Das Kreuz markiert die gesuchte Höhle, Norden ist oben. Rote Linie: der Weg des Fliegers, sonst zeigt das Bild echtes Gelände.');const row=document.createElement('div');row.className='frs cmp';B.append(row);paint(300,300,'Luftbild der Gegend um die Höhle',()=>g.drawImage(foto(),0,0,300,300),row);atlas(row);if(st.n===ZH){para('Vergleiche das Gelände rund um die Höhlen A bis E mit dem Luftbild: Wald ist dunkelgrün, Fels grau, Spalten dunkelblau, Eis hellblau, Seen sind türkis.');if(E.caves.filter(c=>!c.leer).length>2)btn('Tipp: eine falsche Höhle ausschließen',()=>{closeNotes();act({t:'hoehle'})})}}
+  else{para(st.nt<PIECES?`${st.nt} von ${PIECES} Teilen gefunden. Gestrichelte Kreise auf der Karte zeigen, wo weitere liegen.`:'Alle Teile sind da.');if(st.nt)paint(9*62,58,`${st.nt} Teile des Luftbilds`,()=>upTo(st.nt).forEach(i=>pieceAt(st.mix[i],st.rot[i],i*62,0,56)));if(st.n===ZB)btn('Luftbild zusammensetzen',()=>{closeNotes();act({t:'bild'})})}
+  head('Lied im Wind');
+  para(st.nf?`${st.nf} von 4 Bruchstücken. Der letzte Ton eines Stücks ist der erste des nächsten. Tippe eines an, um es zu hören.`:'Noch nichts gehört. Jede Station der Spur hat ein Bruchstück aufgezeichnet.');
+  {const row=document.createElement('div');row.className='frs';B.append(row);st.fr.slice(0,st.nf).forEach(f=>{const c=paint(200,76,'Bruchstück: '+f.map(i=>SIGNS[i]).join(', '),()=>fragAt(f,0,0,200,76),row);c.onclick=()=>f.forEach((n,i)=>setTimeout(()=>play('ton',n),i*420))})}
+  if(st.n<=ZB){head('Karte');para('Alles, was du schon gesehen hast. Weiße Kreise mit Buchstaben sind Höhlen.');atlas(B)}
+  $('nx').textContent=notesRun?'Weiterspielen':'Schließen';$('notiz').hidden=false;$('notiz').scrollTop=0;$('nx').focus({preventScroll:true});
+}
+const ringAt=(x,y,r)=>{for(const[c,w]of[['#0c1826',4],['#ffd23f',2]]){g.strokeStyle=c;g.lineWidth=w;g.setLineDash([6,5]);g.beginPath();g.arc(x,y,r,0,TAU);g.stroke()}g.setLineDash([])};
+function caveMark(o,x,y,r){circ(x,y,r,'#0c1826');circ(x,y,r*.82,o.leer?'#7f93a3':'#fff');g.fillStyle='#0c1826';g.font=`800 ${Math.round(r*1.2)}px system-ui`;g.textAlign='center';g.fillText(o.n,x,y+r*.43);g.textAlign='left';if(o.leer){g.strokeStyle='#d8362b';g.lineWidth=r*.2;g.beginPath();g.moveTo(x-r*.7,y+r*.7);g.lineTo(x+r*.7,y-r*.7);g.stroke()}}
+function closeNotes(){$('notiz').hidden=true;$('nx').blur();if(notesRun&&paused)setPause(false);notesRun=false}
+$('nx').onclick=closeNotes;$('nb').onclick=e=>{e.currentTarget.blur();openNotes()};
+/* Yeti-Familie: vor dem Lied nur Augen im Dunkeln, danach stehen alle vor der Höhle */
+const KIDS=['Flocke','Zapfen','Krümel','Muffel','Tapsi','Pfirsich','Wolke','Nuschel'];
+const kin=st=>[{x:36,y:34,k:.92,scarf:1},...st.kids.map((_,i)=>({x:[-40,64,-66][i],y:[46,50,30][i],k:[.56,.48,.62][i],kid:i}))];
+function smallYeti(m,walk,a){
+  const hop=m.kid===undefined||walk?0:Math.abs(Math.sin(time*3.4+m.kid*1.7))*9;g.save();g.translate(m.x,m.y+27-hop);g.scale(m.k,m.k);drawYeti({x:0,y:-27,a,walk});
+  if(m.scarf){g.strokeStyle='#17212b';g.lineWidth=8;g.beginPath();g.moveTo(-9,-47);g.quadraticCurveTo(2,-41,13,-47);g.stroke();g.strokeStyle='#d8362b';g.lineWidth=5;g.stroke();box(7,-46,5,14,'#d8362b')}
+  else{const c=['#ff9a3d','#5fb4ff','#f07cc4'][m.kid],f=Math.cos(a)<0?-1:1;poly([[-9*f,-68],[2*f,-82],[13*f,-68]],'#17212b');poly([[-6*f,-69],[2*f,-79],[10*f,-69]],c);circ(2*f,-82,3.6,'#fff')}
+  g.restore();
+}
+function familyAt(q){
+  const e=q.end,t=e?8-e.t:0;if(e&&e.k===0&&e.t<5.4)return;const dx=e&&e.k?52*t:0,dy=e&&!e.k?-16*t:0;
+  for(const m of kin(q).sort((a,b)=>a.y-b.y))smallYeti({...m,x:m.x+dx,y:m.y+dy},e?time*46+m.x:0,e?(e.k?0:Math.PI/2):m.x>0?Math.PI:0);
+}
 
 /* ---------- Online: direkte WebRTC-Verbindung. Der Gastgeber rechnet, der Gast sendet Eingaben ---------- */
 let online=null,pc=null,chE=null,chS=null,evq=[],seq=0,seen=0,remote=null,remoteAt=0,tick=0,connected=false;
@@ -929,7 +1196,7 @@ function snapshot(){
 }
 function onEvent(m){
   if(m.k==='pause')return setPause(m.v,true);
-  if(online==='host'){if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){connected=true;startOnline()}else sync()}return}
+  if(online==='host'){if(m.k==='z')doMove(m.m);else if(m.k==='again'&&S.over>=0)startOnline();else if(m.k==='hello'){if(m.fresh||!connected){connected=true;startOnline()}else sync()}return}
   if(m.k==='sync'){if(!S)return;if(!readMap(m))return;if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
   if(m.k==='start'){
     if(srv)connected=true;if(!readMap(m))return;vents=m.vents;pads=m.pads;
@@ -952,6 +1219,7 @@ function onState(m){
 /* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
 const held={fire:0,mine:0};
 function guestStep(dt){
+  if(S.ex&&S.ex.pz)return;
   time+=dt;radioTick(dt);const me=S.players[1],o=input(me);held.fire=held.fire||o.fire;held.mine=held.mine||o.mine;
   if(!srv||++tick%3===0){sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:held.fire,mine:held.mine});held.fire=held.mine=0}
   for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
@@ -966,7 +1234,7 @@ const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performan
 function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
   if(S.ex&&S.ex.st){
-    const e=S.ex.st.end.k;paused=true;radio=[];show={t:0,on:true,team:0,haul:[...new Set(['ende'+(e+1),'dose','schmelz',...haul])].slice(0,8),head:'Rätsel gelöst!',why:e?'Der Strom bleibt an.':'Die Generatoren schweigen wieder.',text:`${FINDS.find(f=>f[0]==='ende'+(e+1))[3]} ${book.ende1&&book.ende2?'Beide Enden stehen jetzt im Tagebuch.':'Es gibt noch ein anderes Ende.'}`};return winTune();
+    const e=S.ex.st.end.k;paused=true;radio=[];show={t:0,on:true,team:0,haul:[...new Set(['ende'+(e+1),'familie','luftbild','lied',...haul])].slice(0,8),head:'Rätsel gelöst!',why:e?'Der Strom bleibt an.':'Die Generatoren schweigen wieder.',text:`${FINDS.find(f=>f[0]==='ende'+(e+1))[3]} ${book.ende1&&book.ende2?'Beide Enden stehen jetzt im Tagebuch.':'Es gibt noch ein anderes Ende.'} Gelöst in ${S.ex.st.sec<90?'einer Minute':Math.round(S.ex.st.sec/60)+' Minuten'} mit ${S.ex.st.tips===1?'einem Tipp':S.ex.st.tips?S.ex.st.tips+' Tipps':'keinem einzigen Tipp'}. Beim nächsten Mal sind alle Rätsel neu.`};return winTune();
   }
   if(S.ex){
     const n=S.ex.orders.length,done=`${n} von ${n} Aufträgen erfüllt`,k=fresh?`, ${fresh} ${fresh===1?'neuer Eintrag':'neue Einträge'} im Tagebuch`:'';
@@ -1108,7 +1376,10 @@ const HELP=[['Das Ziel',[
   [()=>{for(let i=0;i<3;i++)circ(-19+i*19,0,8,i<2?'#4dffcf':'#3a5062')},'Kreise neben „Minen“','So viele Kerne hast du schon in der Basis.'],
   [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]];
 HELP.push(['Auf Expedition',[
-  [()=>{g.rotate(-.5);poly([[24,0],[-14,-20],[-5,0],[-14,20]],'#17212b');poly([[18,0],[-9,-14],[-1,0],[-9,14]],'#ffd23f')},'Der Spur folgen','Im „Rätsel der acht Stationen“ zeigt der goldene Pfeil immer zum nächsten Ziel. Links oben steht, was dort zu tun ist. In der Pause kannst du den letzten Funkspruch noch einmal lesen.'],
+  [()=>{g.rotate(-.5);poly([[24,0],[-14,-20],[-5,0],[-14,20]],'#17212b');poly([[18,0],[-9,-14],[-1,0],[-9,14]],'#ffd23f')},'Der Spur folgen','Im „Rätsel der acht Stationen“ zeigt der goldene Pfeil bis zur vierten Station zum nächsten Ziel. Links oben steht, was zu tun ist. In der Pause kannst du den letzten Funkspruch noch einmal lesen.'],
+  [()=>PAINT.schalt({n:3,a:[1,0,1,1,1,0,0,1,1],s:[],h:-1},upTo(9).map(i=>[-36+i%3*24,-36+(i/3|0)*24,24,24])),'Rätsel an den Stationen','Leitungen, Sicherungen, Notruf-Frequenz oder Zeichenschloss, jedes Mal neu. Die Zeit steht dabei still. „Tipp“ hilft weiter, mit „Später“ bleibt dein Stand erhalten. Stationen abseits der Spur orten Schnipsel für dich.'],
+  [spin(()=>siteAt({...pos0(),k:'teil',done:0}),1.5),'Schnipsel im Schnee','Neun Teile eines Luftbilds. Gestrichelte Kreise auf der Karte zeigen, wo du suchen musst, das Sonar hilft in der Nähe. Einfach drüberfahren.'],
+  [()=>{box(-36,-36,72,72,'#ffd23f');g.strokeStyle='#17212b';g.lineWidth=4;g.strokeRect(-17,-23,34,46);g.beginPath();for(const y of[-10,0,10]){g.moveTo(-9,y);g.lineTo(y>5?3:9,y)}g.stroke()},'Notizen','Gelber Knopf oder Taste N: Luftbild, Liedstücke und eine große Karte. Damit findest du heraus, welche der Höhlen A bis E bewohnt ist.'],
   [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
   [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
   [spin(()=>siteAt({...pos0(),k:'fund',p:0,done:0}),.62),'Dunkler Schatten im Eis','Hier ist etwas eingefroren. Halte an und leg es frei.'],
@@ -1180,7 +1451,7 @@ const NETS=[false,'story','frei'];
 function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
 // Expedition: Geschichte oder freie Erkundung
 let exKind='story';
-function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Folge der Spur von Station zu Station und finde heraus, warum. Kein Gegner, keine Waffen, und am Ende triffst du eine Entscheidung.':'Kein Gegner, keine Waffen. Du erkundest das ewige Eis auf eigene Faust, erfüllst drei zufällige Forschungsaufträge und füllst dein Tagebuch.'}
+function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bring die Generatoren in Gang, such die Schnipsel eines Luftbilds im Schnee und finde heraus, wer hier draußen singt. Landschaft, Rätsel und Lösung sind jedes Mal neu, die Schwierigkeit wählst du im Startmenü.':'Kein Gegner, keine Waffen. Du erkundest das ewige Eis auf eigene Faust, erfüllst drei zufällige Forschungsaufträge und füllst dein Tagebuch.'}
 setKind('story');$('ekind').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setKind(NETS[i+1]));
 $('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(NETS[i]));setNet(false);
 // Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
@@ -1509,16 +1780,17 @@ function sightAt(o){
 // Konservendose mit Pfirsichbild
 function can(x,y,k=1){g.save();g.translate(x,y);g.scale(k,k);box(-9,-12,18,24,'#17212b');box(-7.5,-10.5,15,21,'#c9d6de');box(-7.5,-6,15,12.5,'#ff9a3d');circ(0,.3,4.3,'#ffd98a');circ(-1.2,-.8,1.7,'#fff0cf');box(-7.5,-10.5,15,2.6,'#eef5f9');g.restore()}
 function bolt(c){poly([[4,-20],[-11,3],[-2,3],[-5,20],[11,-4],[2,-4]],'#17212b');poly([[2.5,-15],[-7,1],[1,1],[-2,14],[7.5,-2],[0,-2]],c)}
-function caveAt(q){
-  const o=q.at[7],D='#17212b',el=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
+function caveAt(o,q){
+  const real=o===S.ex.caves[q.real]&&q.n>=ZL,pickd=real&&q.n===ZW,D='#17212b',el=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,TAU);g.fill()};
   g.save();g.translate(o.x,o.y);el(6,12,104,30,'#2b4a6455');
   poly([[-100,14],[-92,-34],[-60,-78],[-18,-98],[30,-94],[70,-68],[96,-26],[102,14]],D);poly([[-96,11],[-88,-32],[-57,-74],[-17,-93],[29,-90],[67,-65],[92,-24],[98,11]],'#a9cbdd');
   poly([[-88,-32],[-57,-74],[-17,-93],[29,-90],[67,-65],[40,-58],[4,-70],[-34,-52],[-62,-22]],'#f7fbfd');poly([[92,-24],[98,11],[58,11],[66,-30]],'#7fa9c2');
   g.fillStyle=D;g.beginPath();g.moveTo(-42,14);g.quadraticCurveTo(-42,-52,2,-54);g.quadraticCurveTo(46,-50,46,14);g.fill();g.fillStyle='#0b1f33';g.beginPath();g.moveTo(-37,14);g.quadraticCurveTo(-36,-46,2,-48);g.quadraticCurveTo(41,-44,41,14);g.fill();
+  if(real&&q.n===ZL){for(let i=0;i<=q.kids.length+1;i++){const x=[-4,20,-24,8,30][i],y=[-20,-14,-8,-2,2][i],b=(time+i*1.3)%(3+i*.4)<.16;if(!b)for(const d of[-3.4,3.4])circ(x+d,y,i<2?2.4:1.8,'#ffe27a')}}
   if(!q.end||q.end.k)for(const[x,l]of[[-22,16],[-6,22],[12,17],[27,12]]){poly([[x-4,-44+Math.abs(x)*.35],[x+4,-44+Math.abs(x)*.35],[x,-44+l+Math.abs(x)*.35]],'#d6f1ff');const u=(time*.7+x*.13)%1;circ(x,-26+u*36,1.7,`rgba(140,215,245,${1-u})`)} // Eis taut
   else for(const x of[-28,-12,4,20,34])poly([[x-7,-46+Math.abs(x)*.4],[x+7,-46+Math.abs(x)*.4],[x,-12]],'#d6f1ff');
-  can(-62,20,.8);can(-76,24,.7);if(q.end&&!q.end.k)can(22,34,1.1);
-  if(!q.end)CHOICE.forEach((x,i)=>{g.save();g.translate(x,70);const c=i?'#4dffcf':'#ff9a3d';g.fillStyle='#0c182640';g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.fill();g.strokeStyle=c;g.lineWidth=3;g.setLineDash([10,8]);g.lineDashOffset=-time*14;g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
+  if(real){can(-88,24,.8);can(-101,27,.7)}if(pickd)familyAt(q);if(pickd&&q.end&&!q.end.k)can(4,42,1.1);
+  if(pickd&&!q.end)CHOICE.forEach((x,i)=>{g.save();g.translate(x,70);const c=i?'#4dffcf':'#ff9a3d';g.fillStyle='#0c182640';g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.fill();g.strokeStyle=c;g.lineWidth=3;g.setLineDash([10,8]);g.lineDashOffset=-time*14;g.beginPath();g.arc(0,0,CHOICER,0,TAU);g.stroke();g.setLineDash([]);g.lineDashOffset=0;
     if(q.pick[i]>0){g.lineCap='round';g.strokeStyle=D;g.lineWidth=10;g.beginPath();g.arc(0,0,CHOICER,-Math.PI/2,-Math.PI/2+TAU*q.pick[i]);g.stroke();g.strokeStyle=c;g.lineWidth=6;g.stroke();g.lineCap='butt'}
     if(i)bolt('#ffd23f');else{g.save();g.translate(-14,0);bolt('#8fa3b1');ln2(-15,-14,15,14);g.restore();can(20,2,1.25)}
     g.font='700 14px system-ui';g.textAlign='center';const t=i?'Strom anlassen':'Strom aus, Pfirsiche da',w=g.measureText(t).width;box(-w/2-8,CHOICER+8,w+16,24,'#0c1826dd');g.fillStyle='#fff';g.fillText(t,0,CHOICER+25);g.textAlign='left';g.restore()});
@@ -1526,6 +1798,7 @@ function caveAt(q){
 }
 function ln2(a,b,c,d){for(const[k,w]of[['#17212b',7],['#ff6a4a',3.5]]){g.strokeStyle=k;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}g.lineCap='butt'}
 function siteAt(o){
+  if(o.k==='teil'){if(o.done)return;const u=.5+.5*Math.sin(time*3),f=Math.sin(time*7+o.x)*2;glow(o.x,o.y,46,'255,235,150',.2+u*.2);g.save();g.translate(o.x,o.y);g.rotate(-.2);poly([[-15,-12],[-4,-15],[14,-13],[17,2],[12,13+f],[-3,11],[-16,14]],'#17212b');poly([[-13,-10],[-4,-13],[12,-11],[15,2],[10,11+f],[-3,9],[-14,12]],'#fbfaf5');poly([[-10,-7],[8,-8],[10,1],[-2,5],[-10,7]],'#9cc3b0');poly([[-10,-7],[-2,-8],[-5,2],[-10,4]],'#5f7d95');g.strokeStyle='#d8362b';g.lineWidth=2;g.beginPath();g.moveTo(-9,5);g.lineTo(0,-1);g.lineTo(9,-5);g.stroke();g.restore();return}
   g.save();g.translate(o.x,o.y);
   if(o.k==='kern'){
     circ(0,0,30,'#8fb9cc66');circ(0,0,13,'#5b93b0');circ(0,0,9.5,'#17415e');circ(-1,-1,5,'#0b2438');
@@ -1595,6 +1868,9 @@ function art(id){
     circ(0,0,30,'#17212b');circ(0,0,27,'#f3e3c0');circ(0,0,27,'#ffd98a55');for(const[x,y,a,c,d]of[[-11,-9,.5,'#5dbb63','#2f7d3a'],[10,-12,-.6,'#e2577d','#96334f'],[12,9,.9,'#5d8be0','#365a9e'],[-9,12,-.3,'#e6792e','#95480f']]){g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<6;i++)ln([[-7+i*2.8,-4],[-8+i*2.8,-8]],d,1.2),ln([[-7+i*2.8,4],[-8+i*2.8,8]],d,1.2);el(0,0,9.5,5.2,d);el(0,0,8.2,4,c);circ(4,-.6,1.5,'#fff');circ(4.3,-.6,.8,'#17212b');g.restore()}
   }else if(id==='dose'){poly([[-26,22],[-22,14],[24,14],[28,22]],'#c3d7e4');can(-6,-2,1.5);el(20,12,9,4.5,'#8fb0c4');for(let i=0;i<4;i++)circ(12+i*5,5-(i===1||i===2?1.5:0),1.7,'#8fb0c4')
   }else if(id==='schmelz'){g.rotate(-.5);box(-31,-10,62,20,'#17212b');box(-29,-8,58,16,'#bfe6f5');for(let i=0;i<8;i++)box(-26+i*7,-8,2.6,16,i%2?'#4aa3cf':'#2f7fb0');box(-29,-8,58,4,'#ffffff88')
+  }else if(id==='luftbild'){for(let i=0;i<9;i++){g.save();g.translate((i%3-1)*19,((i/3|0)-1)*19);g.rotate((hash(i,3)-.5)*.35);box(-9.5,-9.5,19,19,'#17212b');box(-8.5,-8.5,17,17,'#fbfaf5');box(-7,-7,14,14,['#dfeaf1','#9cc3b0','#8fb9cc'][i*7%3]);ln([[-7,(i%3-1)*3],[7,(i%2?3:-3)]],'#d8362b',2);g.restore()}
+  }else if(id==='lied'){[2,0,3,1,4].forEach((s,i)=>signAt(s,-24+i*12,10-i*5+(i%2)*12,7))
+  }else if(id==='familie'){box(-34,-34,68,68,'#5aa7d6');poly([[-34,6],[-14,-20],[6,6]],'#7f9ab0');poly([[0,6],[18,-16],[34,6]],'#93adc0');box(-34,4,68,30,'#eef5f9');g.save();g.beginPath();g.rect(-34,-34,68,68);g.clip();g.scale(.52,.52);smallYeti({x:-26,y:4,k:1},0,0);smallYeti({x:28,y:6,k:.92,scarf:1},0,Math.PI);smallYeti({x:-2,y:26,k:.58,kid:0},0,0);smallYeti({x:50,y:28,k:.5,kid:1},0,Math.PI);g.restore()
   }else if(id==='ende1'||id==='ende2'){const on=id==='ende2';box(-34,-34,68,68,on?'#24507a':'#0b1a38');for(let i=0;i<12;i++)circ(hash(i,4)*64-32,hash(i,5)*34-32,.6+hash(i,6)*.7,'#fff');box(-34,12,68,22,on?'#dfeaf1':'#9fb8cb');box(-17,-8,34,24,'#17212b');box(-15,-6,30,20,'#b8443c');poly([[-21,-6],[0,-21],[21,-6]],'#f4f9fc');for(const x of[-9,9]){if(on)glow(x,3,17,'255,225,120',.8);box(x-4,-1,8,8,on?'#ffe58a':'#17212b')}if(!on)can(24,18,.75)
   }else if(id==='gruppe'){for(let i=0;i<3;i++)technician({x:-18+i*18,y:4+(i===1?4:0),look:[1,2,3][i],a:0,walk:0,joy:1,up:0})
   }else{
@@ -1720,7 +1996,7 @@ function night(p,vx,vw,vh,cx,cy,z){
   S.bases.forEach(o=>lamp(o,230));for(const o of S.posts)lamp(o,o.side<0?60:125,o.side<0?.5:.95);for(const o of vents)lamp(o,120,.9);
   for(const o of S.turrets)if(!(o.dead>0))lamp(o,42,.7);for(const o of S.cores)lamp(o,70,.9);for(const o of S.ammo)lamp(o,75,.7);for(const o of S.people)lamp(o,62,.8,-8);for(const o of S.shells)lamp(o,85,.9);
   for(const o of S.fx)if(o.k==='flash')lamp(o,o.r*3.2,o.t/o.m);
-  if(S.ex&&S.ex.st&&S.ex.st.n===7)lamp(S.ex.st.at[7],330);
+  if(S.ex&&S.ex.st)for(const o of S.ex.caves)lamp(o,S.ex.st.n>=ZL&&o===S.ex.caves[S.ex.st.real]?330:120,S.ex.st.n>=ZL?1:.5);
   if(S.ex){for(const o of S.ex.camps)lamp(o,o.on?280:50,o.on?1:.35);for(const o of S.ex.sites)if(o.found)lamp(o,64,o.done?.4:.75)}
   const e=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.drawImage(shade,0,0,w,h,vx,0,w/q,h/q);g.imageSmoothingEnabled=e;
   // Im Dunkeln verraten den Yeti seine Augen
@@ -1751,7 +2027,7 @@ function view(p,vx,vw,vh,near0){
   for(const c of S.cores)if(c.by<0&&near(c))coreAt(c.x,c.y);
   for(const f of S.falls){g.save();g.globalAlpha=1-f.t*f.t;g.translate(f.x,f.y);g.rotate(f.t*2.2);g.scale(1-f.t*.8,1-f.t*.8);g.translate(-f.x,-f.y);(S.ex?rover:crawler)({...S.players[f.i],...f,vx:0,vy:0});g.restore()}
   if(!(p.dead>0)&&!isBot(p)){const w=ahead(p);if(w){const k=.6+.4*Math.sin(time*14);g.save();g.translate(w.x,w.y);g.scale(1+k*.12,1+k*.12);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],k>.6?'#ffd23f':'#ff8a3d');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
-  if(S.ex){for(const o of S.ex.camps)if(Math.abs(o.x-p.x)<vw/z/2+190&&Math.abs(o.y-p.y)<vh/z/2+190)campAt(o);for(const o of S.ex.sites)if(near(o))siteAt(o);if(S.ex.st&&S.ex.st.n===7&&Math.abs(S.ex.st.at[7].x-p.x)<vw/z/2+240&&Math.abs(S.ex.st.at[7].y-p.y)<vh/z/2+170)caveAt(S.ex.st)}
+  if(S.ex){for(const o of S.ex.camps)if(Math.abs(o.x-p.x)<vw/z/2+190&&Math.abs(o.y-p.y)<vh/z/2+190)campAt(o);for(const o of S.ex.sites)if(near(o))siteAt(o);if(S.ex.st)for(const o of S.ex.caves)if(Math.abs(o.x-p.x)<vw/z/2+240&&Math.abs(o.y-p.y)<vh/z/2+190)caveAt(o,S.ex.st)}
   for(const q of S.players)if(!(q.dead>0)){(S.ex?rover:crawler)(q);if(S.cores.some(c=>c.by===q.i))coreAt(q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   if(S.ex)for(const o of S.ex.camps)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y&&q.y>o.y-120&&Math.abs(q.x-o.x)<75))campHouse(o);
   for(const o of S.sights)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y+6&&q.y>o.y-110&&Math.abs(q.x-o.x)<95))sightAt(o); // Fahrzeug dahinter wird verdeckt
@@ -1793,8 +2069,9 @@ function view(p,vx,vw,vh,near0){
   g.save();g.beginPath();g.rect(mx,my,W*ms,H*ms);g.clip();
   if(!(p.dead>0)&&S.storm.k<.5){g.strokeStyle=`rgba(77,255,207,${.75*(1-p.wave/WMAX)+.1})`;g.lineWidth=2;g.beginPath();g.arc(mx+p.wx/T*ms,my+p.wy/T*ms,p.wave/T*ms,0,TAU);g.stroke()}
   if(S.ex){for(const o of S.ex.camps)if(known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;poly([[X-5.5,Y+5],[X-5.5,Y-1.5],[X,Y-6.5],[X+5.5,Y-1.5],[X+5.5,Y+5]],'#0c1826');poly([[X-4,Y+3.6],[X-4,Y-1],[X,Y-4.6],[X+4,Y-1],[X+4,Y+3.6]],o.on?'#ffd98a':'#a9bac5')}
-    for(const o of S.ex.sites)if(o.found||known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.3,o.done?'#7f93a3':'#ffd23f');if(!o.done&&!o.near){g.fillStyle='#0c1826';g.font='800 8px system-ui';g.textAlign='center';g.fillText('?',X,Y+2.9);g.textAlign='left'}}for(const q of S.players)if(q!==p&&!(q.dead>0)){dot(q,'#0c1826',5);dot(q,COL[q.i],3.6)}}
-  if(S.ex&&S.ex.st){const o=goalOf();if(o){const X=mx+o.x/T*ms,Y=my+o.y/T*ms,u=time*.8%1;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.2,'#ffd23f');g.strokeStyle=`rgba(255,210,63,${1-u})`;g.lineWidth=2;g.beginPath();g.arc(X,Y,5+u*11,0,TAU);g.stroke()}}
+    if(S.ex.st){for(const o of S.ex.sites)if(o.k==='teil'&&o.hint&&!o.found&&!o.done)ringAt(mx+o.c.x/T*ms,my+o.c.y/T*ms,9*ms);for(const o of S.ex.caves)if(known(o)||S.ex.st.n>=ZH)caveMark(o,mx+o.x/T*ms,my+o.y/T*ms,7)}
+    for(const o of S.ex.sites)if(o.k==='teil'?o.found&&!o.done:o.found||known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.3,o.done?'#7f93a3':'#ffd23f');if(!o.done&&!o.near){g.fillStyle='#0c1826';g.font='800 8px system-ui';g.textAlign='center';g.fillText('?',X,Y+2.9);g.textAlign='left'}}for(const q of S.players)if(q!==p&&!(q.dead>0)){dot(q,'#0c1826',5);dot(q,COL[q.i],3.6)}}
+  if(S.ex&&S.ex.st){const o=goalOf(p);if(o){const X=mx+o.x/T*ms,Y=my+o.y/T*ms,u=time*.8%1;circ(X,Y,5.5,'#0c1826');circ(X,Y,4.2,'#ffd23f');g.strokeStyle=`rgba(255,210,63,${1-u})`;g.lineWidth=2;g.beginPath();g.arc(X,Y,5+u*11,0,TAU);g.stroke()}}
   if(p.blip){const q=p.blip.t/3.2,c=S.ex?'#fff':COL[1-p.i];g.globalAlpha=Math.min(1,q*1.6);dot(p.blip,'#0c1826',6);dot(p.blip,c,4.5);g.strokeStyle=c;g.lineWidth=2;g.beginPath();g.arc(mx+p.blip.x/T*ms,my+p.blip.y/T*ms,6+(1-q)*9,0,TAU);g.stroke();g.globalAlpha=1}
   g.restore();
   if(S.storm.k>=.5){g.fillStyle='#0c1826cc';g.fillRect(mx,my+H*ms-20,W*ms,20);g.fillStyle='#fff';g.font='600 12px system-ui';g.textAlign='center';g.fillText('Sonar gestört',mx+W*ms/2,my+H*ms-6);g.textAlign='left'}
@@ -1814,10 +2091,10 @@ function view(p,vx,vw,vh,near0){
 function render(){
   const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devicePixelRatio||1,2,touch?Math.sqrt(2.6e6/(w*h)):2),on=touch&&single(),u=on?clamp(Math.min(w,h)/490,.78,1):1;
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
-  g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;$('tm').hidden=!!S.ex;$('hb').hidden=paused;$('hb').style.top=168*u+'px';if(on)$('tp').style.top=168*u+'px';
+  g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;$('tm').hidden=!!S.ex;const tale=!!(S.ex&&S.ex.st),busy=paused||!!(S.ex&&S.ex.pz),ty=Math.max(168,tale?boxEnd+8:0)*u+'px';$('hb').hidden=busy;$('nb').hidden=busy||!tale;$('hb').style.top=$('nb').style.top=ty;if(on)$('tp').style.top=ty;if(on&&busy)$('pad').hidden=true;drawRz();
   if(show&&S.over>=0){g.setTransform(r,0,0,r,0,0);party(w,h);if(pic)drawPic(w,h);return}
   if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w/u,h/u);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
-  if(on&&!paused){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
+  if(on&&!busy){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
   if(pic&&!paused){g.setTransform(r,0,0,r,0,0);drawPic(w,h)}
 }
 addEventListener('keydown',e=>{
@@ -1826,7 +2103,9 @@ addEventListener('keydown',e=>{
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   if(!$('book').hidden){if(e.code==='Escape')$('shot').hidden?closeBook():closeShot();return}
   if(!$('help').hidden){if(['KeyH','KeyP','Escape'].includes(e.code)&&!e.repeat)closeHelp();return}
-  keys[e.code]=true;if(e.repeat)return;
+  if(!$('notiz').hidden){if(['KeyN','KeyP','Escape'].includes(e.code)&&!e.repeat)closeNotes();return}
+  if(!$('rz').hidden&&S.ex.pz&&!['KeyP','KeyM','KeyH'].includes(e.code)){if(e.metaKey||e.ctrlKey)return;e.preventDefault();if(!e.repeat||/Arrow/.test(e.code))pzKey(e.code);return}
+  keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyN'&&!paused)return openNotes();
   if(e.code==='KeyH')return openHelp();
   if(e.code==='KeyM'){muted=!muted;if(tune)tune.gain.value=muted?0:1}
   if(e.code==='KeyP')setPause(!paused);

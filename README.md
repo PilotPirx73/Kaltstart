@@ -38,7 +38,15 @@ Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liege
 
 Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bildschirm oder online. Zu zweit seid ihr ein Team mit gemeinsamer Karte und gemeinsamen Aufträgen. Statt der Panzer fahren Forschungsmobile mit Kamera und Bohrer.
 
-**Das Rätsel der acht Stationen:** Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. In acht Kapiteln folgst du der Spur von Station zu Station, liest das Logbuch, sammelst Beweise und triffst am Ende eine Entscheidung. Ein goldener Pfeil zeigt immer zum nächsten Ziel. Es gibt zwei Enden.
+**Das Rätsel der acht Stationen:** Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bis zur vierten Station führt ein goldener Pfeil, danach hilft nur Nachdenken. Es gibt zwei Enden, und bei jedem Spiel werden Landschaft, Rätsel und Lösung neu gewürfelt:
+
+- **Generatoren:** Jede Station hat ein eigenes Rätsel: Leitungen drehen, Lampen schalten, eine Funkwelle nachstellen oder ein Zeichenschloss knacken. Die Zeit steht dabei still, „Tipp“ hilft weiter, „Später“ hebt den Stand auf.
+- **Luftbild:** Neun Schnipsel suchen und zusammensetzen. Das Bild zeigt echtes Gelände der aktuellen Karte.
+- **Höhlen:** Bis zu fünf kommen infrage. Welche richtig ist, verrät der Vergleich von Luftbild und Karte in den Notizen (Taste N oder gelber Knopf).
+- **Lied:** Vier Bruchstücke in die richtige Reihenfolge bringen und vor der Höhle spielen. Dann zeigt sich, wer dort wohnt.
+- **Stationen abseits der Spur** sind freiwillig. Sie orten Schnipsel oder schließen eine falsche Höhle aus.
+
+Die gewählte Schwierigkeit bestimmt, wie knifflig die Rätsel sind. Online und zu zweit löst ihr sie gemeinsam.
 
 **Freie Erkundung:** Jede Runde stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
 
@@ -47,7 +55,7 @@ Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bil
 - **Sonar:** Es meldet Forschungsziele im weiten Umkreis, ein gelber Pfeil zeigt zum nächsten.
 - **Wärme:** Alle Außenposten sind beheizte Unterkünfte. Dicht beieinander wärmen sich zwei Fahrzeuge gegenseitig.
 - **Verlassene Stationen:** Anhalten startet den Generator. Danach wärmt und repariert die Station, deckt die Karte ringsum auf und gibt eine Seite aus dem Logbuch der früheren Mannschaft frei.
-- **Tagebuch:** 35 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
+- **Tagebuch:** 38 Entdeckungen mit Bild und kurzem Text. Es bleibt im Browser gespeichert.
 
 ## Schwierigkeit
 

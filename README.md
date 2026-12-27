@@ -13,7 +13,7 @@ Das Ziel für das Duell wird im Menü gewählt, oder der Zufall entscheidet:
 - **Reaktor:** Drei Kerne und zwei Techniker in die eigene Basis bringen.
 - **Flaggenraub:** Zweimal die gegnerische Flagge aus der fremden Basis holen und nach Hause bringen.
 - **Funkturm:** Den Turm in der Kartenmitte erobern und insgesamt 150 Sekunden halten.
-- **Techniker retten:** Zuerst sechs Techniker retten. Wer einen überfährt, verliert sofort. Sie warten draußen und in den bewachten Stationen, die Karte zeigt alle.
+- **Techniker retten:** Zuerst sechs Techniker retten. Wer einen überfährt, hat verloren. Sie warten draußen und in den bewachten Stationen, die Karte zeigt alle.
 
 Bei Flaggenraub und Funkturm bringen gerettete Techniker Stahlgranaten für 45 Sekunden.
 

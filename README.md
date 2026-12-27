@@ -39,6 +39,8 @@ Neutrale und gegnerische Außenposten zeigen auf einem gelben Schild, welchen Au
 - **Nebelwerfer:** Drei Ladungen. Im Nebel verlieren Geschütze, Patrouillen, Gegner und Sonar das Fahrzeug aus den Augen.
 - **Raketen:** Vier Stück. Sie lenken auf Ziele vor dem Fahrzeug ein und sprengen Eiswände und Bäume im Umkreis weg.
 
+Dazu gibt es die **Isolierschicht**: Rosa Rollen in manchen der bewachten Stationen halbieren das Auskühlen. Einfach darüberfahren, nach gut einer Minute liegt dort eine neue.
+
 Ausgelöst wird mit E (Orange), Minus (Violett) oder X am Gamepad. Es passt immer nur eines von beiden: Nebelwerfer oder Raketen. Getauscht wird erst, wenn die Ladung verbraucht ist.
 
 ## Ereignisse im Duell
@@ -49,7 +51,8 @@ Etwa jede Minute passiert etwas Unerwartetes, für beide Seiten gleich günstig 
 - **Lawine:** Sechs Sekunden Vorwarnung, dann verschüttet sie die roten Felder. Zurück bleiben Tiefschnee und Eisbrocken, die sich wegschießen lassen.
 - **Mammutherde:** Sie stürmt an beiden Fahrzeugen vorbei quer über die Karte. Bäume reißt sie um, um Felsen, Spalten, Eiswände und Bauten läuft sie herum. Sechs Sekunden vorher ist sie zu hören, ihren Weg verrät aber nichts. Wen sie überrennt, der startet in der Basis neu. In der eigenen Basis ist man sicher.
 - **Eiskönigin:** Sie taucht abwechselnd bei beiden auf und schießt Eisblitze. Wer getroffen wird, kühlt zwölf Sekunden lang viel schneller aus. Drei Schüsse vertreiben sie.
-- **Konvoi:** Drei Lastwagen mit zwei Begleitern queren die Karte. Jeder lässt Vorräte und Munition zurück, in einem sitzt ein Techniker.
+- **Urzeit-Hai:** Er lauert unter blankem Eis. Erst folgt sein Schatten dem Fahrzeug, dann reißt das Eis dort, wohin es gerade fährt, und gut eine Sekunde später bricht er durch. Wer nicht ausweicht, wird verschlungen. Auf Schnee ist man sicher.
+- **Konvoi:** Drei Lastwagen mit zwei Begleitern queren die Karte. Wer einen Lastwagen abschießt (drei Treffer oder eine Mine), kann danach Vorräte und Munition durch Darüberfahren einsammeln. In einem sitzt ein Techniker.
 
 Landschaft, Stationen, Geschütze, Depots und Patrouillen werden für jede Partie neu und zufällig verteilt. Die Karte ist für beide Seiten gleich aufgebaut.
 
@@ -78,7 +81,9 @@ Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bil
 
 Mit jeder Station, die wieder läuft, werden die Rätsel schwerer. Die gewählte Schwierigkeit bestimmt, wo sie anfangen und wie lang das Lied ist. Online und zu zweit löst ihr sie gemeinsam.
 
-**Ereignisse:** Lawinen, Mammutherden, Versorgungsabwürfe und die Eiskönigin gibt es auch hier, nur seltener. Ein Kamerablitz vertreibt die Eiskönigin, der Abwurf wärmt und repariert alle. Der Konvoi kommt nur im Duell vor.
+**Isolierschicht:** In drei der verlassenen Stationen liegt eine. Mit dem Strom bekommen sie alle Fahrzeuge und kühlen für den Rest der Reise nur halb so schnell aus.
+
+**Ereignisse:** Lawinen, Mammutherden, Versorgungsabwürfe und die Eiskönigin gibt es auch hier, nur seltener. Ein Kamerablitz vertreibt die Eiskönigin, der Abwurf wärmt und repariert alle. Auch der Urzeit-Hai lauert unter dem Eis. Der Konvoi kommt nur im Duell vor.
 
 **Speichern:** Expeditionen speichern sich von selbst, alle zehn Sekunden, in der Pause und beim Verlassen der Seite. Unter „Expedition“ geht es weiter, allein, zu zweit oder online. Es gibt einen Spielstand je Browser. Online liegt er bei der Person, die das Spiel eröffnet hat.
 

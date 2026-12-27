@@ -31,7 +31,7 @@ Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liege
 - **Tiefschnee:** bremst um gut ein Drittel.
 - **Thermalseen:** nicht befahrbar, wärmen aber am Ufer.
 - **Zugefrorene Flüsse:** rutschig, führen dafür über Gletscherspalten hinweg.
-- **Nacht:** Etwa alle vier Minuten wird es für gut eine Minute dunkel. Dann sieht man nur, was Scheinwerfer, Basen, Quellen und andere Lichter beleuchten. Felsen, Eiswände und Tannen halten das Scheinwerferlicht auf.
+- **Nacht:** Etwa alle vier Minuten wird es für gut eine Minute dunkel. Dann sieht man nur, was Scheinwerfer, Basen, Quellen und andere Lichter beleuchten. Felsen, Eiswände und Tannen halten das Scheinwerferlicht auf. Gegenstände leuchten nachts und im Schneesturm nicht von selbst.
 - **Landmarken:** Schiffswrack, Walskelett, Funkstation, Eisbogen, Eisnadeln und Steinmännchen. Auf der Karte hellblau.
 
 ## Expedition
@@ -46,7 +46,7 @@ Ein friedlicher Modus ohne Gegner und ohne Waffen, allein, zu zweit an einem Bil
 - **Lied:** Vier Bruchstücke in die richtige Reihenfolge bringen und vor der Höhle spielen. Dann zeigt sich, wer dort wohnt.
 - **Stationen abseits der Spur** sind freiwillig. Sie orten Schnipsel oder schließen eine falsche Höhle aus.
 
-Die gewählte Schwierigkeit bestimmt, wie knifflig die Rätsel sind. Online und zu zweit löst ihr sie gemeinsam.
+Mit jeder Station, die wieder läuft, werden die Rätsel schwerer. Die gewählte Schwierigkeit bestimmt, wo sie anfangen und wie lang das Lied ist. Online und zu zweit löst ihr sie gemeinsam.
 
 **Speichern:** Expeditionen speichern sich von selbst, alle zehn Sekunden, in der Pause und beim Verlassen der Seite. Unter „Expedition“ geht es weiter, allein, zu zweit oder online. Es gibt einen Spielstand je Browser. Online liegt er bei der Person, die das Spiel eröffnet hat.
 

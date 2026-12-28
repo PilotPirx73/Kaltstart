@@ -2618,7 +2618,9 @@ function drawYeti(y){
   arm(1,'#93b1cc');
   g.translate(1.5,-25);for(const k of[-1,1])poly([[k*5,-6],[k*10.5,-13],[k*8.5,-3.5]],'#d8c39a');fur(0,0,9.2,9,12,'#a9c4da');
   g.fillStyle='#46566e';g.beginPath();g.ellipse(2,.8,6,5.6,0,0,TAU);g.fill();const b=(time%3.7)<.12?.4:1.9;for(const x of[-.2,4.6]){g.fillStyle='#ffe27a';g.beginPath();g.ellipse(x,-1,1.9,b,0,0,TAU);g.fill();if(b>1)circ(x+.5,-.8,.8,'#1b2530')}
-  g.fillStyle='#2b3850';g.beginPath();g.ellipse(2.5,1.8,1.6,1.1,0,0,TAU);g.fill();fur(2,5.8,5.2,3.2,8,'#7fae7c');g.restore();
+  g.fillStyle='#2b3850';g.beginPath();g.ellipse(2.5,1.8,1.6,1.1,0,0,TAU);g.fill();
+  // Heller Fellbart, darin der Mund mit zwei kleinen Hauern
+  fur(2,7.2,6.4,3.8,11,'#dce9f3',.15);g.fillStyle='#2b3850';g.beginPath();g.moveTo(-1.4,4.9);g.quadraticCurveTo(2.2,6.1,5.8,4.9);g.quadraticCurveTo(2.2,9.4,-1.4,4.9);g.fill();for(const x of[.1,4.3])poly([[x-.75,5.2],[x+.75,5.4],[x,7.2]],'#fff');g.restore();
 }
 function gearIcon(k,x,y,q=1){
   g.save();g.translate(x,y);g.scale(q,q);circ(0,0,15,'#17212b');circ(0,0,13,'#ffd23f');

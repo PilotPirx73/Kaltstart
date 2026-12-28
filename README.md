@@ -1,5 +1,7 @@
 # Kaltstart
 
+[![Titelbild](vorschau.jpg)](https://pilotpirx73.github.io/Kaltstart/)
+
 Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läuft direkt im Browser, ohne Installation.
 
 ## Starten

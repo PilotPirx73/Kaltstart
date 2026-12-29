@@ -306,7 +306,7 @@ function makeCave(seed){
 }
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'}]}))});
+const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'}]}))});
 function start(one,net,ex){
   saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:aim===3?[0,1,2,RETTEN][rand(4)]:aim;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
@@ -318,7 +318,7 @@ function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textCo
 let tutPages=[],tutIndex=0,tutMode='duel';
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
-  tutPages=[['Steuerung','Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.'],['Dein Ziel',objective],['Funde und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Ultraschallgranaten und Mikrowellen: Ultraschall entdeckt Eingänge und Minen, Mikrowellen schmelzen Eis und Schnee.']];
+  tutPages=[['Steuerung','Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.'],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Ultraschallgranaten und Mikrowellen. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
 function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
@@ -356,7 +356,13 @@ function sight(a,b){const n=Math.ceil(dist(a,b)/14);for(let i=1;i<n;i++){const t
 function burst(x,y,n,c){emit({k:'b',x,y,n,c});for(let i=0;i<n;i++){const a=Math.random()*TAU,v=30+Math.random()*170;S.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.3+Math.random()*.5,c,r:2+Math.random()*4})}
   if(n>=25){S.fx.push({x,y,vx:0,vy:0,t:.28,m:.28,k:'flash',r:95});for(let i=0;i<11;i++){const t=.8+Math.random()*.9;S.fx.push({x,y,vx:(Math.random()-.5)*95,vy:(Math.random()-.5)*95,t,m:t,k:'smoke',r:7+Math.random()*8})}}}
 function scar(x,y){emit({k:'c',x,y});S.scars.push({x,y,h:Math.random()*TAU});if(S.scars.length>80)S.scars.shift()}
-function fire(o,a,side,npc=false){S.shells.push({npc,big:o.boost>0?1:0,x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});snd('shot')}
+function fire(o,a,side,npc=false){S.shells.push({npc,big:o.boost>0?1:0,x:o.x+Math.cos(a)*27,y:o.y+Math.sin(a)*27,vx:Math.cos(a)*540,vy:Math.sin(a)*540,t:.85,side});if(side>=0)quakeShot(o);snd('shot')}
+function quakeShot(o){
+  if(o.cave||S.avalanchePending)return;let rock=null,best=5*T;
+  const cx=o.x/T|0,cy=o.y/T|0;for(let y=Math.max(1,cy-5);y<=Math.min(H-2,cy+5);y++)for(let x=Math.max(1,cx-5);x<=Math.min(W-2,cx+5);x++)if(map[idx(x,y)]===ROCK){const d=Math.hypot((x+.5)*T-o.x,(y+.5)*T-o.y);if(d<best){best=d;rock={x:(x+.5)*T,y:(y+.5)*T}}}
+  if(!rock)return;let q=S.quakes.find(q=>dist(q,rock)<7*T);if(!q){q={...rock,n:0,t:0};S.quakes.push(q)}q.n++;q.t=12;
+  if(q.n>=5){S.avalanchePending={x:q.x,y:q.y,age:0,cooldown:0};q.n=0}
+}
 // Fahrzeuge der Menschen können in Spalten stürzen, der Computergegner hält vorher an
 const isBot=p=>solo&&p.i===1;
 function blocked(p,x,y,q){if(isBot(p))return solid(x,y,q);for(const dx of[-q,q])for(const dy of[-q,q]){const t=tile(x+dx,y+dy);if(hard(t)||t===LAKE)return true}return false}
@@ -697,8 +703,10 @@ const FALL=14,WARN=6,ZL2=11,ZW2=3,BOOST=45; // Fallzeit, Vorwarnung, Länge und 
 const twin=o=>({x:W*T-o.x,y:H*T-o.y}),both=t=>S.players.forEach(p=>{p.noteT=0;say(p,t)});
 function events(dt){
   const E=S.ev,c=E.cur;
+  for(const q of S.quakes)q.t-=dt;S.quakes=S.quakes.filter(q=>q.t>0);
   for(const p of S.players)if(p.boost>0&&(p.boost-=dt)<=0)say(p,'Stahlgranaten verbraucht');
   if(!c){
+    if(S.avalanchePending){const q=S.avalanchePending;q.age+=dt;q.cooldown-=dt;if(q.age>24){S.avalanchePending=null}else if(q.cooldown<=0){q.cooldown=2;if(planSlide(q)){S.avalanchePending=null;return}}return}
     if(S.ex&&!E.calm){E.calm=1;E.t=75+Math.random()*45} // erst einmal in Ruhe ankommen
     if(S.ex&&S.ex.st&&(S.ex.st.n>=ZW||S.ex.st.end))return; // das Finale bleibt ungestört
     if((E.t-=dt)>0)return;if(!E.bag.length)E.bag=shuf(['drop','lawine','mammut','queen',...(S.ex?[]:['konvoi'])]);
@@ -778,17 +786,18 @@ function queen(c,dt,end){
 }
 // Lage im Lawinenfeld: Felder in Fallrichtung und quer dazu
 const inZone=(z,o)=>{const x=(o.x-z.x)/T,y=(o.y-z.y)/T;return[x*z.dx+y*z.dy,x*-z.dy+y*z.dx]};
-function planSlide(){
+function planSlide(origin){
   const keep=[...S.bases.map(b=>({...b,far:9})),...S.posts,...S.ammo,...S.depots,...S.turrets,...S.cores,...S.sights,...vents,...S.people,...(S.yeti.on?[S.yeti]:[]),...(S.ex?[...S.ex.sites,...S.ex.camps.map(o=>({x:o.x,y:o.y,far:5})),...(S.ex.caves||[]).map(o=>({x:o.x,y:o.y,far:4}))]:[])];
   const safe=z=>keep.every(o=>{const[u,v]=inZone(z,o),m=o.far||2.5;return u<-m||u>ZL2+m||Math.abs(v)>ZW2+m});
-  const f=S.players[rand(S.players.length)];
+  const f=origin||S.players[rand(S.players.length)];
   for(let i=0;i<700;i++){
     const a=Math.random()*TAU,l=5+Math.random()*(i<350?13:40),x=Math.floor(f.x/T+Math.cos(a)*l),y=Math.floor(f.y/T+Math.sin(a)*l);if(!inside(x,y)||map[idx(x,y)]!==ROCK)continue;
     const[dx,dy]=DIRS[rand(4)];let n=0,bad=0;
     for(let u=1;u<=ZL2;u++)for(let v=-ZW2;v<=ZW2;v++){const X=x+u*dx-v*dy,Y=y+u*dy+v*dx;if(!inside(X,Y)||X<3||Y<3||X>W-4||Y>H-4){bad=99;continue}const t=map[idx(X,Y)];n++;if(t===ROCK||t===GAP||t===LAKE||t===WALL)bad++}
     if(bad>n*.12)continue;
     const z={x:(x+.5)*T,y:(y+.5)*T,dx,dy,s:1,hit:[]},w={...twin(z),dx:-dx,dy:-dy,s:1,hit:[]};if(!safe(z)||!S.ex&&!safe(w))continue;
-    S.ev.cur={k:'lawine',t:WARN,z:S.ex?[z]:[z,w]};snd('grollen');both('Lawinengefahr! Raus aus den roten Feldern');return}
+    S.ev.cur={k:'lawine',t:WARN,z:S.ex?[z]:[z,w]};snd('grollen');both('Lawinengefahr! Raus aus den roten Feldern');return true}
+  return false;
 }
 // Eine Querreihe verschütten: Tiefschnee, am Ende bleibt ein Wall aus Eisbrocken liegen, den man wegschießen kann
 function slideRow(z){

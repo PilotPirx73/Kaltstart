@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.4
+
+- Spieler-Schüsse können Techniker treffen. Im Rettungsmodus führt das zum tragischen Spielende.
+- Bohrungen zur Probenbergung lassen sich mit E starten und pausieren; am Touchscreen erscheint nahe einer Bohrstelle die Aktion „Probe“.
+
 ## v0.2.3
 
 - Das Expeditionsmenü blendet die Duell-Ziele aus und kennzeichnet den Modus mit „Expedition starten“.

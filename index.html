@@ -318,7 +318,8 @@ function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textCo
 let tutPages=[],tutIndex=0,tutMode='duel';
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
-  tutPages=[['Steuerung','Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.'],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Ultraschallgranaten und Mikrowellen. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
+  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. An einer Bohrstelle E drücken, am Touchscreen „Probe“ antippen, dann anhalten und die Probe bergen.':ex?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.';
+  tutPages=[['Steuerung',controls],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Ultraschallgranaten und Mikrowellen. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
 function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
@@ -665,16 +666,16 @@ function joy(h){
 const HALT=30,rolls=p=>Math.hypot(p.vx,p.vy)>=HALT;
 function under(p,h){const x=h.x-p.x,y=h.y-p.y,c=Math.cos(p.a),s=Math.sin(p.a);return Math.abs(x*c+y*s)<25&&Math.abs(y*c-x*s)<19}
 const SADT=3.4; // so lange steht nach dem Unfall die Welt still
-function accident(p,h){
+function accident(p,h,how='überfahren'){
   if(S.sad||S.over>=0)return;const v=Math.hypot(p.vx,p.vy)||1,nx=p.vx/v,ny=p.vy/v;let l=0;while(l<62&&!solid(p.x+nx*(l+4),p.y+ny*(l+4),9))l+=2;
-  h.off=1;burst(h.x,h.y,16,'#f4fafc');snd('unfall');S.sad={i:p.i,t:0,look:h.look,x:h.x,y:h.y,x1:p.x+nx*l,y1:p.y+ny*l};
+  h.off=1;burst(h.x,h.y,16,'#f4fafc');snd('unfall');S.sad={i:p.i,t:0,look:h.look,x:h.x,y:h.y,x1:p.x+nx*l,y1:p.y+ny*l,how};
   for(const q of S.players){q.vx=q.vy=q.noteT=q.shake=0}
 }
 function mourn(dt){time+=dt;for(const q of S.players)q.vx=q.vy=0;S.sad.t+=dt;sparks(dt)}
-function runOver(p,h){
-  if(S.goal===RETTEN)return accident(p,h);
+function runOver(p,h,how='überfahren'){
+  if(S.goal===RETTEN)return accident(p,h,how);
   h.off=1;burst(h.x,h.y,16,'#f4fafc');burst(h.x,h.y,6,'#f07cc4');snd('verlust');p.pw=12;
-  say(p,`${S.ex?'Forscher':'Techniker'} überfahren! Zum Einsammeln anhalten`);
+  say(p,`${S.ex?'Forscher':'Techniker'} ${how}!${how==='überfahren'?' Zum Einsammeln anhalten':''}`);
   if(!S.ex)return; // im Duell kommen ohnehin neue Techniker nach
   let w=null;for(let i=0;i<60;i++){const c=waypoint(false),d=dist(c,h);if(!w||Math.abs(d-1300)<Math.abs(dist(w,h)-1300))w=c}
   S.people.push(person(w.x,w.y));
@@ -954,7 +955,11 @@ function step(dt){
     S.kits=S.kits.filter(k=>!k.off);
     for(const d of S.ammo)if(dist(p,d)<62&&p.ammo<AMMO){p.ld=(p.ld||0)+dt;if(p.ld>.22){p.ld=0;p.ammo++;snd(p.ammo===AMMO?'full':'clip',p.ammo);if(p.ammo===AMMO)say(p,'Munition voll')}}
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===3||it.type===4){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===3?'Ultraschallgranaten gefunden!':it.type===4?'Mikrowelle gefunden!':'Wärme und Reparatur gefunden');snd('kit')}}
-    if(S.ex){if(o.fire&&p.cd<=0){p.cd=.9;photo(p)}o.fire=o.mine=o.use=0}
+    if(S.ex){
+      if(o.fire&&p.cd<=0){p.cd=.9;photo(p)}
+      if(o.use&&!p.useWas){const q=S.ex.sites.find(q=>q.k==='kern'&&!q.done&&dist(p,q)<95);if(q){q.started=!q.started;say(p,q.started?'Bohrung gestartet. Bleib in der Nähe und halte an.':'Bohrung pausiert.');snd(q.started?'drill':'chip')}else if(!(p.noteT>0))say(p,'Keine Bohrstelle in der Nähe')}
+      p.useWas=o.use;o.fire=o.mine=0;
+    }else p.useWas=0;
     if(o.use&&p.ucd<=0&&p.gear)useGear(p);
     if(o.fire&&p.cd<=0&&p.ammo<=0){p.cd=.6;snd('empty');say(p,'Keine Munition! Fahr zu einem Munitionsdepot')}
     if(o.fire&&p.cd<=0){p.ammo--;p.cd=isBot(p)?L.bcd:.6;fire(p,p.a+p.ta,p.i,isBot(p));p.shake=Math.max(p.shake,4);p.vx-=Math.cos(p.a+p.ta)*28;p.vy-=Math.sin(p.a+p.ta)*28}
@@ -992,6 +997,7 @@ function step(dt){
     if(s.rk){steer(s,dt);exhaust(s)}s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const k=tile(s.x,s.y);
     if(hard(k)){s.t=0;burst(s.x,s.y,6,k===TREE?'#f4fafc':'#d6f1ff');snd(k===TREE?'wood':k===WALL?'ice':'hit');
       if(k!==ROCK){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,k===TREE?'#3f7a5c':'#a9dcf2')}}}
+    for(const h of S.people)if(s.t>0&&s.side>=0&&!h.off&&dist(s,h)<16){s.t=0;runOver(S.players[s.side],h,'erschossen')}
     for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;if(s.ice){burst(s.x,s.y,18,'#bff3ff');snd('klirr');p.chill=CHILL;p.heat=Math.max(0,p.heat-10);say(p,'Vom Eisblitz getroffen! Du kühlst schneller aus');hurt(p,6,-1);continue}burst(s.x,s.y,10,'#ffd27a');snd('metal');hurt(p,(s.npc&&!isBot(p)?20*L.dmg:20)*(s.big?1.75:1),s.side)}
     for(const t of S.turrets)if(s.t>0&&t.side!==s.side&&!(t.dead>0)&&dist(s,t)<20){s.t=0;t.hp-=s.big?40:20;burst(s.x,s.y,10,'#ffd27a');snd('metal');
       if(t.hp<=0){t.dead=t.side<0?1e9:40;burst(t.x,t.y,35,'#ffb35c');scar(t.x,t.y);snd('boom')}}
@@ -1202,7 +1208,7 @@ function survey(dt){
   if(E.st)trail(E,E.st,live);
   for(const o of E.sites){
     if(o.k==='teil')continue;let n=0;for(const p of live){const d=dist(p,o);if(d<330*vis())o.found=o.near=1;
-      if(!o.done&&d<(o.k==='quelle'?74:62)){if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um zu bohren':'Anhalten, um es freizulegen')}}
+      if(!o.done&&d<(o.k==='quelle'?74:62)){if(o.k==='kern'&&!o.started){if(!(p.noteT>0)&&o.p<=0)say(p,'E drücken oder „Probe“ antippen, um die Bohrung zu starten');continue}if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um die Probe zu bergen':'Anhalten, um es freizulegen')}}
     if(o.done||!n)continue;const old=o.p;o.p+=n*dt/LONG[o.k];
     if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k],Math.floor(o.p*LONG[o.k]*2));burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd(o.k);burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
@@ -1659,8 +1665,8 @@ function finish(){
     const shot=w.how==='erschossen';paused=true;show={t:0,on:true,team:w.i,sad:2,head:'Der Yeti war nicht allein',lines:[shot?'Der Yeti wurde erschossen.':'Der Yeti wurde überfahren.','Seine Frau und Kinder weinen um ihn.',end],text:`${who} ${shot?'den Yeti erschossen':'den Yeti überfahren'}. Seine Frau und Kinder weinen um ihn. ${end}`};return sadTune();
   }
   if(S.sad&&w){ // Nach einem Unfall wird nicht gefeiert, auch der Sieger sieht das stille Bild
-    const who=own&&w.i===me?'Du hast':(solo&&w.i?'Der Computer':NAME[w.i])+' hat',end=own&&!won?'Damit ist das Spiel verloren.':own?'Du gewinnst, aber zum Feiern ist niemandem zumute.':NAME[S.over]+' gewinnt, aber zum Feiern ist niemandem zumute.';
-    paused=true;show={t:0,on:true,team:w.i,sad:1,look:S.sad.look,head:'Ein tragischer Unfall',title:head,lines:[who+' einen Techniker überfahren.','Er hatte im Schnee auf Rettung gewartet.',end],text:`${who} einen Techniker überfahren. ${end}`};return sadTune();
+    const who=own&&w.i===me?'Du hast':(solo&&w.i?'Der Computer':NAME[w.i])+' hat',end=own&&!won?'Damit ist das Spiel verloren.':own?'Du gewinnst, aber zum Feiern ist niemandem zumute.':NAME[S.over]+' gewinnt, aber zum Feiern ist niemandem zumute.',how=S.sad.how||'überfahren';
+    paused=true;show={t:0,on:true,team:w.i,sad:1,look:S.sad.look,head:'Ein tragischer Unfall',title:head,lines:[who+' einen Techniker '+how+'.','Er hatte im Schnee auf Rettung gewartet.',end],text:`${who} einen Techniker ${how}. ${end}`};return sadTune();
   }
   const why=w?`${own&&w.i===me?'Du hast':(solo?'Der Computer':NAME[w.i])+' hat'} ${w.what} ${w.how} und damit verloren.`:won?own||!S.goal?GOALS[S.goal].why:NAME[S.over]+' '+GOALS[S.goal].lost:`${rival} ${GOALS[S.goal].lost}`;
   const text=`${why} Abschüsse: Orange ${p[0].kills}, Violett ${p[1].kills}.`;
@@ -2001,8 +2007,8 @@ HELP.push(['Auf Expedition',[
   [()=>PAINT.schalt({n:3,a:[1,0,1,1,1,0,0,1,1],s:[],h:-1},upTo(9).map(i=>[-36+i%3*24,-36+(i/3|0)*24,24,24])),'Rätsel an den Stationen','Leitungen, Sicherungen, Notruf-Frequenz oder Zeichenschloss, jedes Mal neu. Die Zeit steht dabei still. „Tipp“ hilft weiter, mit „Später“ bleibt dein Stand erhalten. Stationen abseits der Spur orten Schnipsel für dich.'],
   [spin(()=>siteAt({...pos0(),k:'teil',done:0}),1.5),'Schnipsel im Schnee','Neun Teile eines Luftbilds. Gestrichelte Kreise auf der Karte zeigen, wo du suchen musst, das Sonar hilft in der Nähe. Einfach drüberfahren.'],
   [()=>{box(-36,-36,72,72,'#ffd23f');g.strokeStyle='#17212b';g.lineWidth=4;g.strokeRect(-17,-23,34,46);g.beginPath();for(const y of[-10,0,10]){g.moveTo(-9,y);g.lineTo(y>5?3:9,y)}g.stroke()},'Notizen','Gelber Knopf oder Taste N: Luftbild, Liedstücke und eine große Karte. Damit findest du heraus, welche der Höhlen A bis E bewohnt ist.'],
-  [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
-  [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
+  [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. An einer Bohrstelle E drücken oder auf Touch „Probe“ antippen, dann anhalten, bis die Probe geborgen ist. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
+  [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','E drücken oder auf Touch „Probe“ antippen, um den Bohrer zu starten. Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
   [spin(()=>siteAt({...pos0(),k:'fund',p:0,done:0}),.62),'Dunkler Schatten im Eis','Hier ist etwas eingefroren. Halte an und leg es frei.'],
   [spin(()=>campHouse({...pos0(0,14),v:0,on:1}),.52),'Verlassene Station','Halte im gelben Kreis an und starte den Generator. Dann wärmt und repariert dich die Station, ergänzt deine Karte und verrät eine Seite aus dem alten Logbuch. Liegt im Hof eine rosa Rolle, bekommst du mit dem Strom auch eine Isolierschicht und kühlst für den Rest der Reise nur halb so schnell aus.'],
   [()=>{circ(0,0,17,'#0c1826');circ(0,0,14,'#ffd23f');g.fillStyle='#0c1826';g.font='800 21px system-ui';g.textAlign='center';g.fillText('?',0,7.5);g.textAlign='left'},'Sonar-Fund','Dein Sonar meldet Ziele im weiten Umkreis auf der Karte. Der gelbe Pfeil zeigt zum nächsten. Im Schneesturm ist es gestört.'],
@@ -2968,7 +2974,7 @@ function view(p,vx,vw,vh,near0){
   const gh=!S.ex&&(p.gear&&p.gn||p.ket)&&!(p.dead>0)?38:0;
   if(gh){const X=vx+vw-164,Y=my+H*ms+8;g.fillStyle='#0c1826cc';g.fillRect(X,Y,150,32);let x=X+18;if(p.ket){gearIcon(0,x,Y+16,.8);x+=30}
     if(p.gear&&p.gn){gearIcon(p.gear,x,Y+16,.8);for(let i=0;i<LOAD[p.gear];i++)circ(x+21+i*11,Y+16,4,i<p.gn?'#ffd23f':'#3a5062');if(!touch){g.fillStyle='#e8f2f8';g.fillRect(X+126,Y+7,18,18);g.fillStyle='#13263a';g.font='700 13px system-ui';g.textAlign='center';g.fillText(!solo&&!online&&p.i?'–':'E',X+135,Y+20.5);g.textAlign='left'}}}
-  if(touch&&single()&&p.i===(online==='guest'?1:0)){const t=$('tx'),h=S.ex||!p.gn||p.dead>0?true:false,n=p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n}
+  if(touch&&single()&&p.i===(online==='guest'?1:0)){const t=$('tx'),probe=S.ex&&S.ex.sites.some(o=>o.k==='kern'&&!o.done&&dist(p,o)<125),h=p.dead>0||(S.ex?!probe:!p.gn),n=S.ex?'Probe':p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n;t.setAttribute('aria-label',S.ex?'Bohrung steuern':n)}
   const b=homeOf(p);if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   if(S.ex)guide(p,vx,vw,vh);
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}

@@ -294,7 +294,7 @@ function goals(dt){
     if(b>=HOLD)S.over=i}
 }
 const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
-function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:MINE_MAX,mineRest:0,cd:0,mcd:0,ucd:0,chill:0,ket:0,iso:0,gear:0,gn:0,eq:0,dead:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
+function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:MINE_MAX,mineRest:0,cd:0,mcd:0,ucd:0,chill:0,ket:0,iso:0,gear:0,gn:0,eq:0,dead:0,eagle:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 // Zufälliges, aber aus dem Höhlensaatwert reproduzierbares Labyrinth.
 function makeCave(seed){
@@ -306,7 +306,7 @@ function makeCave(seed){
 }
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'}]}))});
+const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'},{x:17.5*T,y:13.5*T,type:1}]}))});
 function start(one,net,ex){
   saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:aim===3?[0,1,2,RETTEN][rand(4)]:aim;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
@@ -318,8 +318,8 @@ function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textCo
 let tutPages=[],tutIndex=0,tutMode='duel';
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
-  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. An einer Bohrstelle E drücken, am Touchscreen „Probe“ antippen, dann anhalten und die Probe bergen.':ex?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.';
-  tutPages=[['Steuerung',controls],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Ultraschallgranaten und Mikrowellen. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
+  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. An einer Bohrstelle Q drücken, am Touchscreen „Probe“ antippen, dann anhalten und die Probe bergen. E löst gefundene Ausbauten aus.':ex?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. E löst gefundene Ausbauten aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.';
+  tutPages=[['Steuerung',controls],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Nebelwerfer, Ultraschallgranaten und Mikrowellen. Der Riesenadler ist kugel- und raketensicher: Ultraschall vertreibt ihn, im Nebel verliert er dich. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
 function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
@@ -383,7 +383,7 @@ function hurt(p,d,by){
 }
 function perish(p,by){
   if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks();
-  p.dead=3;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=0;
+  p.dead=3;p.eagle=0;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=0;
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
   // Mitfahrer steigen unverletzt aus und warten auf den Nächsten
@@ -609,8 +609,8 @@ function spot(a,b){
   return!S.fog.some(f=>{const u=clamp(((f.x-a.x)*(b.x-a.x)+(f.y-a.y)*(b.y-a.y))/(d*d),0,1);return Math.hypot(a.x+(b.x-a.x)*u-f.x,a.y+(b.y-a.y)*u-f.y)<FOGR*.85})}
 function useGear(p){
   p.ucd=.8;if(!p.gn)return;p.gn--;
-  if(p.gear===1){S.fog.push({x:p.x,y:p.y,t:FOGT,by:p.i});snd('nebel')}
-  else if(p.gear===3){for(const c of S.caves)if(dist(p,c)<900)c.revealed=15;for(const m of S.mines)if(dist(p,m)<520)m.seen=8;burst(p.x,p.y,14,'#5de9ff');S.fx.push({x:p.x,y:p.y,vx:0,vy:0,t:.8,m:.8,k:'pulse',r:520});snd('sonar');say(p,'Ultraschall: Höhlen und Minen aufgedeckt')}
+  if(p.gear===1){S.fog.push({x:p.x,y:p.y,t:FOGT,by:p.i});snd('nebel');say(p,S.ev.cur&&S.ev.cur.k==='adler'?'Nebel: der Riesenadler verliert deine Spur':'Nebel ausgebracht')}
+  else if(p.gear===3){for(const c of S.caves)if(dist(p,c)<900)c.revealed=15;for(const m of S.mines)if(dist(p,m)<520)m.seen=8;burst(p.x,p.y,14,'#5de9ff');S.fx.push({x:p.x,y:p.y,vx:0,vy:0,t:.8,m:.8,k:'pulse',r:520});snd('sonar');const bird=S.ev.cur&&S.ev.cur.k==='adler'&&dist(p,S.ev.cur)<650?S.ev.cur:null;if(bird){if(bird.carry!==undefined){const q=S.players[bird.carry];q.eagle=0;q.x=bird.x;q.y=bird.y;q.vx=q.vy=0;say(q,'Der Riesenadler lässt dich los!')}S.ev.cur=null;S.ev.path=null;S.ev.t=S.ex?80+Math.random()*60:40+Math.random()*30;say(p,'Ultraschall vertreibt den Riesenadler!')}else say(p,'Ultraschall: Höhlen und Minen aufgedeckt')}
   else if(p.gear===4){const a=p.a+p.ta,ca=Math.cos(a),sa=Math.sin(a);
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,gx=(p.x-off)/T|0,gy=p.y/T|0;for(let d=2;d<=6;d++){const x=gx+Math.round(ca*d),y=gy+Math.round(sa*d);if(y>0&&y<c.maze.length-1&&x>0&&x<c.maze[0].length-1&&c.maze[y][x]){c.maze[y][x]=0;emit({k:'cw',c:p.cave-1,x,y})}}}
     else for(let y=Math.max(0,(p.y-240)/T|0);y<Math.min(H,(p.y+240)/T+1);y++)for(let x=Math.max(0,(p.x-240)/T|0);x<Math.min(W,(p.x+240)/T+1);x++){const X=(x+.5)*T-p.x,Y=(y+.5)*T-p.y,d=Math.hypot(X,Y),front=X*ca+Y*sa;if(d<245&&front>0&&Math.abs(X*sa-Y*ca)<front*.55){const n=idx(x,y);if(map[n]===ICE||map[n]===DEEP){map[n]=SNOW;wallHp[n]=0;dirty(x,y);emit({k:'w',n,h:0,t:SNOW})}}}
@@ -681,13 +681,13 @@ function runOver(p,h,how='überfahren'){
   S.people.push(person(w.x,w.y));
 }
 function crew(dt){
-  for(const p of S.players){p.pw=(p.pw||0)-dt;if(p.dead>0)continue;
+  for(const p of S.players){p.pw=(p.pw||0)-dt;if(p.dead>0||p.eagle)continue;
     if(p.aboard&&(dist(p,homeOf(p))<BASER||!S.ex&&S.posts.some(o=>o.side===p.i&&dist(p,o)<POSTR))){p.saved+=p.aboard;say(p,S.ex?'In Sicherheit!':p.aboard>1?`${p.aboard} Techniker gerettet`:'Techniker gerettet');if(S.goal&&S.goal!==RETTEN){p.boost=BOOST;say(p,'Gerettet! Zum Dank gibt es Stahlgranaten')}welcome(p);snd('saved',p.aboard);if(S.ex)advance('gruppe',p.aboard);p.aboard=0;if(!S.ex)checkWin(p)}
   }
   for(const h of S.people){
     if(h.safe>0)h.safe-=dt; // gerade erst aus einem Wrack gestiegen
-    const hit=!(h.safe>0)&&S.players.find(p=>!(p.dead>0)&&rolls(p)&&under(p,h));if(hit){runOver(hit,h);continue}
-    const strict=S.goal===RETTEN;let n=null,d=strict?330:220;for(const p of S.players)if(!(p.dead>0)){const e=dist(p,h);if(e<d){d=e;n=p}}
+    const hit=!(h.safe>0)&&S.players.find(p=>!(p.dead>0)&&!p.eagle&&rolls(p)&&under(p,h));if(hit){runOver(hit,h);continue}
+    const strict=S.goal===RETTEN;let n=null,d=strict?330:220;for(const p of S.players)if(!(p.dead>0)&&!p.eagle){const e=dist(p,h);if(e<d){d=e;n=p}}
     if(!n)continue;const go=rolls(n),a=Math.atan2(n.y-h.y,n.x-h.x);
     if(go){if(!(n.pw>0)&&(strict?Math.abs(angd(Math.atan2(n.vy,n.vx),a+Math.PI))<.5:!(n.noteT>0)&&n.aboard<SEATS)){n.pw=strict?7:12;if(n.aboard>=SEATS)say(n,'Achtung, Techniker voraus! Nicht überfahren');else say(n,'Anhalten, dann steigen sie ein. Nicht überfahren!')}continue}
     if(d>135)continue;
@@ -710,8 +710,8 @@ function events(dt){
     if(S.avalanchePending){const q=S.avalanchePending;q.age+=dt;q.cooldown-=dt;if(q.age>24){S.avalanchePending=null}else if(q.cooldown<=0){q.cooldown=2;if(planSlide(q)){S.avalanchePending=null;return}}return}
     if(S.ex&&!E.calm){E.calm=1;E.t=75+Math.random()*45} // erst einmal in Ruhe ankommen
     if(S.ex&&S.ex.st&&(S.ex.st.n>=ZW||S.ex.st.end))return; // das Finale bleibt ungestört
-    if((E.t-=dt)>0)return;if(!E.bag.length)E.bag=shuf(['drop','lawine','mammut','queen',...(S.ex?[]:['konvoi'])]);
-    const k=E.bag.pop();E.t=8;({drop:planDrop,lawine:planSlide,konvoi:planConvoy,mammut:planHerd,queen:planQueen})[k]();return}
+    if((E.t-=dt)>0)return;if(!E.bag.length)E.bag=shuf(['drop','lawine','mammut','queen','adler',...(S.ex?[]:['konvoi'])]);
+    const k=E.bag.pop();E.t=8;({drop:planDrop,lawine:planSlide,konvoi:planConvoy,mammut:planHerd,queen:planQueen,adler:planEagle})[k]();return}
   const end=()=>{E.cur=null;E.path=null;E.t=S.ex?80+Math.random()*60:40+Math.random()*30};
   if(c.k==='drop'){
     if((c.t-=dt)>0)return;if(!c.down){c.down=1;burst(c.x,c.y,14,'#eef6fb');snd('kiste')}
@@ -729,6 +729,7 @@ function events(dt){
     if(f>ZL2+5)end();
   }else if(c.k==='mammut')stampede(c,dt,end);
   else if(c.k==='queen')queen(c,dt,end);
+  else if(c.k==='adler')eagle(c,dt,end);
   else{
     c.t+=dt;if(!E.path)return void(c.t>25&&end());
     if(E.path[idx(c.x/T|0,c.y/T|0)]===65535)return end();
@@ -784,6 +785,26 @@ function queen(c,dt,end){
   const p=S.players[c.i],d=dist(p,c),a=Math.atan2(p.y-c.y,p.x-c.x);
   if(c.u>.6&&c.u<5&&d>210&&!(p.dead>0)){const x=c.x+Math.cos(a)*42*dt,y=c.y+Math.sin(a)*42*dt;if(!solid(x,y,16)){c.x=x;c.y=y}}
   if(c.n<3&&c.u>=BOLTS[c.n]){c.n++;if(!(p.dead>0)&&d<620&&spot(c,p)){S.shells.push({npc:true,ice:1,x:c.x+Math.cos(a)*24,y:c.y-12+Math.sin(a)*24,vx:Math.cos(a)*345,vy:Math.sin(a)*345,t:1.9,side:-1});snd('eisblitz')}}
+}
+function planEagle(){
+  const prey=S.players.filter(p=>!(p.dead>0)&&!inFog(p));if(!prey.length){S.ev.t=18;return}
+  const p=prey[rand(prey.length)],a=Math.random()*TAU;S.ev.cur={k:'adler',i:p.i,x:p.x+Math.cos(a)*360,y:p.y+Math.sin(a)*220,a,phase:'kreis',t:0,u:0};
+  both('Ein Riesenadler kreist! Nebel macht dich unsichtbar, Ultraschall vertreibt ihn.');snd('troeten');
+}
+function eagle(c,dt,end){
+  if(c.phase==='tragen'){
+    const p=S.players[c.i];if(!p||p.dead>0)return end();c.u+=dt;c.x+=Math.cos(c.a)*145*dt;c.y+=Math.sin(c.a)*75*dt;p.x=c.x;p.y=c.y;p.vx=p.vy=0;
+    if(c.u>1.3){p.eagle=0;p.hp=0;p.fell=0;say(p,'Der Riesenadler trägt dich fort. Respawn!');perish(p,-1);const q=S.players[1-p.i];if(q)say(q,`Der Riesenadler hat ${S.ex?'deinen Mitspieler':'deinen Gegner'} weggetragen`);return end()}return;
+  }
+  let p=S.players[c.i];if(!p||p.dead>0||inFog(p)){p=S.players.find(q=>!(q.dead>0)&&!inFog(q));if(!p){if((c.wait=(c.wait||0)+dt)>7)end();return}c.i=p.i;c.phase='kreis';c.t=0}
+  if(c.phase==='kreis'){
+    c.t+=dt;c.a+=dt*.48;c.x=p.x+Math.cos(c.a)*360;c.y=p.y+Math.sin(c.a)*220;
+    if(c.t>=4){c.phase='sturz';c.t=0;c.a=Math.atan2(p.y-c.y,p.x-c.x);say(p,'Der Riesenadler stürzt auf dich! Nebel oder Ultraschall!')}
+  }else if(c.phase==='sturz'){
+    c.t+=dt;const dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy);c.a=Math.atan2(dy,dx);if(d){c.x+=dx/d*420*dt;c.y+=dy/d*420*dt}
+    if(d<48){c.phase='tragen';c.u=0;p.eagle=1;p.vx=p.vy=0;say(p,'Der Riesenadler hat dich gepackt!');snd('troeten')}
+    else if(c.t>2.2){c.phase='kreis';c.t=0;say(p,'Du bist dem Riesenadler entkommen.')}
+  }
 }
 // Lage im Lawinenfeld: Felder in Fallrichtung und quer dazu
 const inZone=(z,o)=>{const x=(o.x-z.x)/T,y=(o.y-z.y)/T;return[x*z.dx+y*z.dy,x*-z.dy+y*z.dx]};
@@ -947,20 +968,22 @@ function step(dt){
   think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
-    if(p.dead>0){p.dead-=dt;if(p.dead<=0){Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
+      if(p.dead>0){p.dead-=dt;if(p.dead<=0){Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
+    if(p.eagle){p.vx=p.vy=0;continue}
     const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(!isBot(p)&&brink(p))continue;
     p.cd-=dt;p.mcd-=dt;p.ucd-=dt;if(p.chill>0)p.chill-=dt;
     track(p);
     for(const k of S.kits)if(!p.cave&&dist(p,k)<30){k.off=1;if(k.gear){p.gear=k.gear;p.gn=LOAD[k.gear]}else{p.hp=Math.min(100,p.hp+40);p.heat=Math.min(100,p.heat+40);p.mines=Math.min(MINE_MAX,p.mines+1);if(k.am)p.ammo=Math.min(AMMO,p.ammo+k.am)}snd('kit');say(p,k.gear?GEAR[k.gear]+' gefunden':k.am?'Beute: Vorräte und Munition':'Vorräte aufgenommen')}
     S.kits=S.kits.filter(k=>!k.off);
     for(const d of S.ammo)if(dist(p,d)<62&&p.ammo<AMMO){p.ld=(p.ld||0)+dt;if(p.ld>.22){p.ld=0;p.ammo++;snd(p.ammo===AMMO?'full':'clip',p.ammo);if(p.ammo===AMMO)say(p,'Munition voll')}}
-    if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===3||it.type===4){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===3?'Ultraschallgranaten gefunden!':it.type===4?'Mikrowelle gefunden!':'Wärme und Reparatur gefunden');snd('kit')}}
+    if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===1||it.type===3||it.type===4){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===1||it.type===3||it.type===4?GEAR[it.type]+' gefunden':'Wärme und Reparatur gefunden');snd('kit')}}
     if(S.ex){
       if(o.fire&&p.cd<=0){p.cd=.9;photo(p)}
-      if(o.use&&!p.useWas){const q=S.ex.sites.find(q=>q.k==='kern'&&!q.done&&dist(p,q)<95);if(q){q.started=!q.started;say(p,q.started?'Bohrung gestartet. Bleib in der Nähe und halte an.':'Bohrung pausiert.');snd(q.started?'drill':'chip')}else if(!(p.noteT>0))say(p,'Keine Bohrstelle in der Nähe')}
-      p.useWas=o.use;o.fire=o.mine=0;
+      if(o.mine&&!p.mineWas){const q=S.ex.sites.find(q=>q.k==='kern'&&!q.done&&dist(p,q)<95);if(q){q.started=!q.started;say(p,q.started?'Bohrung gestartet. Bleib in der Nähe und halte an.':'Bohrung pausiert.');snd(q.started?'drill':'chip')}else if(!(p.noteT>0))say(p,'Keine Bohrstelle in der Nähe')}
+      if(o.use&&!p.useWas&&p.gear&&p.gn)useGear(p);
+      p.mineWas=o.mine;p.useWas=o.use;o.fire=o.mine=o.use=0;
     }else p.useWas=0;
-    if(o.use&&p.ucd<=0&&p.gear)useGear(p);
+    if(!S.ex&&o.use&&p.ucd<=0&&p.gear)useGear(p);
     if(o.fire&&p.cd<=0&&p.ammo<=0){p.cd=.6;snd('empty');say(p,'Keine Munition! Fahr zu einem Munitionsdepot')}
     if(o.fire&&p.cd<=0){p.ammo--;p.cd=isBot(p)?L.bcd:.6;fire(p,p.a+p.ta,p.i,isBot(p));p.shake=Math.max(p.shake,4);p.vx-=Math.cos(p.a+p.ta)*28;p.vy-=Math.sin(p.a+p.ta)*28}
     if(o.mine&&p.mcd<=0&&p.mines>0){const active=S.mines.filter(m=>m.side===p.i&&!m.off).length;if(active>=MINE_MAX){p.mcd=.6;say(p,`Höchstens ${MINE_MAX} Minen gleichzeitig`)}else{p.mcd=.6;p.mines--;S.mines.push({x:p.x,y:p.y,side:p.i,t:0,cave:p.cave||0})}}
@@ -1208,7 +1231,7 @@ function survey(dt){
   if(E.st)trail(E,E.st,live);
   for(const o of E.sites){
     if(o.k==='teil')continue;let n=0;for(const p of live){const d=dist(p,o);if(d<330*vis())o.found=o.near=1;
-      if(!o.done&&d<(o.k==='quelle'?74:62)){if(o.k==='kern'&&!o.started){if(!(p.noteT>0)&&o.p<=0)say(p,'E drücken oder „Probe“ antippen, um die Bohrung zu starten');continue}if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um die Probe zu bergen':'Anhalten, um es freizulegen')}}
+      if(!o.done&&d<(o.k==='quelle'?74:62)){if(o.k==='kern'&&!o.started){if(!(p.noteT>0)&&o.p<=0)say(p,'Q drücken oder „Probe“ antippen, um die Bohrung zu starten');continue}if(Math.hypot(p.vx,p.vy)<28){n++;if(o.k!=='quelle')p.heat=Math.max(0,p.heat-1.6*L.cold*dt)}else if(!(p.noteT>0)&&o.p<=0)say(p,o.k==='quelle'?'Anhalten, um die Quelle zu vermessen':o.k==='kern'?'Anhalten, um die Probe zu bergen':'Anhalten, um es freizulegen')}}
     if(o.done||!n)continue;const old=o.p;o.p+=n*dt/LONG[o.k];
     if(Math.floor(old*LONG[o.k]*2)!==Math.floor(o.p*LONG[o.k]*2)){snd({kern:'drill',quelle:'bubble',fund:'chip'}[o.k],Math.floor(o.p*LONG[o.k]*2));burst(o.x,o.y,3,o.k==='quelle'?'#ffd9a0':'#d6f1ff')}
     if(o.p>=1){o.p=1;o.done=1;snd(o.k);burst(o.x,o.y,18,'#d6f1ff');record(o.id);tell('Ins Tagebuch: '+titleOf(o.id));advance(o.k)}
@@ -1603,7 +1626,7 @@ function sendStart(old){
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
-  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveAway:p.caveAway,caveLock:p.caveLock})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
+  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveAway:p.caveAway,caveLock:p.caveLock})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
     sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items}))};
   if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
@@ -1638,7 +1661,7 @@ function guestStep(dt){
   if(S.hai.on)S.hai.u+=dt;
   time+=dt;radioTick(dt);const me=S.players[1],o=input(me);held.fire=held.fire||o.fire;held.mine=held.mine||o.mine;held.use=held.use||o.use;
   if(!srv||++tick%3===0){sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:0,fire:held.fire,mine:held.mine,use:held.use});held.fire=held.mine=held.use=0}
-  for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0)continue;
+  for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0||p.eagle)continue;
     if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
     track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
   for(const p of S.ex?S.players:[me])if(!(p.dead>0))explore(p);sonar(me,dt);
@@ -2007,13 +2030,13 @@ HELP.push(['Auf Expedition',[
   [()=>PAINT.schalt({n:3,a:[1,0,1,1,1,0,0,1,1],s:[],h:-1},upTo(9).map(i=>[-36+i%3*24,-36+(i/3|0)*24,24,24])),'Rätsel an den Stationen','Leitungen, Sicherungen, Notruf-Frequenz oder Zeichenschloss, jedes Mal neu. Die Zeit steht dabei still. „Tipp“ hilft weiter, mit „Später“ bleibt dein Stand erhalten. Stationen abseits der Spur orten Schnipsel für dich.'],
   [spin(()=>siteAt({...pos0(),k:'teil',done:0}),1.5),'Schnipsel im Schnee','Neun Teile eines Luftbilds. Gestrichelte Kreise auf der Karte zeigen, wo du suchen musst, das Sonar hilft in der Nähe. Einfach drüberfahren.'],
   [()=>{box(-36,-36,72,72,'#ffd23f');g.strokeStyle='#17212b';g.lineWidth=4;g.strokeRect(-17,-23,34,46);g.beginPath();for(const y of[-10,0,10]){g.moveTo(-9,y);g.lineTo(y>5?3:9,y)}g.stroke()},'Notizen','Gelber Knopf oder Taste N: Luftbild, Liedstücke und eine große Karte. Damit findest du heraus, welche der Höhlen A bis E bewohnt ist.'],
-  [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. An einer Bohrstelle E drücken oder auf Touch „Probe“ antippen, dann anhalten, bis die Probe geborgen ist. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
-  [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','E drücken oder auf Touch „Probe“ antippen, um den Bohrer zu starten. Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
+  [spin(()=>rover({...pos0(-3,0),i:0,a:0,ta:-.5,vx:0,vy:0}),1.05),'Forschungsmobil','Unbewaffnet, dafür mit Kamera und Bohrer. Schießen löst die Kamera aus, der helle Kegel zeigt, was sie sieht. An einer Bohrstelle Q drücken oder auf Touch „Probe“ antippen, dann anhalten, bis die Probe geborgen ist. Gefundene Ausbauten löst du mit E aus. Zu zweit wärmt ihr euch, wenn ihr dicht beieinander steht.'],
+  [spin(()=>siteAt({...pos0(0,4),k:'kern',p:.4,done:0}),.8),'Bohrstelle','Q drücken oder auf Touch „Probe“ antippen, um den Bohrer zu starten. Im Kreis anhalten, bis der Ring voll ist. Beim Bohren kühlst du schneller aus. Zu zweit geht es doppelt so schnell.'],
   [spin(()=>siteAt({...pos0(),k:'fund',p:0,done:0}),.62),'Dunkler Schatten im Eis','Hier ist etwas eingefroren. Halte an und leg es frei.'],
   [spin(()=>campHouse({...pos0(0,14),v:0,on:1}),.52),'Verlassene Station','Halte im gelben Kreis an und starte den Generator. Dann wärmt und repariert dich die Station, ergänzt deine Karte und verrät eine Seite aus dem alten Logbuch. Liegt im Hof eine rosa Rolle, bekommst du mit dem Strom auch eine Isolierschicht und kühlst für den Rest der Reise nur halb so schnell aus.'],
   [()=>{circ(0,0,17,'#0c1826');circ(0,0,14,'#ffd23f');g.fillStyle='#0c1826';g.font='800 21px system-ui';g.textAlign='center';g.fillText('?',0,7.5);g.textAlign='left'},'Sonar-Fund','Dein Sonar meldet Ziele im weiten Umkreis auf der Karte. Der gelbe Pfeil zeigt zum nächsten. Im Schneesturm ist es gestört.'],
   [spin(()=>art('yetiruhe'),1),'Yeti fotografieren','Langsam nähern, die Kamera auf ihn richten und auslösen. Wer schnell heranfährt, verscheucht ihn.'],
-  [spin(()=>iceQueen({x:-2,y:9,u:2,n:1}),.68),'Ereignisse unterwegs','Auch hier gibt es Lawinen, Mammutherden, Versorgungsabwürfe und die Eiskönigin. Sie verschwindet, wenn du sie mit der Kamera blitzt. Der Abwurf wärmt und repariert alle. Unter blankem Eis lauert der Urzeit-Hai: Reißt das Eis vor dir, weich aus. An Unterkünften mit Strom und in der Basis bist du vor Mammuts und Königin sicher.']]]);
+  [spin(()=>iceQueen({x:-2,y:9,u:2,n:1}),.68),'Ereignisse unterwegs','Auch hier gibt es Lawinen, Mammutherden, Versorgungsabwürfe, die Eiskönigin und den Riesenadler. Die Königin verschwindet, wenn du sie mit der Kamera blitzt. Der Adler ist kugel- und raketensicher: Ultraschall vertreibt ihn, im Nebel verliert er dich. Der Abwurf wärmt und repariert alle. Unter blankem Eis lauert der Urzeit-Hai: Reißt das Eis vor dir, weich aus. An Unterkünften mit Strom und in der Basis bist du vor Mammuts und Königin sicher.']]]);
 function buildHelp(){
   const main=g,t0=time,px=2;time=1.3;
   for(const[title,items,small]of HELP){
@@ -2596,6 +2619,10 @@ function eventBelow(c,near){
     const a=.16+.14*Math.sin(time*9),P=[alongZone(z,.5,-ZW2-.5),alongZone(z,ZL2+.5,-ZW2-.5),alongZone(z,ZL2+.5,ZW2+.5),alongZone(z,.5,ZW2+.5)];poly(P,`rgba(226,58,40,${a})`);
     g.strokeStyle='#e2392a';g.lineWidth=4;g.setLineDash([16,10]);g.beginPath();P.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke();g.setLineDash([]);
     for(let i=0;i<4;i++){const u=((time*.9+i/4)%1)*ZL2,[x,y]=alongZone(z,u+.5,0);g.save();g.translate(x,y);g.rotate(Math.atan2(z.dy,z.dx));poly([[14,0],[-8,-16],[-2,0],[-8,16]],'#e2392acc');g.restore()}}
+  else if(c.k==='adler'&&near(c)){
+    g.fillStyle='#17212b55';g.beginPath();g.ellipse(c.x,c.y+14,36,10,Math.sin(c.a)*.2,0,TAU);g.fill();
+    if(c.phase==='sturz'){const p=S.players[c.i];if(p){g.strokeStyle='#e2392a';g.lineWidth=3;g.setLineDash([9,7]);g.beginPath();g.arc(p.x,p.y,49+Math.sin(time*11)*4,0,TAU);g.stroke();g.setLineDash([])}}
+  }
 }
 function mammoth(m){
   const q=time*13+m.i*1.7,k=[1.12,.95,1,.8,1.04,.9,.72][m.i];g.save();g.translate(m.x,m.y);
@@ -2608,6 +2635,11 @@ function mammoth(m){
   g.lineCap='round';for(const[c,w]of[['#2b1a12',8.5],['#7a4c33',5.5]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(43,0);g.quadraticCurveTo(56,Math.sin(q*.5)*6,64,Math.sin(q*.5)*13);g.stroke()}
   for(const s of[-1,1]){for(const[c,w]of[['#2b1a12',7],['#fff6e0',4]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(41,s*8);g.bezierCurveTo(56,s*19,72,s*17,71,s*5);g.stroke()}circ(38,s*8.5,2.3,'#17212b');circ(38.6,s*8.2,1,'#ffd23f')}
   g.lineCap='butt';g.restore();
+}
+function giantEagle(c){
+  g.save();g.translate(c.x,c.y-74+Math.sin(time*3)*4);g.rotate(c.a||0);const flap=Math.sin(time*8)*.2;
+  for(const s of[-1,1]){g.save();g.scale(1,s);g.rotate(flap);poly([[-7,-1],[-28,-9],[-52,-23],[-44,-10],[-76,-20],[-60,-3],[-84,-7],[-59,7],[-32,13],[-9,9]],'#263348');g.strokeStyle='#a8b8c9';g.lineWidth=1.5;g.beginPath();g.moveTo(-18,1);g.lineTo(-53,-12);g.moveTo(-26,5);g.lineTo(-65,-3);g.stroke();g.restore()}
+  g.fillStyle='#35445a';g.beginPath();g.ellipse(2,2,20,10,-.1,0,TAU);g.fill();g.beginPath();g.ellipse(17,-6,9,7,0,0,TAU);g.fill();poly([[24,-7],[38,-4],[24,-1]],'#d39a43');circ(19,-8,1.8,'#ffe27a');g.strokeStyle='#b9803f';g.lineWidth=2;for(const x of[4,11]){g.beginPath();g.moveTo(x,10);g.lineTo(x+2,15);g.lineTo(x+5,11);g.stroke()}g.restore();
 }
 // Schräg von oben gesehen: Das Kleid ist ein weiter Kegel, dessen Falten vom Hals zum Saum laufen
 function iceQueen(c){
@@ -2658,6 +2690,7 @@ function iceQueen(c){
 }
 function dropBox(x,y){box(x-20,y-17,40,34,'#17212b');box(x-18,y-15,36,30,'#d98a35');box(x-18,y-15,36,9,'#f0ad5a');box(x-4,y-15,8,30,'#8a4f16');box(x-18,y-3,36,4,'#8a4f16');circ(x,y-1,6,'#17212b');poly([[x,y-5.5],[x+4,y+2],[x-4,y+2]],'#ffd23f')}
 function eventAbove(c,p,vw,vh){
+  if(c.k==='adler'&&Math.abs(c.x-p.x)<vw/2+110&&Math.abs(c.y-p.y)<vh/2+110)giantEagle(c);
   if(c.k==='queen'&&c.u<GONE)iceQueen(c);
   if(c.k==='mammut'&&c.l&&c.t<=0)for(const m of herd(c).sort((a,b)=>a.y-b.y))if(Math.abs(m.x-p.x)<vw/2+90&&Math.abs(m.y-p.y)<vh/2+90)mammoth(m);
   if(c.k==='drop'&&c.t>0){
@@ -2875,7 +2908,7 @@ function caveView(p,vx,vw,vh){
   g.fillStyle='#101923';g.fillRect(vx,0,vw,vh);g.fillStyle='#d5e0e8';g.font='700 18px system-ui';g.textAlign='center';g.fillText('UNTERIRDISCHES LABYRINTH',vx+vw/2,27);g.font='12px system-ui';g.fillStyle='#9fb5c3';g.fillText('Fahre zum hellen Eingang zurück, um aufzutauchen',vx+vw/2,vh-14);
   for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++){const X=ox+x*T*sz,Y=oy+y*T*sz;g.fillStyle=m[y][x]?'#344452':'#6d7f87';g.fillRect(X,Y,T*sz-.7,T*sz-.7);if(!m[y][x]){g.fillStyle='#89999d';g.fillRect(X+2*sz,Y+2*sz,T*sz-4*sz,2*sz)}}
   const mark=(x,y,color,r=6)=>{g.fillStyle='#18222b';g.beginPath();g.arc(ox+x*sz,oy+y*sz,r+2,0,TAU);g.fill();g.fillStyle=color;g.beginPath();g.arc(ox+x*sz,oy+y*sz,r,0,TAU);g.fill()};mark(1.5*T,1.5*T,'#b7eeff',7);
-  for(const it of c.items)if(!it.taken){const X=ox+it.x*sz,Y=oy+it.y*sz;mark(it.x,it.y,it.type===3?'#49e5f4':it.type===4?'#ff8b45':'#ffd36a',6);g.fillStyle='#13202a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(it.type===3?'U':it.type===4?'M':'+',X,Y+4)}
+  for(const it of c.items)if(!it.taken){const X=ox+it.x*sz,Y=oy+it.y*sz;mark(it.x,it.y,it.type===3?'#49e5f4':it.type===4?'#ff8b45':it.type===1?'#dce8f0':'#ffd36a',6);g.fillStyle='#13202a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(it.type===3?'U':it.type===4?'M':it.type===1?'N':'+',X,Y+4)}
   for(const mine of S.mines)if(!mine.off&&mine.cave===p.cave)mark(mine.x-off,mine.y,'#ffb35c',5);
   for(const q of S.players)if(q.cave===p.cave&&!(q.dead>0)){mark(q.x-off,q.y,COL[q.i],8);g.save();g.translate(ox+(q.x-off)*sz,oy+q.y*sz);g.rotate(q.a);g.fillStyle='#f6fbff';g.beginPath();g.moveTo(11,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();g.fill();g.restore()}
   g.textAlign='left';if(p.heat<25){g.fillStyle='#ffae73';g.fillText('Kälte steigt auch hier – finde den Wärmefund!',vx+14,vh-34)}
@@ -2974,7 +3007,7 @@ function view(p,vx,vw,vh,near0){
   const gh=!S.ex&&(p.gear&&p.gn||p.ket)&&!(p.dead>0)?38:0;
   if(gh){const X=vx+vw-164,Y=my+H*ms+8;g.fillStyle='#0c1826cc';g.fillRect(X,Y,150,32);let x=X+18;if(p.ket){gearIcon(0,x,Y+16,.8);x+=30}
     if(p.gear&&p.gn){gearIcon(p.gear,x,Y+16,.8);for(let i=0;i<LOAD[p.gear];i++)circ(x+21+i*11,Y+16,4,i<p.gn?'#ffd23f':'#3a5062');if(!touch){g.fillStyle='#e8f2f8';g.fillRect(X+126,Y+7,18,18);g.fillStyle='#13263a';g.font='700 13px system-ui';g.textAlign='center';g.fillText(!solo&&!online&&p.i?'–':'E',X+135,Y+20.5);g.textAlign='left'}}}
-  if(touch&&single()&&p.i===(online==='guest'?1:0)){const t=$('tx'),probe=S.ex&&S.ex.sites.some(o=>o.k==='kern'&&!o.done&&dist(p,o)<125),h=p.dead>0||(S.ex?!probe:!p.gn),n=S.ex?'Probe':p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n;t.setAttribute('aria-label',S.ex?'Bohrung steuern':n)}
+  if(touch&&single()&&p.i===(online==='guest'?1:0)){const drill=$('tm'),probe=S.ex&&S.ex.sites.some(o=>o.k==='kern'&&!o.done&&dist(p,o)<125),dlabel=S.ex?'Probe':'Mine';drill.hidden=p.dead>0||(S.ex&&!probe);if(drill.textContent!==dlabel)drill.textContent=dlabel;const t=$('tx'),h=p.dead>0||!p.gn,n=p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n;t.setAttribute('aria-label',n)}
   const b=homeOf(p);if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   if(S.ex)guide(p,vx,vw,vh);
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}

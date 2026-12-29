@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.5
+
+- Ein Riesenadler kreist über die Karte, stürzt sich auf sichtbare Fahrzeuge und trägt Getroffene zum Respawn. Schüsse und Raketen richten nichts aus; Ultraschall vertreibt ihn, Nebel macht Fahrzeuge für ihn unsichtbar.
+- Nebelwerfer sind jetzt ebenfalls in Höhlen zu finden und lassen sich in der Expedition mit E auslösen.
+- Probenbohrungen starten in der freien Erkundung mit Q; E bleibt für gefundene Ausbauten.
+
 ## v0.2.4
 
 - Spieler-Schüsse können Techniker treffen. Im Rettungsmodus führt das zum tragischen Spielende.

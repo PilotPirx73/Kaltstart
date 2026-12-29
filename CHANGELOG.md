@@ -1,0 +1,26 @@
+# Änderungsprotokoll
+
+## v0.2.3
+
+- Das Expeditionsmenü blendet die Duell-Ziele aus und kennzeichnet den Modus mit „Expedition starten“.
+
+## v0.2.2
+
+- JavaScript-Syntaxfehler behoben, durch den Titelbild und Spielstart nicht funktionierten.
+
+## v0.2.1
+
+- Schüsse in Bergnähe können Lawinen auslösen.
+
+## v0.2.0
+
+- Minen werden beim Respawn nicht mehr aufgefüllt; in der Basis lädt alle zwölf Sekunden eine Mine nach, bis zum Maximum von drei.
+- Vorratskisten zeigen ihren Inhalt mit Symbolen.
+- Ultraschallgranaten und Mikrowellen ergänzt. Mikrowellen schmelzen Schnee und Eis.
+- Versteckte Höhleneingänge, unterirdische Labyrinthe und besondere Fundobjekte ergänzt.
+- Tutorials für die Spielmodi ergänzt.
+
+## v0.1.0
+
+- Kältebedingte Lebensverluste werden im Spielfeld klarer erklärt.
+- Touch-Steuerung wird nach dem Respawn zurückgesetzt.

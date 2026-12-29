@@ -1995,7 +1995,7 @@ const HELP=[['Das Ziel',[
   [()=>{circ(0,0,6,COL[1]);g.strokeStyle=COL[1];g.lineWidth=2.5;g.beginPath();g.arc(0,0,12,0,TAU);g.stroke()},'Gegner','leuchtet kurz auf, wenn die Sonarwelle ihn trifft'],[()=>{circ(0,0,9,'#fff');circ(0,0,5.5,COL[0])},'Du','deine eigene Position']],1],
  ['Die Anzeigen oben links',[
   [()=>{for(let i=0;i<3;i++)circ(-19+i*19,0,8,i<2?'#4dffcf':'#3a5062')},'Kreise neben „Minen“','So viele Kerne hast du schon in der Basis.'],
-  [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]];
+  [()=>{for(let i=0;i<2;i++){const c=i?'#6b8499':'#4dffcf';circ(-12+i*24,-9,7,c);box(-21+i*24,1,18,17,c)}},'„Team“ und „Bord“','Gerettete Techniker und wie viele gerade bei dir mitfahren.']]]]];
 HELP.push(['Auf Expedition',[
   [()=>{g.rotate(-.5);poly([[24,0],[-14,-20],[-5,0],[-14,20]],'#17212b');poly([[18,0],[-9,-14],[-1,0],[-9,14]],'#ffd23f')},'Der Spur folgen','Im „Rätsel der acht Stationen“ zeigt der goldene Pfeil bis zur vierten Station zum nächsten Ziel. Links oben steht, was zu tun ist. In der Pause kannst du den letzten Funkspruch noch einmal lesen.'],
   [()=>PAINT.schalt({n:3,a:[1,0,1,1,1,0,0,1,1],s:[],h:-1},upTo(9).map(i=>[-36+i%3*24,-36+(i/3|0)*24,24,24])),'Rätsel an den Stationen','Leitungen, Sicherungen, Notruf-Frequenz oder Zeichenschloss, jedes Mal neu. Die Zeit steht dabei still. „Tipp“ hilft weiter, mit „Später“ bleibt dein Stand erhalten. Stationen abseits der Spur orten Schnipsel für dich.'],

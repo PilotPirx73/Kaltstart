@@ -348,9 +348,10 @@ function tumble(f){S.falls.push({...f,t:0});burst(f.x,f.y,14,'#eef6fb');snd('fal
 function hurt(p,d,by){
   if(p.dead>0)return;p.hp-=d;if(d>5)p.shake=11;if(p.hp>0)return;
   if(S.ex){p.hp=0;p.fell=0;burst(p.x,p.y,14,'#eef6fb');return perish(p,-1)}
-  burst(p.x,p.y,45,COL[p.i]);burst(p.x,p.y,25,'#fff3c4');snd('boom');scar(p.x,p.y);p.fell=0;perish(p,by);
+  burst(p.x,p.y,45,COL[p.i]);burst(p.x,p.y,25,'#fff3c4');snd('boom');scar(p.x,p.y);if(p.fell!==4)p.fell=0;perish(p,by);
 }
 function perish(p,by){
+  if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks();
   p.dead=3;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=0;
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
@@ -364,7 +365,8 @@ const KEY=[{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',tl:'KeyF',tr:'KeyG',f:'Space',m:
 // Touch: linke Hälfte fährt, rechte zielt. Die Steuerkreuze entstehen dort, wo der Finger aufsetzt
 let touch=false,tapT=0,mineT=0,useT=0;
 const stick={l:null,r:null},RING=46,single=()=>solo||online&&connected;
-function setTouch(v){touch=v;document.documentElement.classList.toggle('touch',v);if(!v)stick.l=stick.r=null}
+function clearSticks(){const held=[stick.l,stick.r];stick.l=stick.r=null;for(const q of held)if(q)try{if(cv.hasPointerCapture(q.id))cv.releasePointerCapture(q.id)}catch(_){}}
+function setTouch(v){touch=v;document.documentElement.classList.toggle('touch',v);if(!v)clearSticks()}
 setTouch(matchMedia('(hover:none) and (pointer:coarse)').matches);
 cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'||paused||!single())return;if(!touch)setTouch(true);e.preventDefault();
@@ -372,8 +374,10 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{for(const n of['l','r']){const q=stick[n];if(q&&q.id===e.pointerId){q.x=e.clientX-q.ox;q.y=e.clientY-q.oy;q.far=Math.max(q.far,Math.hypot(q.x,q.y))}}});
-for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{for(const n of['l','r']){const q=stick[n];if(!q||q.id!==e.pointerId)continue;
-  if(n==='r'&&t==='pointerup'&&q.far<10&&performance.now()-q.t<300)tapT=performance.now()+130;stick[n]=null}});
+const endStick=e=>{for(const n of['l','r']){const q=stick[n];if(!q||q.id!==e.pointerId)continue;
+  if(n==='r'&&e.type==='pointerup'&&q.far<10&&performance.now()-q.t<300)tapT=performance.now()+130;stick[n]=null}};
+for(const t of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,endStick);
+for(const t of['pointerup','pointercancel'])window.addEventListener(t,endStick);
 $('tm').addEventListener('pointerdown',e=>{e.preventDefault();mineT=performance.now()+130;$('tm').classList.add('on');setTimeout(()=>$('tm').classList.remove('on'),160)});
 $('tx').addEventListener('pointerdown',e=>{e.preventDefault();useT=performance.now()+130});
 $('tp').onclick=()=>setPause(true);
@@ -395,6 +399,7 @@ function input(p){
     if(Math.hypot(x,y)>.3){o.dir=Math.atan2(y,x);o.go=Math.min(1,Math.hypot(x,y))}
     if(Math.hypot(x2,y2)>.35)o.aim=Math.atan2(y2,x2);
     if(gp.buttons[0]?.pressed||gp.buttons[7]?.pressed)o.fire=1;if(gp.buttons[1]?.pressed)o.mine=1;if(gp.buttons[2]?.pressed)o.use=1}
+  if(touch&&alone&&p.dead>0)clearSticks();
   if(touch&&alone){const q=stick.l,a=stick.r,now=performance.now();
     if(q){const d=Math.hypot(q.x,q.y);if(d>9){o.dir=Math.atan2(q.y,q.x);o.go=clamp(d/RING,.3,1)}}
     // erst schießen, wenn der Turm in die gezogene Richtung zeigt, das spart Munition
@@ -890,7 +895,7 @@ function step(dt){
   think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
-    if(p.dead>0){p.dead-=dt;if(p.dead<=0)Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,path:null});continue}
+    if(p.dead>0){p.dead-=dt;if(p.dead<=0){Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:3,ammo:Math.max(p.ammo,AMMO/2),dead:0,fell:0,path:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
     const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(!isBot(p)&&brink(p))continue;
     p.cd-=dt;p.mcd-=dt;p.ucd-=dt;if(p.chill>0)p.chill-=dt;
     track(p);
@@ -907,8 +912,8 @@ function step(dt){
     else if(S.posts.some(o=>ours(o,p)&&dist(p,o)<POSTR)||S.ex&&S.ex.camps.some(o=>o.on&&dist(p,o)<YARDR+30)){p.heat=Math.min(100,p.heat+30*dt);p.hp=Math.min(100,p.hp+7*dt)}
     else if(vents.some(v=>dist(p,v)<70)||shore(p))p.heat=Math.min(100,p.heat+28*dt);
     else p.heat=Math.max(0,p.heat-(1.1+S.storm.k+.25*dark())*(isBot(p)?1:L.cold)*(p.chill>0?3.5:1)*(p.iso?.5:1)*dt);
-    if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärm dich auf');
-    if(p.heat<=0)hurt(p,5*dt,-1);
+    if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärmequelle aufsuchen – Kälte kostet Leben');
+    if(p.heat<=0){if(p.hp<=5*dt)p.fell=4;hurt(p,5*dt,-1)}
     if(p.dead>0)continue;
     if(carry){carry.x=p.x;carry.y=p.y;
       if(atHome&&carry.f!==undefined){flagHome(carry);const n=++S.score[p.i];snd('bank',n);if(n>=FLAGS)S.over=p.i;else{say(p,`Flagge erobert! Noch ${FLAGS-n===1?'einmal':FLAGS-n+'-mal'}`);say(S.players[1-p.i],'Der Gegner hat eine Flagge erobert')}}
@@ -1597,6 +1602,10 @@ function finish(){
   }
   const p=S.players,me=online==='guest'?1:0,own=connected||solo,won=!own||S.over===me,w=S.why;
   const head=own?won?'Du gewinnst!':'Du hast verloren':NAME[S.over]+' gewinnt!',rival=solo?'Der Computer':NAME[1-me];
+  if(w&&w.what==='den Yeti'){
+    const who=own&&w.i===me?'Du hast':(solo&&w.i?'Der Computer':NAME[w.i])+' hat',end=own&&!won?'Damit ist das Spiel verloren.':own?'Du gewinnst, aber niemand feiert.':NAME[S.over]+' gewinnt, aber niemand feiert.';
+    const shot=w.how==='erschossen';paused=true;show={t:0,on:true,team:w.i,sad:2,head:'Der Yeti war nicht allein',lines:[shot?'Der Yeti wurde erschossen.':'Der Yeti wurde überfahren.','Seine Frau und Kinder weinen um ihn.',end],text:`${who} ${shot?'den Yeti erschossen':'den Yeti überfahren'}. Seine Frau und Kinder weinen um ihn. ${end}`};return sadTune();
+  }
   if(S.sad&&w){ // Nach einem Unfall wird nicht gefeiert, auch der Sieger sieht das stille Bild
     const who=own&&w.i===me?'Du hast':(solo&&w.i?'Der Computer':NAME[w.i])+' hat',end=own&&!won?'Damit ist das Spiel verloren.':own?'Du gewinnst, aber zum Feiern ist niemandem zumute.':NAME[S.over]+' gewinnt, aber zum Feiern ist niemandem zumute.';
     paused=true;show={t:0,on:true,team:w.i,sad:1,look:S.sad.look,head:'Ein tragischer Unfall',title:head,lines:[who+' einen Techniker überfahren.','Er hatte im Schnee auf Rettung gewartet.',end],text:`${who} einen Techniker überfahren. ${end}`};return sadTune();
@@ -1744,6 +1753,27 @@ function grief(w,h){
     line(show.head,y0,36,800,(t-.6)*1.2,'#fff');show.lines.forEach((s,i)=>line(s,y0+28+i*22,i===2?15:16,i===2?500:600,(t-1.4-i*1)*1.2,i===2?'#a9c0d2':'#dcebf4'));
     if(t>4){g.globalAlpha=clamp(t-4,0,1);g.font='600 11px system-ui';const l=touch?'Tippen, um weiterzumachen':'Weiter mit Klick oder Taste',n=g.measureText(l).width;box(X-n/2-9,top-21,n+18,18,'#0a1828cc');g.fillStyle='#dcebf4';g.fillText(l,X,top-8.5)}
     g.globalAlpha=1;g.textAlign='left'}
+  g.restore();time=keepT;
+}
+/* Eigener Abspann nach einem Yeti-Unfall: Seine Familie trauert im Schnee. */
+function yetiGrief(w,h){
+  const t=show.t,k=Math.min(w/480,h/390),X=w/2/k,top=h/k,gy=Math.min(top-70,Math.max(260,top*.68)),keepT=time;time=t+3;
+  g.save();g.scale(k,k);let q=g.createLinearGradient(0,0,0,gy);q.addColorStop(0,'#071323');q.addColorStop(.68,'#1b3853');q.addColorStop(1,'#55758c');g.fillStyle=q;g.fillRect(0,0,X*2,top);
+  for(let i=0;i<60;i++)circ(hash(i,61)*X*2,hash(i,62)*gy*.8,.5+hash(i,63),`rgba(255,255,255,${.3+.3*Math.sin(t+i)})`);
+  g.translate(X,gy);
+  for(let i=-5;i<=5;i++){const x=i*82,m=42+hash(i+20,7)*55;poly([[x-72,0],[x,-m],[x+72,0]],'#183047');poly([[x,-m],[x+72,0],[x+12,0]],'#10253a');poly([[x-22,-m*.7],[x,-m],[x+22,-m*.7],[x+6,-m*.62],[x-8,-m*.74]],'#91aabd')}
+  g.fillStyle='#d9e7ef';g.fillRect(-X,0,X*2,top);
+  // Der Yeti liegt still im Schnee; seine Partnerin und die Kinder kommen zu ihm.
+  g.save();g.translate(-3,4);g.rotate(Math.PI/2);g.scale(1.45,1.45);drawYeti({x:0,y:0,walk:0,a:0});g.restore();
+  const family=[{x:74,s:1.18},{x:133,s:.66},{x:166,s:.66}];
+  family.forEach((m,i)=>{const arrive=clamp((t-.6-i*.6)/1.8,0,1);if(arrive<=0)return;g.save();g.globalAlpha=arrive;g.translate(m.x,Math.sin(t*2+i)*1.5);g.scale(m.s,m.s);drawYeti({x:0,y:0,walk:0,a:Math.PI});g.restore();
+    if(arrive>.55){g.strokeStyle='#8de4ff';g.lineWidth=2;g.beginPath();g.moveTo(m.x+(i?4:-4),-30*m.s);g.quadraticCurveTo(m.x+(i?7:-7),-22*m.s,m.x+(i?5:-5),-16*m.s);g.stroke();circ(m.x+(i?5:-5),-15*m.s,2,'#8de4ff')}
+  });
+  for(let i=0;i<75;i++){const v=.4+hash(i,71)*.6,y=(hash(i,72)*top+t*24*v)%(top+8)-4,x=(hash(i,73)*X*2+Math.sin(t+i)*7)%(X*2);circ(x,y,.7+v,`rgba(255,255,255,${.45*v})`)}
+  if(t<1)box(0,0,X*2,top,`rgba(5,12,22,${1-t})`);
+  if(show.on){g.textAlign='center';const line=(s,y,f,a,c)=>{g.font=`600 ${f}px system-ui`;f*=Math.min(1,(X*2-32)/g.measureText(s).width);g.font=`600 ${f}px system-ui`;g.globalAlpha=clamp(a,0,1);g.fillStyle=c;g.fillText(s,X,y)};
+    const y0=Math.max(44,gy*.18);line(show.head,y0,34,(t-.6)*1.2,'#fff');show.lines.forEach((s,i)=>line(s,y0+28+i*22,16,(t-1.4-i)*1.2,i===2?'#a9c0d2':'#dcebf4'));
+    if(t>4){g.globalAlpha=clamp(t-4,0,1);g.font='600 11px system-ui';const l=touch?'Tippen, um weiterzumachen':'Weiter mit Klick oder Taste',n=g.measureText(l).width;box(X-n/2-9,top-21,n+18,18,'#0a1828cc');g.fillStyle='#dcebf4';g.fillText(l,X,top-8.5)}g.globalAlpha=1;g.textAlign='left'}
   g.restore();time=keepT;
 }
 /* Titelbild: Es erscheint beim Öffnen der Seite. Das Vorschaubild für Links (vorschau.jpg) ist dieselbe Szene */
@@ -2878,7 +2908,7 @@ function view(p,vx,vw,vh,near0){
   const ec=S.ev.cur,es=ec&&(ec.k==='drop'?ec:ec.k==='konvoi'?S.patrols.filter(e=>e.tr).sort((a,b)=>dist(a,p)-dist(b,p))[0]:ec.k==='mammut'&&ec.l&&ec.t<=0&&dist(p,herdAt(ec,ec.s))<900?herdAt(ec,ec.s):null);
   if(es&&!(p.dead>0)&&dist(p,es)>260){const a=Math.atan2(es.y-p.y,es.x-p.x),R=Math.min(vw,vh)*.33,q=ec.k==='drop'?'#ff8a3d':'#ff5a4a';g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,13,'#17212b');if(ec.k==='drop'){box(-7,-6,14,12,q);box(-1.5,-6,3,12,'#8a4f16')}else if(ec.k==='mammut'){circ(0,-1,7,'#9a6749');for(const s of[-1,1]){g.strokeStyle='#fff6e0';g.lineWidth=2.2;g.beginPath();g.arc(s*4,3,5,s>0?0:Math.PI/2,s>0?Math.PI/2:Math.PI);g.stroke()}}else{box(-8,-5,10,10,q);box(3,-4,5,8,'#ffd9a0')}g.rotate(a);poly([[27,0],[16,-8],[16,8]],q);g.restore()}
   const rh=radioBox(vx,vw,vh,mx,my+H*ms);
-  const msg=p.dead>0?(p.fell===2?'Von Mammuts überrannt':p.fell===3?'Vom Urzeit-Hai verschlungen':p.fell?'In die Spalte gestürzt':S.ex?'Unterkühlt':'Zerstört')+(S.ex?'. Das Rettungsteam bringt dich heim: ':'. Neustart in ')+Math.ceil(p.dead):p.noteT>0?p.note:'';
+  const msg=p.dead>0?(p.fell===2?'Von Mammuts überrannt':p.fell===3?'Vom Urzeit-Hai verschlungen':p.fell===4?'Erfroren: Kälte hat deine Lebenspunkte aufgebraucht':p.fell?'In die Spalte gestürzt':S.ex?'Unterkühlt':'Zerstört')+(S.ex?'. Das Rettungsteam bringt dich heim: ':'. Neustart in ')+Math.ceil(p.dead):p.noteT>0?p.note:'';
   if(msg){let f=17,w;g.textAlign='center';do{g.font=`600 ${f}px system-ui`;w=g.measureText(msg).width}while(w>vw-44&&--f>10);
     // bei Touch-Steuerung oben, damit die Daumen nichts verdecken
     const top=touch&&single(),l=vx+180,q=mx-12,wide=top&&q-l>w+28,x=wide?(l+q)/2:vx+vw/2,y=(!top?vh-64:wide?14:Math.max(168,my+H*ms+14+gh))+rh;g.fillStyle='#0c1826dd';g.fillRect(x-w/2-14,y,w+28,36);g.fillStyle='#fff';g.fillText(msg,x,y+24)}
@@ -2889,7 +2919,7 @@ function render(){
   if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
   g.setTransform(r*u,0,0,r*u,0,0);$('pad').hidden=!on||paused;$('tm').hidden=!!S.ex;const tale=!!(S.ex&&S.ex.st),busy=paused||!!(S.ex&&S.ex.pz),ty=Math.max(168,tale?boxEnd+8:0)*u+'px';$('hb').hidden=busy;$('nb').hidden=busy||!tale;$('hb').style.top=$('nb').style.top=ty;if(on)$('tp').style.top=ty;if(on&&busy)$('pad').hidden=true;drawRz();
   if(intro){if(idle){g.setTransform(r,0,0,r,0,0);return titlePic(w,h,calm?3:(performance.now()-introAt)/1000)}endIntro()}
-  if(show&&S.over>=0){g.setTransform(r,0,0,r,0,0);(show.sad?grief:party)(w,h);if(pic)drawPic(w,h);return}
+  if(show&&S.over>=0){g.setTransform(r,0,0,r,0,0);(show.sad===2?yetiGrief:show.sad?grief:party)(w,h);if(pic)drawPic(w,h);return}
   if(solo||online&&connected)view(S.players[online==='guest'?1:0],0,w/u,h/u);else{view(S.players[0],0,w/2,h);view(S.players[1],w/2,w/2,h);g.fillStyle='#0c1826';g.fillRect(w/2-3,0,6,h)}
   if(on&&!busy){g.setTransform(r,0,0,r,0,0);drawSticks(w,h)}
   if(pic&&!paused){g.setTransform(r,0,0,r,0,0);drawPic(w,h)}

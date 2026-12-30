@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.21
+
+- Vor lokalen Partien zeigt eine Übersicht Spielart, Ziel und Schwierigkeit. Mit „Zurück“ lässt sich die Auswahl ändern.
+- Neue Runden beginnen mit einer kurzen Radar- und Lichtanimation. Die Spielzeit startet danach.
+- Der Adler hebt das Fahrzeug sichtbar an und fliegt mit ihm davon. Nach dem Verlust zeigt ein Countdown die Rückkehr zur Basis an.
+
 ## v0.2.20
 
 - Rote Motorschlitten werden beim ersten Sichtkontakt oder beim ersten Angriff erklärt, auch als Konvoibegleiter.

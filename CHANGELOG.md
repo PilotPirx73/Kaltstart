@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.34
+
+- Bei neuen Runden der freien Erkundung führt der gelbe Pfeil zum Tierfang. Fange in der Höhle mit der Kamerataste einen Schneehasen und eine Fledermaus ein. Beide werden anschließend freigelassen.
+- Der schlafende Bär lässt sich nicht fangen. Wer ihn mit zu viel Tempo weckt, flüchtet zum Höhleneingang.
+- Höhlen und Fangfortschritt werden mit der Expedition gespeichert.
+
 ## v0.2.33
 
 - Das Höhlenlabyrinth hat jetzt 25 × 19 Felder und zehn Funde. Schon an der ersten Abzweigung wartet ein Tempo-Schub.

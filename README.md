@@ -92,7 +92,9 @@ Mit jeder Station, die wieder läuft, werden die Rätsel schwerer. Die gewählte
 
 **Speichern:** Expeditionen speichern sich von selbst, alle zehn Sekunden, in der Pause und beim Verlassen der Seite. Unter „Expedition“ geht es weiter, allein, zu zweit oder online. Es gibt einen Spielstand je Browser. Online liegt er bei der Person, die das Spiel eröffnet hat.
 
-**Freie Erkundung:** Jede Runde stellt drei von fünf Aufträgen: Eisbohrkerne ziehen, heiße Quellen vermessen, den Yeti fotografieren, eine verschollene Gruppe heimholen oder einen Fund aus dem Eis freilegen. Sind alle erfüllt, geht es zurück zur Basis.
+**Freie Erkundung:** Folge dem gelben Pfeil zum Höhlenlabyrinth. Fange einen Schneehasen (weiß auf der Karte) und eine Fledermaus (violett) ein. Halte mit Blick auf das Tier an und nutze die Kamerataste als Netz (Leertaste, für Spieler zwei am selben Gerät Enter, auf dem Touchscreen „Netz“). Nach der Untersuchung lässt du es automatisch wieder frei. Lass den rot markierten Bären schlafen. Wer zu schnell auf ihn zufährt, flüchtet zurück zum Höhleneingang.
+
+Zwei weitere Aufträge kommen zufällig dazu. Ziehe Eisbohrkerne, vermiss heiße Quellen, fotografiere den Yeti, rette eine verschollene Gruppe oder lege einen Fund aus dem Eis frei. Wenn alle drei Aufträge erfüllt sind, geht es zurück zur Basis.
 
 - **Bohren, messen, freilegen:** Im gelben Kreis anhalten, bis der Ring voll ist. Zu zweit geht es doppelt so schnell.
 - **Fotografieren:** Die Schusstaste löst die Kamera aus, der helle Kegel zeigt das Bild. Wer schnell heranfährt, verscheucht den Yeti. Das fertige Foto erscheint groß und bleibt im Tagebuch.

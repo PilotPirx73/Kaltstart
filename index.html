@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #notiz{position:fixed;inset:0;z-index:5;background:#0c1826;overflow:auto;padding:0 max(16px,calc(50vw - 480px)) 32px}#notiz[hidden]{display:none}#notiz h3{margin:20px 0 6px;font-size:19px;color:#ffd98a}#notiz p{margin:0 0 10px}#notiz canvas{display:block;height:auto;border-radius:6px;margin:0 0 10px;touch-action:auto}.frs{display:flex;flex-wrap:wrap;gap:10px}.frs canvas{cursor:pointer}.cmp{align-items:flex-start}.cmp canvas{cursor:default}.cmp canvas+canvas{flex:1 1 480px;min-width:0}
 #titel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3.2vh,10px);cursor:pointer}#titel[hidden]{display:none}#titel button{margin:0;padding:clamp(7px,1.8vh,14px) 34px;font-size:18px;box-shadow:0 0 0 4px #0a1828cc}.intro #menu{display:none}
 #tut{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111ddd}#tut[hidden]{display:none}#tutbox{width:min(560px,94vw);padding:24px;background:#13263a;border:1px solid #42627c;border-radius:12px;box-shadow:0 14px 50px #0009}#tutbox h2{margin:0 0 8px}#tutbox p{min-height:76px;margin:0 0 18px;font-size:17px}#tutvisual{min-height:78px;margin:0 0 16px;padding:12px;border:1px solid #34516a;border-radius:9px;background:#0b1a28;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:#dcebf4}#tutvisual .tv{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;background:#1a3043;font-size:13px}#tutvisual .dot{width:16px;height:16px;border-radius:50%;display:inline-block}#tutvisual .square{width:16px;height:16px;display:inline-block}#tutvisual .tri{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:17px solid #f2c230}#tutvisual .warning{font-size:30px;color:#ffae45}#tutvisual .mapmini{position:relative;width:210px;height:74px;border-radius:7px;background:linear-gradient(135deg,#354957,#879ca6 45%,#425765);overflow:hidden}#tutvisual .mapmini:after{content:"";position:absolute;left:48%;top:0;width:18px;height:100%;background:#c9e6ef;border-left:2px solid #e8faff;border-right:2px solid #e8faff;transform:rotate(12deg)}#tutvisual .mapmini i{position:absolute;z-index:1;font-style:normal;font-size:14px}#tutvisual .boost{font-size:13px;color:#dcebf4;font-weight:600}#tutstep{color:#8fe3ff;font-size:13px;font-weight:700;margin-bottom:8px}
-#tutbox{max-height:90vh;overflow:auto}#tutvisual .lessonpic{width:min(230px,100%);height:92px;border-radius:7px;display:block}#tutback[hidden]{display:none}
+#tutbox{max-height:90vh;overflow:auto}#tutvisual .lessonpic{width:min(230px,100%);height:92px;border-radius:7px;display:block}#tutback[hidden],#tutcave[hidden]{display:none}
 #tut.guide{background:transparent;overflow:hidden;padding:0}
 #tut.guide:before{content:"";position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:12px;outline:3px solid #ffda61;box-shadow:0 0 0 6px #10253c,0 0 0 200vmax #041220ad}
 .guide #tutbox{position:absolute;width:min(380px,94vw);padding:14px;max-height:92%;touch-action:pan-y}
@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.38</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.39</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -435,7 +435,7 @@ const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(populateCave)});
 function start(one,net,ex,goal=aim){
-  tutGame=false;tutFlash=false;tutSeen={};saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:goal===3?[0,1,2,RETTEN][rand(4)]:goal;S=blank(w);if(ex)team(one?1:2);
+  resetGuideExtra();tutGame=false;tutFlash=false;tutSeen={};saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:goal===3?[0,1,2,RETTEN][rand(4)]:goal;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
@@ -443,6 +443,25 @@ function start(one,net,ex,goal=aim){
 }
 function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';$('ziel').hidden=online==='guest'||!!S&&!idle&&S.over<0;paused=true;for(const b of['b1','b2','b3','b5','b6','b7'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
 let guideAfter=0,tutGame=false,tutFlash=false,tutSeen={},tour=[],tourIndex=0,focusArea=null,readyAt=0;
+let extraAvailable=false,extraPressed=false,extraCount=0,extraLast=0;
+function clearExtraTaps(){extraPressed=false;extraCount=0;extraLast=0}
+function resetGuideExtra(opening=false){extraAvailable=opening;clearExtraTaps();$('tutcave').hidden=true}
+const guideModifier=e=>e.key==='Control'||e.code==='ControlLeft'||e.code==='ControlRight';
+function extraGuideDown(e){
+  if(!extraAvailable||$('tut').hidden)return;
+  if(guideModifier(e)&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+    if(!e.repeat&&!extraPressed)extraPressed=true;
+  }else if(!e.repeat)clearExtraTaps();
+}
+function extraGuideUp(e){
+  if(!guideModifier(e)||!extraPressed||!extraAvailable||$('tut').hidden)return;
+  extraPressed=false;
+  const now=performance.now();
+  extraCount=extraCount&&now-extraLast<=2000?extraCount+1:1;extraLast=now;
+  if(extraCount===3){
+    $('tutcave').hidden=false;clearExtraTaps();delete $('tut').dataset.pos;
+  }
+}
 function tutorial(){
   tutGame=true;paused=true;tourIndex=0;
   const ex=S.ex,res=S.goal===RETTEN;
@@ -467,7 +486,7 @@ function guideCard(title,info,area,opening=false){
   const dialog=$('tut');dialog.classList.add('guide');dialog.hidden=false;
   $('tutstep').textContent=opening?'SPIEL PAUSIERT · '+(tourIndex+1)+' / '+tour.length:'ENTDECKT · SPIEL PAUSIERT';
   $('tuttitle').textContent=title;$('tuttext').textContent=info;
-  $('tutcave').hidden=!opening;
+  resetGuideExtra(opening);
   $('tutdrive').hidden=!opening||tourIndex===tour.length-1;
   $('tutback').hidden=!opening||tourIndex===0;
   $('tutnext').textContent=opening&&tourIndex<tour.length-1?'Weiter':'Weiter spielen';
@@ -566,10 +585,10 @@ function tutorialEvent(key){
     eagle:['Riesenadler','Schüsse und Raketen können ihn nicht verletzen. Drücke E für Ultraschall, um ihn zu vertreiben. Ein Nebelwerfer macht dich für ihn unsichtbar.','<span class="tv">))) Ultraschall = vertreibt ihn</span><span class="tv">◉ Nebel = er verliert die Spur</span>'],
     queen:['Eiskönigin','Wenn ihr Stab aufleuchtet, kommt gleich ein Eisblitz. Fahre quer aus der Schusslinie. In der Expedition verschwindet sie nach einem Kamerablitz.','<span class="tv">✨ Stab leuchtet</span><span class="tv">↗ quer ausweichen</span>'],
     hai:['Urzeit-Hai unter dem Eis','Achte auf den dunklen Schatten. Der rote Kreis markiert den Durchbruch, nicht den Hai selbst. Bleib in Bewegung und verlasse den Kreis, bevor das Eis aufbricht.','<span class="tv">◌ Schatten = Hai darunter</span><span class="warning">● roter Kreis = Einschlag</span>']
-  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;readyAt=performance.now()+450;clearSticks();for(const k in keys)keys[k]=false;$('tutback').hidden=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;$('tutnext').focus({preventScroll:true});$('tutbox').scrollTop=0;
+  };const q=lessons[key];if(!q)return;resetGuideExtra();tutSeen[key]=1;tutFlash=true;paused=true;readyAt=performance.now()+450;clearSticks();for(const k in keys)keys[k]=false;$('tutback').hidden=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;$('tutnext').focus({preventScroll:true});$('tutbox').scrollTop=0;
 }
 function closeGuide(){
-  $('tutcave').hidden=true;$('tutdrive').hidden=true;
+  resetGuideExtra();$('tutdrive').hidden=true;
   $('tut').hidden=true;$('tut').classList.remove('guide');$('tutbox').removeAttribute('style');
   delete $('tut').dataset.pos;focusArea=null;tutFlash=false;
 }
@@ -1247,6 +1266,7 @@ function enterCave(p,i){
   p.surface={x:p.x,y:p.y};p.cave=i+1;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Blaues Quadrat: Eingang. Fahre zum türkisen Ring, um die Höhle zu verlassen.');
 }
 $('tutcave').onclick=()=>{
+  if(!extraAvailable||$('tutcave').hidden||$('tut').hidden)return;
   const p=S.players[0];
   if(!S.caves.length)S.caves.push(populateCave({x:p.x,y:p.y,seed:42}));
   resumeDriving();S.caveTrial=true;enterCave(p,0);
@@ -4077,7 +4097,7 @@ addEventListener('keydown',e=>{
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   const menuOpen=!$('menu').hidden&&$('tut').hidden;
-  if(!$('tut').hidden){if(['Space','Enter'].includes(e.code)&&e.repeat){e.preventDefault();return}if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();if(e.repeat)return;const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
+  if(!$('tut').hidden){extraGuideDown(e);if(['Space','Enter'].includes(e.code)&&e.repeat){e.preventDefault();return}if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();if(e.repeat)return;const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
   if(menuOpen&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(e.code)){
     const items=[...$('menu').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])')].filter(el=>el.offsetParent!==null);
     if(items.length){let i=items.indexOf(document.activeElement);if(i<0)i=0;if(['Space','Enter'].includes(e.code)){e.preventDefault();items[i].click();return}e.preventDefault();const step=['ArrowLeft','ArrowUp','KeyW','KeyA'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}
@@ -4091,8 +4111,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM'){muted=!muted;if(tune)tune.gain.value=muted?0:1}
   if(e.code==='KeyP')setPause(!paused);
 });
-addEventListener('keyup',e=>{keys[e.code]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keyup',e=>{extraGuideUp(e);keys[e.code]=false});
+addEventListener('blur',()=>{clearExtraTaps();for(const k in keys)keys[k]=false});
 function setLevel(i){L=LEVELS[i]||LEVELS[0];[...$('lev').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',LEVELS[k]===L));try{localStorage.setItem('kaltstart-stufe',LEVELS.indexOf(L))}catch(e){}}
 const AIMS=[0,1,2,RETTEN,3]; // Reihenfolge der Knöpfe
 function setGoal(i){aim=GOALS[i]||i===3?i:0;[...$('ziel').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',AIMS[k]===aim));try{localStorage.setItem('kaltstart-ziel',aim)}catch(e){}}

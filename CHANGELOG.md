@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.39
+
+- Die Auswahl im Tutorial wurde überarbeitet.
+
 ## v0.2.38
 
 - Die Schneehasen entfallen. Für den Tierfang reicht eine Fledermaus.

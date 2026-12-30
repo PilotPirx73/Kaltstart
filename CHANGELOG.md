@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.26
+
+- Wird der Yeti erschossen oder überfahren, zeigt die Kamera vor der Trauerszene, wie er auf dem Spielfeld umfällt und mit geschlossenen Augen liegen bleibt.
+
 ## v0.2.25
 
 - „Höhle testen“ führt aus der Tutorial-Einführung direkt ins Labyrinth. Währenddessen ruht die Oberfläche.

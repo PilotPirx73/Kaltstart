@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.25
+
+- „Höhle testen“ führt aus der Tutorial-Einführung direkt ins Labyrinth. Währenddessen ruht die Oberfläche.
+- Das Tutorial erklärt blankes Eis, Tiefschnee und Schneeketten.
+- Beim Abwurf überquert ein viermotoriges Forschungsflugzeug den gesamten Bildausschnitt.
+
 ## v0.2.24
 
 - Der Richtungshinweis für Versorgungsabwürfe zeigt eine orange Kiste am Fallschirm.

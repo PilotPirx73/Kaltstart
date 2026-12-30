@@ -44,3 +44,8 @@
 - Falling into a crevasse now eases the camera toward the respawn point.
 - Added a one charge speed boost that lasts eight seconds, including a cave pickup and timer.
 - Driving over a friendly mine now triggers it too.
+
+## v0.2.7
+
+- The title screen now names Expedition and shows moving research vehicles with their camera beams.
+- Replaced the hard-to-read mammoth herd marker with a clearer top-down mammoth silhouette.

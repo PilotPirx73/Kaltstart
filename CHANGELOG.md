@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.18
+
+- Warndreiecke folgen dem Spaltenrand genauer und wechseln sanft die Farbe bei gleichbleibender Größe.
+
 ## v0.2.17
 
 - „Jetzt fahren“ startet die Fahrt direkt aus der Einführung. Nach Hinweisen bleiben drei Sekunden zum Fahren vor der nächsten automatischen Objektpause.

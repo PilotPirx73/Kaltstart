@@ -493,7 +493,32 @@ function brink(p){
   if(tile(p.x,p.y)!==GAP&&!gap(26))p.safe={x:p.x,y:p.y};
   p.gw-=1/60;if(p.gw<=0&&!(p.noteT>0)&&ahead(p)){p.gw=25;say(p,'Achtung, Gletscherspalte!');tutorialEvent('crevasse')}
 }
-function ahead(p){const v=Math.hypot(p.vx,p.vy);if(v<40)return null;for(let l=16;l<125;l+=8){const x=p.x+p.vx/v*l,y=p.y+p.vy/v*l,t=tile(x,y);if(t===GAP)return{x,y};if(t>=ROCK&&t!==DEEP)return null}return null}
+function ahead(p){
+  const v=Math.hypot(p.vx,p.vy);if(v<40)return null;
+  const dx=p.vx/v,dy=p.vy/v,at=d=>tile(p.x+dx*d,p.y+dy*d);
+  for(let l=16;l<125;l+=8){
+    const t=at(l);
+    if(t===GAP){
+      // Den Spaltenrand zwischen zwei Messpunkten auf einen Viertelpixel eingrenzen.
+      let lo=Math.max(16,l-8),hi=l;
+      while(hi-lo>.25){const mid=(lo+hi)/2;if(at(mid)===GAP)hi=mid;else lo=mid}
+      return {x:p.x+dx*hi,y:p.y+dy*hi};
+    }
+    if(t>=ROCK&&t!==DEEP)return null;
+  }
+  return null;
+}
+const gapMarkers=new WeakMap();
+function gapMarker(p){
+  const target=ahead(p),last=gapMarkers.get(p),now=performance.now();
+  if(!target){gapMarkers.delete(p);return null}
+  if(last&&now-last.t<120&&dist(last,target)<45){
+    const f=Math.exp(-(now-last.t)/42);
+    target.x+=(last.x-target.x)*f;target.y+=(last.y-target.y)*f;
+  }
+  target.t=now;gapMarkers.set(p,target);return target;
+}
+
 function tumble(f){S.falls.push({...f,t:0});burst(f.x,f.y,14,'#eef6fb');snd('fall')}
 function hurt(p,d,by){
   if(p.dead>0)return;p.hp-=d;if(d>5)p.shake=11;if(p.hp>0)return;
@@ -3195,7 +3220,7 @@ function view(p,vx,vw,vh,near0){
   if(S.ev.cur)eventBelow(S.ev.cur,near);for(const e of S.patrols)if(!(e.dead>0)&&near(e))(e.tr?lorry:sled)(e);
   for(const c of S.cores)if(c.by<0&&near(c))loot(c,c.x,c.y);
   for(const f of S.falls){g.save();g.globalAlpha=1-f.t*f.t;g.translate(f.x,f.y);g.rotate(f.t*2.2);g.scale(1-f.t*.8,1-f.t*.8);g.translate(-f.x,-f.y);(S.ex?rover:crawler)({...S.players[f.i],...f,vx:0,vy:0});g.restore()}
-  if(!(p.dead>0)&&!isBot(p)){const w=ahead(p);if(w){const k=.6+.4*Math.sin(time*14);g.save();g.translate(w.x,w.y);g.scale(1+k*.12,1+k*.12);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],k>.6?'#ffd23f':'#ff8a3d');box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
+  if(!(p.dead>0)&&!isBot(p)){const w=gapMarker(p);if(w){const k=.5+.5*Math.sin(time*6);g.save();g.translate(w.x,w.y);poly([[0,-19],[20,15],[-20,15]],'#2b1010');poly([[0,-14],[16,12.5],[-16,12.5]],`rgb(255,${Math.round(155+55*k)},62)`);box(-1.8,-6,3.6,10,'#2b1010');box(-1.8,6.5,3.6,3.4,'#2b1010');g.restore()}}
   if(S.ex){for(const o of S.ex.camps)if(Math.abs(o.x-p.x)<vw/z/2+190&&Math.abs(o.y-p.y)<vh/z/2+190)campAt(o);for(const o of S.ex.sites)if(near(o))siteAt(o);if(S.ex.st)for(const o of S.ex.caves)if(Math.abs(o.x-p.x)<vw/z/2+240&&Math.abs(o.y-p.y)<vh/z/2+190)caveAt(o,S.ex.st)}
   for(const q of S.players)if(!(q.dead>0)){(S.ex?rover:crawler)(q);const c=S.cores.find(c=>c.by===q.i);if(c)loot(c,q.x-Math.cos(q.a)*14,q.y-Math.sin(q.a)*14,7)}
   if(S.ex)for(const o of S.ex.camps)if(S.players.some(q=>!(q.dead>0)&&q.y<o.y&&q.y>o.y-120&&Math.abs(q.x-o.x)<75))campHouse(o);

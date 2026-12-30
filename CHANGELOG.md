@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.13
+
+- Auf dem Titelbild stehen ein Panzer und ein Forschungsfahrzeug in Seitenansicht vor dem Yeti.
+- Hauptmenü, README und Linkbeschreibung stellen beide Spielarten vor.
+
 ## v0.2.12
 
 - Das Tutorial erklärt die Anzeigen für Panzerung, Wärme, Minen, Schuss, Team und Bord sowie Vorratskoffer und Wärmequellen.

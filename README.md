@@ -2,7 +2,9 @@
 
 [![Titelbild](vorschau.jpg)](https://pilotpirx73.github.io/Kaltstart/)
 
-Ein Panzerduell im Eis für zwei Personen, an einem Bildschirm oder online. Läuft direkt im Browser, ohne Installation.
+**Panzerduell oder Expedition?** Kaltstart läuft direkt im Browser. Im Duell trittst du gegen den Computer oder eine zweite Person an, am selben Bildschirm oder online.
+
+Auf Expedition steuerst du allein oder zu zweit ein Forschungsfahrzeug. In **Das Rätsel der acht Stationen** setzt du Luftbilder zusammen und folgst den Spuren des Yetis. Bei der **freien Erkundung** nimmst du Eisproben und vermisst heiße Quellen.
 
 ## Starten
 

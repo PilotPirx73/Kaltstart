@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.12
+
+- Das Tutorial erklärt die Anzeigen für Panzerung, Wärme, Minen, Schuss, Team und Bord sowie Vorratskoffer und Wärmequellen.
+- Gletscherspalten und Lawinen haben eigene Illustrationen. Mit „Zurück“ geht es zum vorherigen Schritt.
+- Der frühere Titelaufbau ist wiederhergestellt.
+
 ## v0.2.11
 
 - Der Riesenadler blickt jetzt in Flugrichtung, schlägt sichtbar mit den Flügeln und gleitet dazwischen. Die Fänge treffen den Panzer am tatsächlichen Fangpunkt; beim Anflug wird die Bewegung am Ziel abgebremst.

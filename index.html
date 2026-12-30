@@ -36,6 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #notiz{position:fixed;inset:0;z-index:5;background:#0c1826;overflow:auto;padding:0 max(16px,calc(50vw - 480px)) 32px}#notiz[hidden]{display:none}#notiz h3{margin:20px 0 6px;font-size:19px;color:#ffd98a}#notiz p{margin:0 0 10px}#notiz canvas{display:block;height:auto;border-radius:6px;margin:0 0 10px;touch-action:auto}.frs{display:flex;flex-wrap:wrap;gap:10px}.frs canvas{cursor:pointer}.cmp{align-items:flex-start}.cmp canvas{cursor:default}.cmp canvas+canvas{flex:1 1 480px;min-width:0}
 #titel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3.2vh,10px);cursor:pointer}#titel[hidden]{display:none}#titel button{margin:0;padding:clamp(7px,1.8vh,14px) 34px;font-size:18px;box-shadow:0 0 0 4px #0a1828cc}.intro #menu{display:none}
 #tut{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111ddd}#tut[hidden]{display:none}#tutbox{width:min(560px,94vw);padding:24px;background:#13263a;border:1px solid #42627c;border-radius:12px;box-shadow:0 14px 50px #0009}#tutbox h2{margin:0 0 8px}#tutbox p{min-height:76px;margin:0 0 18px;font-size:17px}#tutvisual{min-height:78px;margin:0 0 16px;padding:12px;border:1px solid #34516a;border-radius:9px;background:#0b1a28;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:#dcebf4}#tutvisual .tv{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;background:#1a3043;font-size:13px}#tutvisual .dot{width:16px;height:16px;border-radius:50%;display:inline-block}#tutvisual .square{width:16px;height:16px;display:inline-block}#tutvisual .tri{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:17px solid #f2c230}#tutvisual .warning{font-size:30px;color:#ffae45}#tutvisual .mapmini{position:relative;width:210px;height:74px;border-radius:7px;background:linear-gradient(135deg,#354957,#879ca6 45%,#425765);overflow:hidden}#tutvisual .mapmini:after{content:"";position:absolute;left:48%;top:0;width:18px;height:100%;background:#c9e6ef;border-left:2px solid #e8faff;border-right:2px solid #e8faff;transform:rotate(12deg)}#tutvisual .mapmini i{position:absolute;z-index:1;font-style:normal;font-size:14px}#tutvisual .boost{font-size:13px;color:#dcebf4;font-weight:600}#tutstep{color:#8fe3ff;font-size:13px;font-weight:700;margin-bottom:8px}
+#tutbox{max-height:90vh;overflow:auto}#tutvisual .lessonpic{width:min(230px,100%);height:92px;border-radius:7px;display:block}#tutback[hidden]{display:none}
 </style></head><body class="intro"><canvas id="c"></canvas><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
@@ -58,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <label for="npw">Passwort (<code>CREATE_PASSWORD</code> aus den Einstellungen deines Servers, ohne Eintrag leer lassen)</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
-<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><div id="tutvisual" aria-hidden="true"></div><button id="tutnext">Weiter</button><button id="tutcancel">Abbrechen</button></section></div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><div id="tutvisual" aria-hidden="true"></div><button id="tutback">Zurück</button><button id="tutnext">Weiter</button><button id="tutcancel">Abbrechen</button></section></div>
 <div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss. Ausbauten bekommen einen eigenen Knopf, sobald du sie hast.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
 <div id="keys"><table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
@@ -321,6 +322,13 @@ let tutPages=[],tutIndex=0,tutMode='duel',tutGame=false,tutFlash=false,tutSeen={
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
   const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Leertaste fotografiert. Q startet an einer Bohrstelle die Probenbergung. E löst den gefundenen Ausbau aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm oder Kamera drehen. Leertaste schießt bzw. fotografiert. Q legt eine Mine oder startet die Probenbergung. E nutzt den Ausbau.';
+  const hud=(label,value,color)=>'<span class="tv" style="border-left:6px solid '+color+'">'+label+' '+value+'</span>';
+  const scene=(kind)=>{const art={
+    spalte:'<path d="M0 45L52 37 81 48 108 34 150 42 220 30V90H0Z" fill="#d5eaf4"/><path d="M45 39L75 49 103 43 90 61 113 88 77 70 63 55Z" fill="#173750"/><path d="M75 49L90 61 113 88 88 73Z" fill="#4896bc"/>',
+    lawine:'<path d="M0 68L90 8 220 64V90H0Z" fill="#7397b1"/><path d="M15 58L90 8 149 34 110 30 88 38 60 41Z" fill="#edf8ff"/><path d="M95 25Q119 28 148 45T205 69L178 79 125 57Z" fill="#fff"/><path d="M115 33L151 57 184 68" fill="none" stroke="#ef7654" stroke-width="3"/><path d="M174 58L186 69 169 68" fill="#ef7654"/>',
+    kiste:'<path d="M0 68Q60 57 120 68T220 65V90H0" fill="#d7eaf3"/><rect x="69" y="29" width="82" height="43" rx="4" fill="#a96c31" stroke="#352719" stroke-width="3"/><path d="M69 40H151M83 29V72M137 29V72" stroke="#593719" stroke-width="5"/><rect x="99" y="43" width="23" height="19" rx="3" fill="#e1ae59"/>',
+    quelle:'<path d="M0 62Q50 53 100 61T220 58V90H0" fill="#d7eaf3"/><ellipse cx="110" cy="65" rx="63" ry="15" fill="#4a8398"/><ellipse cx="110" cy="63" rx="52" ry="10" fill="#62d8df"/><g fill="none" stroke="#d6f6ff" stroke-width="4" opacity=".8"><path d="M83 50Q74 39 85 29T84 9"/><path d="M111 49Q100 36 113 24T111 5"/><path d="M138 51Q129 40 141 29T140 12"/></g>'
+  };return '<svg class="lessonpic" viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="90" fill="#315876"/>'+art[kind]+'</svg>'};
   tutPages=[
     ['Steuerung ausprobieren',controls,'<span class="tv">⬆ WASD / Pfeile = fahren</span><span class="tv">Leertaste = Aktion</span><span class="tv">E = Ausbau</span>'],
     ['Die Karte lesen','Oben rechts ist die Übersicht. Das farbige Quadrat ist deine Basis. Dreiecke markieren Außenposten: weiß ist neutral, die Farbe zeigt den Besitzer. Kreise stehen für entdeckte Ziele und Vorräte. Der helle Fleck wächst mit deinem Sonar; im Sturm ist es gestört.','<div class="mapmini"><i style="left:18px;top:17px;color:#ff9b55">■</i><i style="left:84px;top:45px;color:#fff">▲</i><i style="right:28px;top:18px;color:#f07cc4">●</i><i style="right:52px;bottom:9px;color:#ffd23f">●</i></div><span class="tv">■ Basis</span><span class="tv">▲ Außenposten</span><span class="tv">● Fund / Ziel</span>'],
@@ -328,9 +336,17 @@ function tutorial(mode){
     ['Funde und Symbole','Kisten erst aufschießen, dann über die Vorräte fahren. Das jeweilige Symbol zeigt den Ausbau: Nebel verbirgt dich, Ultraschall vertreibt den Adler und macht Höhlen sichtbar, Mikrowellen schmelzen Eis. Das neue Tempo-Gadget gibt dir kurz einen kräftigen Schub.','<span class="tv">◉ Nebel</span><span class="tv">))) Ultraschall</span><span class="tv">▤ Mikrowelle</span><span class="tv boost">➤ Tempo</span>'],
     ['Dein Ziel und deine nächsten Schritte',objective+' Lies die kurze Meldung oben auf dem Spielfeld. Fahre zuerst zu einem nahen Symbol, halte bei Techniker:innen an und schau nach jedem Fund auf die Karte. Deine Basis repariert dich; Minen werden dort nachgeladen, nicht beim Respawn.','<span class="tv">1 · Karte ansehen</span><span class="tv">2 · Ziel anfahren</span><span class="tv">3 · Fund / Auftrag erledigen</span>']
   ];
+  tutPages.splice(1,0,
+    ['Oben links · Panzerung und Wärme','Die Panzerung zeigt deine Fahrzeuggesundheit. Treffer und Gefahren beschädigen sie. Die Wärme sinkt draußen in der Kälte, bei Sturm oder Vereisung schneller. Bei null Wärme verliert das Fahrzeug laufend Panzerung. Fahre zur Basis oder zu einer heißen Quelle.',hud('Panzerung','100','#3f9b57')+hud('Wärme','100','#d9642b')],
+    ['Oben links · Vorräte','Minen zeigt die verfügbaren Minen. Mit Q legst du eine Mine; auch eigene Minen lösen aus. Schuss zeigt deine Munition. Leertaste feuert. In der Basis werden Vorräte aufgefüllt.',hud('Minen','3','#8faac1')+hud('Schuss','20','#ffd23f')],
+    ['Oben links · Team und Bord','Team zeigt deinen Fortschritt beim Retten von Technikern. Bord zählt die Techniker, die gerade mitfahren. Halte bei Technikern an und bringe sie zur eigenen Basis oder zu einem sicheren Außenposten.',hud('Team','0','#4dffcf')+hud('Bord','0','#f2c230')]);
+  tutPages.splice(5,0,
+    ['Vorratskoffer','Vorratskoffer enthalten Wärme und Ersatzteile. Fahre darüber, um sie aufzunehmen. Bei verschlossenen Ausrüstungskisten zeigt das Symbol den Inhalt. Schieße sie auf und fahre über den Fund.',scene('kiste')],
+    ['Wärmequellen','An einer heißen Quelle steigt deine Wärme wieder. Halte dich in ihrer Nähe auf. Auch die eigene Basis wärmt auf und repariert dein Fahrzeug. Achte auf die roten Markierungen der Quellen auf der Karte.',scene('quelle')]);
+  tutPages[7][2]=scene('spalte')+'<span class="tv">Gletscherspalte</span>'+scene('lawine')+'<span class="tv">Lawine</span>';
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
-function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
+function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutback').hidden=tutIndex===0;$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
 function tutorialGo(){const mode=tutMode;$('tut').hidden=true;start(true,false,mode==='duel'?null:mode);tutGame=true;tutFlash=false;tutSeen={};say(S.players[0],'Tutorial bereit: Folge den Erklärungen im Spiel.');tutorialEvent('map')}
 function tutorialEvent(key){
   if(!tutGame||tutSeen[key]||tutFlash)return;const lessons={
@@ -343,7 +359,7 @@ function tutorialEvent(key){
     eagle:['Riesenadler','Schüsse und Raketen können ihn nicht verletzen. Drücke E für Ultraschall, um ihn zu vertreiben. Ein Nebelwerfer macht dich für ihn unsichtbar.','<span class="tv">))) Ultraschall = vertreibt ihn</span><span class="tv">◉ Nebel = er verliert die Spur</span>'],
     queen:['Eiskönigin','Wenn ihr Stab aufleuchtet, kommt gleich ein Eisblitz. Fahre quer aus der Schusslinie. In der Expedition verschwindet sie nach einem Kamerablitz.','<span class="tv">✨ Stab leuchtet</span><span class="tv">↗ quer ausweichen</span>'],
     hai:['Urzeit-Hai unter dem Eis','Achte auf den dunklen Schatten. Der rote Kreis markiert den Durchbruch, nicht den Hai selbst. Bleib in Bewegung und verlasse den Kreis, bevor das Eis aufbricht.','<span class="tv">◌ Schatten = Hai darunter</span><span class="warning">● roter Kreis = Einschlag</span>']
-  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;
+  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;$('tutback').hidden=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;
 }
 function tutorialAdvance(){if(tutFlash){tutFlash=false;$('tut').hidden=true;$('tutcancel').textContent='Abbrechen';paused=false;return}if(tutIndex<tutPages.length-1){tutIndex++;showTutorialPage()}else tutorialGo()}
 function tutorialCancel(){if(tutGame){tutGame=false;tutFlash=false;$('tut').hidden=true;menu('Tutorial beendet. Wähle einen Spielmodus oder schließe das Menü.');return}$('tut').hidden=true;menu('Tutorial abgebrochen. Wähle einen Spielmodus oder schließe das Menü.')}
@@ -1908,28 +1924,20 @@ function titlePic(w,h,t){
   g.translate(X,gy);
   for(let l=0;l<2;l++)for(let i=-12;i<=12;i++){const d=l?70:96,x=i*d+hash(i+20,4+l*3)*34,m=(l?44:92)+hash(i+20,5+l*3)*(l?34:62)*(l?1:Math.min(1,.35+Math.abs(x)/260)),b=d*.92;
     poly([[x-b,4],[x,-m],[x+b,4]],l?'#234a68':'#2b6078');poly([[x,-m],[x+b,4],[x+b*.2,4]],l?'#183852':'#235168');poly([[x-b*.3,-m*.7],[x,-m],[x+b*.3,-m*.7],[x+b*.11,-m*.6],[x-b*.05,-m*.72],[x-b*.16,-m*.6]],l?'#e4f4f7':'#b9dfe2')}
-  // Statische Draufsicht: links Expedition und Forschung, rechts das Duell.
+  // Der Yeti schaut über den Hügel
+  glow(0,-ys*24,ys*50,'120,255,225',.42);g.save();g.translate(0,2+Math.sin(t*1.3)*1.5);g.scale(ys,ys);drawYeti({x:0,y:0,walk:1.5+Math.sin(t*1.3)*.8,a:0});g.restore();
   g.fillStyle='#dcebf3';g.beginPath();g.ellipse(0,26,190,44,0,Math.PI,TAU);g.fill();
   box(-X-20,8,X*2+40,top,'#dcebf3');q=g.createLinearGradient(0,-10,0,top-gy);q.addColorStop(0,'#f0f8fb');q.addColorStop(1,'#86aac2');g.fillStyle=q;g.beginPath();g.moveTo(-X-20,top);for(let i=0;i<=24;i++){const x=-X-20+i/24*(X*2+40);g.lineTo(x,6+Math.sin(i*1.1)*4-22*Math.exp(-((x/120)**2)))}g.lineTo(X+20,top);g.fill();
   for(let i=0;i<34;i++){const x=(hash(i,31)-.5)*X*2.1,y=24+hash(i,32)*(top-gy-20),r=6+hash(i,33)*16;g.fillStyle='#7fa3bd55';g.beginPath();g.ellipse(x+2,y+2,r,r*.16,0,0,TAU);g.fill();g.fillStyle='#ffffffb0';g.beginPath();g.ellipse(x,y,r,r*.13,0,0,TAU);g.fill()}
-  // Eine leichte Trennlinie ordnet die beiden Spielweisen, ohne zwei Perspektiven zu mischen.
-  g.strokeStyle='#ffffff75';g.lineWidth=1.5;g.beginPath();g.moveTo(0,7);g.lineTo(0,122);g.stroke();
-  const caption=(s,x,y,color)=>{g.font='800 10px system-ui';g.textAlign='center';g.fillStyle='#13283a';g.fillText(s,x+1,y+1);g.fillStyle=color;g.fillText(s,x,y)};
-  caption('EXPEDITION',-128,4,'#ffe0a2');caption('DUELL',130,4,'#d9c8ff');
-  // Forschungsseite: beleuchtete Station, geparktes Forschungsmobil und Bohrplatz.
-  g.save();g.translate(-157,43);g.scale(.38,.38);campHouse({x:0,y:0,v:2,on:1});g.restore();
-  g.save();g.translate(-169,92);g.scale(1.26,1.26);rover({x:0,y:0,a:-.08,ta:-.35,i:0,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0},false);g.restore();
-  g.save();g.translate(-62,84);g.scale(.48,.48);siteAt({x:0,y:0,k:'kern',p:.58,done:0});g.restore();
-  g.strokeStyle='#8fd8ff';g.lineWidth=2;g.beginPath();g.moveTo(-123,98);g.lineTo(-86,86);g.stroke();circ(-84,85,3,'#b7eeff');
-  caption('STATION',-157,77,'#fff');caption('KERNBOHRUNG',-60,119,'#fff');
-  // Duellseite: zwei stehende Panzer, eine abgefeuerte Rakete, Reaktor und Ziele.
-  g.save();g.translate(73,82);g.scale(1.35,1.35);crawler({x:0,y:0,a:0,ta:0,i:0,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0});g.restore();
-  g.save();g.translate(205,82);g.scale(1.35,1.35);crawler({x:0,y:0,a:Math.PI,ta:0,i:1,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0});g.restore();
-  g.save();g.translate(139,75);g.rotate(Math.PI);glow(0,0,20,'255,150,60',.8);poly([[13,0],[7,-4],[-7,-4],[-12,-8],[-10,0],[-12,8],[-7,4],[7,4]],'#17212b');poly([[10,0],[5,-2.5],[-8,-2.5],[-8,2.5],[5,2.5]],'#ff7b32');poly([[-12,0],[-26,-5],[-22,0],[-26,5]],'#fff0b0');g.restore();
-  // Reaktorkern und gegnerische Flagge sind eigenständige, gut lesbare Ziele.
-  g.save();g.translate(137,27);g.fillStyle='#17212b';g.beginPath();g.roundRect(-20,-18,40,36,5);g.fill();g.fillStyle='#526c7c';g.beginPath();g.roundRect(-17,-15,34,30,4);g.fill();for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){g.save();g.rotate(a);box(-2,-24,4,12,'#17212b');box(-1,-23,2,10,'#8fa6b3');g.restore()}coreAt(0,0,8);g.restore();
-  flagAt(1,219,24,.62);coreAt(144,112,7);flagAt(0,87,112,.54);
-  caption('REAKTOR · KERN · FLAGGE',139,125,'#fff');
+  // Zwei Forschungsfahrzeuge durchqueren das Eis und leuchten den Weg ab.
+  const span=X*1.45,depth=clamp((top-gy)*.72,50,112);
+  for(const[i,phase]of[[0,0],[1,.48]]){const u=(t*.075+phase)%1,x=-span+u*span*2,y=depth+(i?18:-12)+Math.sin(t*1.6+i)*5,a=Math.atan2(Math.cos(t*.8+i)*5,1),p={x,y,a,ta:-.35+Math.sin(t*1.2+i)*.22,i,hp:100,heat:100,vx:170,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0};
+    for(let j=1;j<=7;j++){const px=x-j*(9+i*2),py=y+Math.sin(t*1.6+i-j*.15)*5;circ(px,py,1.3+(7-j)*.22,i?'#c9b8e4aa':'#f4d0a6aa')}
+    g.save();g.globalAlpha=.72;g.translate(x+Math.cos(a+ p.ta)*75,y+Math.sin(a+p.ta)*75);g.rotate(a+p.ta);g.fillStyle=i?'rgba(181,151,255,.13)':'rgba(255,220,150,.17)';g.beginPath();g.moveTo(0,0);g.lineTo(220,-72);g.quadraticCurveTo(250,0,220,72);g.closePath();g.fill();g.restore();
+    g.save();g.translate(x,y);g.scale(i?1.55:1.9,i?1.55:1.9);rover({...p,x:0,y:0});g.restore();
+  }
+  // Zwei winkende Techniker
+  g.save();g.scale(1.75,1.75);[[-22,9,0],[20,10,1],[-1,17,2]].forEach(([x,y,look],i)=>{const j=Math.abs(Math.sin(t*2.6+i*1.3));technician({x,y:y*clamp((top-gy)/110,.7,1.9),look,a:i%2?Math.PI:0,walk:0,joy:1,up:j*5})});g.restore();
   g.translate(-X,-gy);
   for(let i=0;i<130;i++){const v=.35+hash(i,8)*.8,y=(hash(i,11)*top+t*34*v)%(top+10)-5,x=(hash(i,12)*X*2+Math.sin(t*.8+i)*12+t*14*v)%(X*2);circ(x,y,.6+v*1.3,`rgba(255,255,255,${.35+v*.4})`)}
   // Schriftzug aus Eis mit Schneehauben
@@ -3077,7 +3085,7 @@ addEventListener('keydown',e=>{
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   const menuOpen=!$('menu').hidden&&$('tut').hidden;
-  if(!$('tut').hidden){if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();const items=[...$('tutbox').querySelectorAll('button:not([disabled])')];let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
+  if(!$('tut').hidden){if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
   if(menuOpen&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(e.code)){
     const items=[...$('menu').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])')].filter(el=>el.offsetParent!==null);
     if(items.length){let i=items.indexOf(document.activeElement);if(i<0)i=0;if(['Space','Enter'].includes(e.code)){e.preventDefault();items[i].click();return}e.preventDefault();const step=['ArrowLeft','ArrowUp','KeyW','KeyA'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}
@@ -3101,7 +3109,7 @@ function setGoal(i){aim=GOALS[i]||i===3?i:0;[...$('ziel').querySelectorAll('butt
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
-$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
+$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutback').onclick=()=>{if(!tutFlash&&tutIndex>0){tutIndex--;showTutorialPage()}};$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
 let last=0,acc=0,was=[];
 /* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
    auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */

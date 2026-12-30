@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.33
+
+- Das Höhlenlabyrinth hat jetzt 25 × 19 Felder und zehn Funde. Schon an der ersten Abzweigung wartet ein Tempo-Schub.
+- Vier Schneehasen leben in jeder Höhle. Halte kurz an, bis sie zur Seite hoppeln. Eine automatische Bremse schützt sie auch in engen Kurven.
+
 ## v0.2.32
 
 - Beim Abbiegen in der Höhle schließen Wanne, Turm und Kettenabdeckungen jetzt lückenlos aneinander an.

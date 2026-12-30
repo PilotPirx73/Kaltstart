@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.32</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.33</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -320,7 +320,7 @@ function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 // Zufälliges, aber aus dem Höhlensaatwert reproduzierbares Labyrinth.
 function makeCave(seed){
-  const cols=17,rows=13,w=Array.from({length:rows*2+1},()=>Array(cols*2+1).fill(1));let s=seed||1;
+  const cols=12,rows=9,w=Array.from({length:rows*2+1},()=>Array(cols*2+1).fill(1));let s=seed||1;
   const rnd=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s%n};
   const seen=new Set(),stack=[[0,0]];w[1][1]=0;seen.add('0,0');
   while(stack.length){const [x,y]=stack[stack.length-1],opts=[[x+1,y,1,0],[x-1,y,-1,0],[x,y+1,0,1],[x,y-1,0,-1]].filter(([a,b])=>a>=0&&b>=0&&a<cols&&b<rows&&!seen.has(a+','+b));if(!opts.length){stack.pop();continue}const [a,b,dx,dy]=opts[rnd(opts.length)];seen.add(a+','+b);w[y*2+1+dy][x*2+1+dx]=0;w[b*2+1][a*2+1]=0;stack.push([a,b])}
@@ -335,9 +335,56 @@ function makeCave(seed){
   }
   return w;
 }
+function populateCave(c){
+  const maze=makeCave(c.seed),items=[],hares=[];
+  // Vom Eingang aus nach Weglänge sortieren, damit auch kurze Ausflüge lohnen.
+  const queue=[[1,1]],seen=new Set(['1,1']),rooms=[];
+  for(const [x,y] of queue){
+    if(x%2&&y%2&&x+y>2)rooms.push([x,y]);
+    for(const [i,j] of [[x+1,y],[x,y+1],[x-1,y],[x,y-1]]){
+      const key=i+','+j;
+      if(maze[j]?.[i]===0&&!seen.has(key)){seen.add(key);queue.push([i,j])}
+    }
+  }
+  const east=!maze[1][2],first=east?[5,1]:[1,5];
+  const place=([x,y])=>({x:(x+.5)*T,y:(y+.5)*T});
+  const addHare=pos=>hares.push({...place(pos),dx:0,dy:0,hop:0});
+  addHare(first);
+  const free=rooms.filter(([x,y])=>x!==first[0]||y!==first[1]);
+  const loot=[5,'heat',1,null,3,'heat',null,4,5,'heat',null,1,3];
+  loot.forEach((type,i)=>{
+    const pos=free[Math.floor(i*(free.length-1)/(loot.length-1))];
+    if(type===null)addHare(pos);else items.push({...place(pos),type});
+  });
+  return {...c,maze,items,hares};
+}
+function advanceHares(dt){
+  for(const c of S.caves)for(const h of c.hares||[])if(h.hop>0&&h.hop<1)h.hop=Math.min(1,h.hop+dt/.95);
+}
+function yieldToHares(p,c,off){
+  for(const h of c.hares||[]){
+    if(h.hop>=1)continue;
+    const x=h.x-(p.x-off),y=h.y-p.y,d=Math.hypot(x,y);
+    if(d>2.65*T||Math.min(Math.abs(x),Math.abs(y))>T*.5)continue;
+    if([.25,.5,.75].some(k=>c.maze[Math.floor((p.y+y*k)/T)]?.[Math.floor((p.x-off+x*k)/T)]))continue;
+    const toward=x*p.vx+y*p.vy;
+    if(d<1.38*T&&toward>0)p.vx=p.vy=0;
+    if(!h.hop&&d<2*T&&Math.hypot(p.vx,p.vy)<5){
+      // Quer zur Fahrspur flüchten, möglichst zur nächsten Wand.
+      const i=Math.floor(h.x/T),j=Math.floor(h.y/T),side=hash(i,j)<.5?-1:1;
+      if(Math.abs(x)>Math.abs(y))h.dy=c.maze[j+side][i]?side:-side;
+      else h.dx=c.maze[j][i+side]?side:-side;
+      h.hop=.001;
+    }
+    if(h.hop>0||toward>0&&d<2.1*T){
+      p.note=h.hop?'Schneehase hoppelt zur Seite …':'Schneehase! Kurz anhalten und vorbeilassen.';
+      p.noteT=.25;
+    }
+  }
+}
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'},{x:17.5*T,y:13.5*T,type:1},{x:9.5*T,y:19.5*T,type:5}]}))});
+const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(populateCave)});
 function start(one,net,ex,goal=aim){
   tutGame=false;tutFlash=false;tutSeen={};saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:goal===3?[0,1,2,RETTEN][rand(4)]:goal;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
@@ -1152,7 +1199,7 @@ function enterCave(p,i){
 }
 $('tutcave').onclick=()=>{
   const p=S.players[0];
-  if(!S.caves.length)S.caves.push({x:p.x,y:p.y,maze:makeCave(42),items:[{x:9.5*T,y:19.5*T,type:5}]});
+  if(!S.caves.length)S.caves.push(populateCave({x:p.x,y:p.y,seed:42}));
   resumeDriving();S.caveTrial=true;enterCave(p,0);
 
 };
@@ -1162,6 +1209,7 @@ function drive(p,o,carry,dt){
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
       const sp=(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
+      yieldToHares(p,c,off);
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
       const lx=p.x-off,ly=p.y;if(Math.hypot(lx-1.5*T,ly-1.5*T)>55)p.caveAway=1;
       if(p.caveAway&&Math.hypot(lx-1.5*T,ly-1.5*T)<34){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.caveAway=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
@@ -1196,6 +1244,7 @@ function collectCaveItems(p){
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===1||it.type===3||it.type===4||it.type===5){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===1||it.type===3||it.type===4||it.type===5?GEAR[it.type]+' gefunden':'Wärme und Reparatur gefunden');snd('kit')}}
 }
 function step(dt){
+  advanceHares(dt);
   if(S.caveTrial){
     const p=S.players[0];p.noteT-=dt;
     drive(p,input(p),null,dt);
@@ -1869,7 +1918,7 @@ function sendStart(old){
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
   const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,speedBoost:p.speedBoost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveAway:p.caveAway,caveLock:p.caveLock})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
-    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items}))};
+    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items,hares:c.hares}))};
   if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
 function onEvent(m){
@@ -3614,6 +3663,24 @@ function caveView(p,vx,vw,vh){
         }
       });
     }
+  for(const h of c.hares||[])if(h.hop<1){
+    const t=h.hop,shift=t*.47*T;
+    project(h.x+h.dx*shift,h.y+h.dy*shift,()=>{
+      const oval=(x,y,a,b,r,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
+      g.globalAlpha=Math.min(1,(1-t)*6);
+      oval(0,0,19,4,0,'#071c32aa');
+      g.translate(0,-Math.abs(Math.sin(t*2*Math.PI))*11);
+      oval(-3,-13,15,14,0,'#b9d8e9');circ(-17,-11,5,'#fff');
+      for(const s of [-1,1]){
+        oval(s*8,-3,7,3,0,'#e9f8ff');
+        g.save();g.translate(s*6,-31);g.rotate(s*(.19+.23*Math.sin(t*4*Math.PI)));
+        oval(0,-11,4,15,0,'#314055');oval(0,-9,4,12,0,'#edfaff');oval(0,-9,1.8,9,0,'#efa6a2');g.restore();
+      }
+      oval(0,-24,13,12,0,'#f3fcff');
+      for(const s of [-1,1]){circ(s*6,-25,2.4,'#102637');circ(s*6+.6,-26,.8,'white')}
+      poly([[-2,-21],[2,-21],[0,-18]],'#b36b6f');
+    });
+  }
   if(p.caveAway)project(1.5*T,1.5*T,()=>{glow(0,-25,66,'94,255,255',.85);box(-22,-55,44,55,'#deffff');box(-16,-49,32,49,'#50cde6')});
   for(const it of c.items)if(!it.taken)project(it.x,it.y,()=>{
     glow(0,-20,53,'255,202,65',.65);box(-21,-32,42,32,'#172334');box(-18,-29,36,26,'#e9ad39');
@@ -3628,11 +3695,15 @@ function caveView(p,vx,vw,vh){
   shade.addColorStop(0,'#06101b00');shade.addColorStop(1,'#020a16b8');g.fillStyle=shade;g.fillRect(0,0,vw,vh);
   caveRear(p,Math.min(vw/580,vh/420),vw/2,vh*.925,pose);
   // Nordfeste Karte mit Blickrichtung, Ausgang und Funden
-  const s=Math.min(vw*.32/35,vh*.31/27,8),mw=s*m[0].length,mh=s*m.length,left=vw-mw-16;
+  const s=Math.min(vw*.32/m[0].length,vh*.31/m.length,11),mw=s*m[0].length,mh=s*m.length,left=vw-mw-16;
   g.save();g.translate(left,16);box(-7,-7,mw+14,mh+14,'#071522ef');
   for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(!m[j][i])box(i*s,j*s,s+.45,s+.45,'#7395a9');
   const mark=(a,b,color,r)=>{circ(a*s,b*s,r+1,'#081622');circ(a*s,b*s,r,color)};
   mark(1.5,1.5,'#77ffff',4);
+  for(const h of c.hares||[])if(h.hop<1){
+    const x=h.x/T,y=h.y/T;
+    mark(x,y,'#fff',3);for(const d of [-1,1])box(x*s+d*2-1,y*s-7,2,5,'#fff');
+  }
   for(const it of c.items)if(!it.taken)mark(it.x/T,it.y/T,'#ffce57',3);
   for(const n of S.mines)if(!n.off&&n.cave===p.cave)mark((n.x-off)/T,n.y/T,'#ff6247',3);
   for(const q of S.players)if(q.cave===p.cave&&q!==p)mark((q.x-off)/T,q.y/T,COL[q.i],4);
@@ -3640,7 +3711,7 @@ function caveView(p,vx,vw,vh){
   g.textAlign='left';box(10,10,left-32>300?300:left-32,68,'#071522df');
   const label=(str,y,color,size=13)=>{g.fillStyle=color;g.font='700 '+size+'px system-ui';g.fillText(str,20,y,Math.min(280,left-54))};
   label(S.caveTrial?'HÖHLENTEST':'EISLABYRINTH',30,'#eefaff',16);
-  label('Türkis · Ausgang     Gold · Fund',50,'#8de7ff');
+  label('Türkis · Ausgang   Gold · Fund   Weiß · Hase',50,'#8de7ff');
   label(p.heat<25?'Kälte! Suche Wärme.':touch?'Stick · fahren und lenken':'↑ ↓  Fahren     ← →  Lenken',69,p.heat<25?'#ffad71':'#bcd3de');
   if(p.noteT>0){g.textAlign='center';g.font='bold 14px system-ui';box(vw*.12,vh-25,vw*.76,25,'#071522dc');g.fillStyle='#fff';g.fillText(p.note,vw/2,vh-7,vw*.74)}
   g.restore();

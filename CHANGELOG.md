@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.30
+
+- Die Fangzähne des Yetis sitzen unter der Oberlippe und krümmen sich leicht nach innen.
+
 ## v0.2.29
 
 - In der Höhle laufen die beiden Ketten je nach Fahrstrecke und Kurve unterschiedlich schnell. Beim Drehen auf der Stelle laufen sie gegenläufig.

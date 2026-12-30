@@ -361,12 +361,21 @@ function guideCard(title,info,area,opening=false){
 function showTutorialPage(){guideCard(...tour[tourIndex],true)}
 function guideView(p,w,h,cx,cy,z,mx,my,mw,mh){
   const dialog=$('tut'),card=$('tutbox');
-  if(!paused&&time>=guideAfter&&!(p.dead>0)&&!(S.ex&&S.ex.pz)&&!pic&&S.over<0)discover(p,w,h,cx,cy,z,mx,my,mh);
+  if(!paused&&!(p.dead>0)&&!(S.ex&&S.ex.pz)&&!pic&&S.over<0){
+    // Bewegliche Gegner können während der Lesepause schon wieder vorbeifahren.
+    if(!tutSeen.patrol)for(const e of S.patrols){
+      if(e.tr||e.dead>0||e.gone)continue;
+      const x=(e.x-cx)*z,y=(e.y-cy)*z;
+      if(x<12||x>w-12||y<12||y>h-12||y<160&&x<172||x>mx&&y<my+mh)continue;
+      explainSled(e);break;
+    }
+    if(!paused&&time>=guideAfter)discover(p,w,h,cx,cy,z,mx,my,mh);
+  }
   if(!focusArea||dialog.hidden)return;
   const bounds=cv.getBoundingClientRect(),u=bounds.width/w;
   let rect=focusArea;
   if(rect==='map')rect=[mx-5,my-5,mw+10,mh+10];
-  else if(rect==='base')rect=[w/2-57,h/2-57,114,114];
+  else if(rect==='base'||rect==='vehicle')rect=[w/2-57,h/2-57,114,114];
   else if(rect.o){const {o,r}=rect;rect=[(o.x-cx-r)*z,(o.y-cy-r)*z,2*r*z,2*r*z]}
   const [x,y,a,b]=rect.map(n=>n*u),left=x+bounds.left,top=y+bounds.top;
   const signature=[left,top,a,b,innerWidth,innerHeight,tourIndex].join(',');
@@ -390,7 +399,7 @@ function discover(p,w,h,cx,cy,z,mx,my,mh){
       tutSeen[key]=true;guideCard(title,info,{o,r});return;
     }
   }
-  find('patrol',S.patrols,35,'Rote Eispatrouille','Der rote Motorschlitten schießt auf beide Seiten. Weiche quer aus. Zwei Treffer oder eine Mine stoppen ihn.',o=>!o.tr&&!(o.dead>0));
+
   for(const side of [-1,0,1])find('gun'+side,S.turrets,33,['Rotes Geschütz','Oranges Geschütz','Violettes Geschütz'][side+1],(side<0?'Rot feuert auf beide Seiten.':side===p.i?'Orange ist deine Farbe. Dieses Geschütz schützt dich.':'Violett gehört deinem Gegner. Dieses Geschütz feuert auf dich.')+(side===p.i?'':' Geh in Deckung oder zerstöre es mit drei Treffern.'),o=>o.side===side&&!(o.dead>0));
   find('vent',vents,54,'Heiße Quelle','Achte auf den grauen Steinring mit der orange glühenden Mitte. Halte im warmen Kreis an und beobachte den Wärmebalken. Auf der Karte ist die Quelle ein roter Punkt.');
   find('kit',S.kits,26,'Vorratskoffer','Fahre über den weißen Koffer. Du bekommst bis zu 40 Punkte Panzerung, 40 Wärme und eine Mine.');
@@ -673,6 +682,13 @@ function waypoint(far){
     if(reach[idx(x,y)]<65535&&S.bases.every(b=>dist(b,p)>750)&&(!far||S.players.every(q=>dist(q,p)>800)))return p}
   return S.ex?{x:S.bases[0].x+90,y:S.bases[0].y}:{x:(S.mid||S.cores[2]).x+72,y:(S.mid||S.cores[2]).y};
 }
+function explainSled(e){
+  if(!tutGame||paused||tutSeen.patrol)return;
+  tutSeen.patrol=true;
+  const info='Rote Motorschlitten schießen auf beide Seiten. Weiche quer zur Schussrichtung aus. Zwei Treffer oder eine Mine stoppen den Schlitten.';
+  if(e)guideCard('Rote Eispatrouille',info,{o:e,r:35});
+  else guideCard('Eispatrouille greift an',info+' Der Schlitten kann auch von außerhalb des Bildes feuern.','vehicle');
+}
 function patrol(e,dt){
   if(e.conv)return haulage(e,dt);
   if(e.dead>0){e.dead-=dt;if(e.dead<=0){const w=waypoint(true);Object.assign(e,{x:w.x,y:w.y,hp:40,dead:0,path:null})}return}
@@ -681,7 +697,7 @@ function patrol(e,dt){
   let dir=null;
   if(foe){
     const w=Math.atan2(foe.y-e.y,foe.x-e.x);e.ta=turnTo(e.ta,w,2.4*dt);dir=d>210?w:d<130?w+Math.PI:w+Math.PI/2;e.path=null;
-    if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.6*L.cd;fire(e,e.ta,-1,true)}
+    if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){if(foe.i===0)explainSled();e.cd=1.6*L.cd;fire(e,e.ta,-1,true)}
   }else{e.cd=Math.max(e.cd,L.react);
     const x=e.x/T|0,y=e.y/T|0;
     if(!e.path||e.path[idx(x,y)]<2||e.path[idx(x,y)]===65535||e.life<0){if(!e.plan)plan(e,waypoint(false),false);e.path=null;e.life=45}
@@ -1050,7 +1066,7 @@ function haulage(e,dt){
   if(b<3){e.gone=1;burst(e.x,e.y,8,'#eef6fb');return}
   for(const[i,j]of DIRS)if(inside(x+i,y+j)&&P[idx(x+i,y+j)]<b){b=P[idx(x+i,y+j)];n={x:(x+i+.5)*T,y:(y+j+.5)*T}}
   if(!e.tr){e.cd-=dt;let f=null,d=360*vis()*L.range;for(const p of S.players)if(!(p.dead>0)&&dist(p,homeOf(p))>330&&dist(p,e)<d&&spot(e,p)){f=p;d=dist(p,e)}
-    if(f){const w=Math.atan2(f.y-e.y,f.x-e.x);e.ta=turnTo(e.ta,w,2.4*dt);if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){e.cd=1.7*L.cd;fire(e,e.ta,-1,true)}}else{e.cd=Math.max(e.cd,L.react);e.ta=turnTo(e.ta,e.a,2*dt)}}
+    if(f){const w=Math.atan2(f.y-e.y,f.x-e.x);e.ta=turnTo(e.ta,w,2.4*dt);if(e.cd<=0&&Math.abs(angd(e.ta,w))<.12){if(f.i===0)explainSled();e.cd=1.7*L.cd;fire(e,e.ta,-1,true)}}else{e.cd=Math.max(e.cd,L.react);e.ta=turnTo(e.ta,e.a,2*dt)}}
   if(!n)return;const dir=Math.atan2(n.y-e.y,n.x-e.x);e.a=turnTo(e.a,dir,4*dt);const v=78*Math.max(0,Math.cos(angd(e.a,dir)))*dt,mx=Math.cos(e.a)*v,my=Math.sin(e.a)*v;
   if(!solid(e.x+mx,e.y,13))e.x+=mx;if(!solid(e.x,e.y+my,13))e.y+=my;bump(e,13);
 }
@@ -3321,7 +3337,7 @@ addEventListener('keydown',e=>{
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   const menuOpen=!$('menu').hidden&&$('tut').hidden;
-  if(!$('tut').hidden){if(['Space','Enter'].includes(e.code)&&e.repeat){e.preventDefault();return}if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
+  if(!$('tut').hidden){if(['Space','Enter'].includes(e.code)&&e.repeat){e.preventDefault();return}if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();if(e.repeat)return;const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
   if(menuOpen&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(e.code)){
     const items=[...$('menu').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])')].filter(el=>el.offsetParent!==null);
     if(items.length){let i=items.indexOf(document.activeElement);if(i<0)i=0;if(['Space','Enter'].includes(e.code)){e.preventDefault();items[i].click();return}e.preventDefault();const step=['ArrowLeft','ArrowUp','KeyW','KeyA'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}

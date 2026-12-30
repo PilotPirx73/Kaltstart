@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.20
+
+- Rote Motorschlitten werden beim ersten Sichtkontakt oder beim ersten Angriff erklärt, auch als Konvoibegleiter.
+- Gehaltene Pfeiltasten und WASD bewegen die Auswahl in Lernhinweisen nicht mehr weiter.
+
 ## v0.2.19
 
 - Das Tutorialfenster bleibt beim Schließen des Hauptmenüs sichtbar. Die Startpause lässt sich dadurch wieder beenden.

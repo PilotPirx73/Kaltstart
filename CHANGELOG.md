@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.27
+
+- Beim ersten sichtbaren Yeti pausiert das Tutorial und markiert ihn. Im Duell erklärt es die Gefahr eines Unfalls, auf Expedition das Fotografieren.
+
 ## v0.2.26
 
 - Wird der Yeti erschossen oder überfahren, zeigt die Kamera vor der Trauerszene, wie er auf dem Spielfeld umfällt und mit geschlossenen Augen liegen bleibt.

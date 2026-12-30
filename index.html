@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.26</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.27</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -380,7 +380,7 @@ function guideView(p,w,h,cx,cy,z,mx,my,mw,mh){
       if(x<12||x>w-12||y<12||y>h-12||y<160&&x<172||x>mx&&y<my+mh)continue;
       explainSled(e);break;
     }
-    if(!paused&&time>=guideAfter)discover(p,w,h,cx,cy,z,mx,my,mh);
+    if(!paused&&(time>=guideAfter||S.yeti.on&&!tutSeen.yeti))discover(p,w,h,cx,cy,z,mx,my,mh);
   }
   if(!focusArea||dialog.hidden)return;
   const bounds=cv.getBoundingClientRect(),u=bounds.width/w;
@@ -410,6 +410,12 @@ function discover(p,w,h,cx,cy,z,mx,my,mh){
       tutSeen[key]=true;guideCard(title,info,{o,r});return;
     }
   }
+
+  // Den beweglichen Yeti auch in der kurzen Pause zwischen zwei Hinweisen erklären.
+  if(S.yeti.on)find('yeti',[S.yeti],51,'Der Yeti',S.ex
+    ?'Der Yeti ist friedlich. Nähere dich langsam, sonst läuft er weg. Halte Abstand und fotografiere ihn mit der Kamera.'
+    :'Der Yeti ist friedlich. Bremse, lass ihn vorbeilaufen und halte die Schusslinie frei. Wenn du ihn erschießt oder überfährst, verlierst du sofort das Duell.');
+  if(tutFlash||time<guideAfter)return;
 
   for(const side of [-1,0,1])find('gun'+side,S.turrets,33,['Rotes Geschütz','Oranges Geschütz','Violettes Geschütz'][side+1],(side<0?'Rot feuert auf beide Seiten.':side===p.i?'Orange ist deine Farbe. Dieses Geschütz schützt dich.':'Violett gehört deinem Gegner. Dieses Geschütz feuert auf dich.')+(side===p.i?'':' Geh in Deckung oder zerstöre es mit drei Treffern.'),o=>o.side===side&&!(o.dead>0));
   find('vent',vents,54,'Heiße Quelle','Achte auf den grauen Steinring mit der orange glühenden Mitte. Halte im warmen Kreis an und beobachte den Wärmebalken. Auf der Karte ist die Quelle ein roter Punkt.');

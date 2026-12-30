@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.29
+
+- In der Höhle laufen die beiden Ketten je nach Fahrstrecke und Kurve unterschiedlich schnell. Beim Drehen auf der Stelle laufen sie gegenläufig.
+- Beim Abbiegen folgt die Kamera leicht verzögert und gibt den Blick auf die Fahrzeugseite und die Laufrollen frei.
+
 ## v0.2.28
 
 - In der Höhle blickst du über das Heck deines Fahrzeugs in die beleuchteten Eisgänge. Oben rechts zeigt die Karte Blickrichtung, Ausgang und Funde.

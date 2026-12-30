@@ -309,14 +309,14 @@ const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'},{x:17.5*T,y:13.5*T,type:1},{x:9.5*T,y:19.5*T,type:5}]}))});
 function start(one,net,ex){
-  saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:aim===3?[0,1,2,RETTEN][rand(4)]:aim;S=blank(w);if(ex)team(one?1:2);
+  tutGame=false;tutFlash=false;tutSeen={};saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:aim===3?[0,1,2,RETTEN][rand(4)]:aim;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
   if(!ex)for(let i=0;i<L.pat;i++){const w=waypoint(true);S.patrols.push({x:w.x,y:w.y,a:0,ta:0,hp:40,side:-1,cd:1,dead:0,path:null,life:0})}
   paused=idle=false;$('menu').hidden=true;time=0;pic=null;plans.length=0;S.reach=field(S.bases[0].x/T|0,S.bases[0].y/T|0,false);
   audio();
 }
 function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';$('ziel').hidden=online==='guest'||!!S&&!idle&&S.over<0;paused=true;for(const b of['b1','b2','b3','b5','b6','b7'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
-let tutPages=[],tutIndex=0,tutMode='duel';
+let tutPages=[],tutIndex=0,tutMode='duel',tutGame=false,tutFlash=false,tutSeen={};
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
   const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Leertaste fotografiert. Q startet an einer Bohrstelle die Probenbergung. E löst den gefundenen Ausbau aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm oder Kamera drehen. Leertaste schießt bzw. fotografiert. Q legt eine Mine oder startet die Probenbergung. E nutzt den Ausbau.';
@@ -330,8 +330,22 @@ function tutorial(mode){
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
 function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
-function tutorialGo(){const mode=tutMode;$('tut').hidden=true;start(true,false,mode==='duel'?null:mode);say(S.players[0],'Tutorial bereit: '+(mode==='duel'?'Erfülle dein Duellziel.':'Folge den Hinweisen auf der Karte.'))}
-function tutorialCancel(){ $('tut').hidden=true;menu('Tutorial abgebrochen. Wähle einen Spielmodus oder schließe das Menü.') }
+function tutorialGo(){const mode=tutMode;$('tut').hidden=true;start(true,false,mode==='duel'?null:mode);tutGame=true;tutFlash=false;tutSeen={};say(S.players[0],'Tutorial bereit: Folge den Erklärungen im Spiel.');tutorialEvent('map')}
+function tutorialEvent(key){
+  if(!tutGame||tutSeen[key]||tutFlash)return;const lessons={
+    map:['Minikarte oben rechts','Das Quadrat zeigt deine Basis. Dreiecke sind Außenposten: Weiß ist neutral, Orange oder Violett zeigt den Besitzer. Grüne Punkte stehen für Reaktorkerne, Rosa für Techniker, Gelb für Munition und Rot für heiße Quellen. Hellblaue Rauten markieren Landmarken. Dein Fahrzeug ist der helle Punkt mit Richtungsspitze. Sonar deckt Umgebung auf; bei Sturm ist es gestört.','<div class="mapmini"><i style="left:18px;top:17px;color:#ff9b55">■</i><i style="left:84px;top:45px;color:#fff">▲</i><i style="right:28px;top:18px;color:#f07cc4">●</i><i style="right:52px;bottom:9px;color:#ffd23f">●</i></div><span class="tv">■ Basis</span><span class="tv">▲ Außenposten</span><span class="tv" style="color:#4dffcf">● Kern</span><span class="tv" style="color:#f07cc4">● Techniker</span><span class="tv" style="color:#f2c230">● Munition</span><span class="tv" style="color:#8fe3ff">◆ Landmarke</span>'],
+    iceWall:['Eisblöcke sind zerstörbar','Richte den Turm auf den hellblauen Eisblock und schieße mehrmals. Treffer splittern sichtbar ab; nach genug Treffern ist der Weg frei. Felsen bleiben undurchdringlich.','<span class="tv">🎯 Eisblock</span><span class="tv">Leertaste = schießen</span><span class="tv">Treffer → Risse → Durchfahrt</span>'],
+    crevasse:['Gletscherspalte voraus','Das blinkende Warndreieck steht auf der Fahrbahn vor dir. Bremse und lenke weg. Wenn du über blankes Eis fährst, rutschst du weiter, bevor du zum Stehen kommst.','<span class="warning">⚠</span><span class="tv">Warndreieck = Gefahr in Fahrtrichtung</span>'],
+    drop:['Versorgungsabwurf','Das Flugzeug markiert den Landeplatz. Fahr zum gelben Kreis und sammle die Kiste zuerst ein. Sie füllt Vorräte auf; im Duell gibt es außerdem vorübergehend stärkere Stahlgranaten.','<span class="tv">✈ Flugzeug</span><span class="tv">▣ gelber Kreis = Landeplatz</span>'],
+    lawine:['Lawinenwarnung','Die roten Felder zeigen den betroffenen Streifen. Fahr sofort ganz aus dem Bereich. Nach dem Rutschen bleibt ein Eiswall liegen; den kannst du anschließend ebenfalls zerschießen.','<span class="warning">⚠</span><span class="tv">Rote Felder meiden</span><span class="tv">Eiswall danach beschießen</span>'],
+    mammut:['Mammutherde','Die Herde folgt der angezeigten Route. Das Mammut-Symbol am Rand zeigt die Richtung. Fahre seitlich aus dem Weg, nicht auf die Herde zu; eine Kollision zerstört dein Fahrzeug.','<span class="tv">🐘 Herde</span><span class="tv">Seitlich ausweichen</span>'],
+    eagle:['Riesenadler','Schüsse und Raketen können ihn nicht verletzen. Drücke E für Ultraschall, um ihn zu vertreiben. Ein Nebelwerfer macht dich für ihn unsichtbar.','<span class="tv">))) Ultraschall = vertreibt ihn</span><span class="tv">◉ Nebel = er verliert die Spur</span>'],
+    queen:['Eiskönigin','Wenn ihr Stab aufleuchtet, kommt gleich ein Eisblitz. Fahre quer aus der Schusslinie. In der Expedition verschwindet sie nach einem Kamerablitz.','<span class="tv">✨ Stab leuchtet</span><span class="tv">↗ quer ausweichen</span>'],
+    hai:['Urzeit-Hai unter dem Eis','Achte auf den dunklen Schatten. Der rote Kreis markiert den Durchbruch, nicht den Hai selbst. Bleib in Bewegung und verlasse den Kreis, bevor das Eis aufbricht.','<span class="tv">◌ Schatten = Hai darunter</span><span class="warning">● roter Kreis = Einschlag</span>']
+  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;
+}
+function tutorialAdvance(){if(tutFlash){tutFlash=false;$('tut').hidden=true;$('tutcancel').textContent='Abbrechen';paused=false;return}if(tutIndex<tutPages.length-1){tutIndex++;showTutorialPage()}else tutorialGo()}
+function tutorialCancel(){if(tutGame){tutGame=false;tutFlash=false;$('tut').hidden=true;menu('Tutorial beendet. Wähle einen Spielmodus oder schließe das Menü.');return}$('tut').hidden=true;menu('Tutorial abgebrochen. Wähle einen Spielmodus oder schließe das Menü.')}
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
 const homeOf=p=>S.bases[p.i]||S.bases[0],ours=(o,p)=>S.ex||o.side===p.i;
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
@@ -379,7 +393,7 @@ function brink(p){
   if(tile(p.x,p.y)===GAP&&gap(8)===4){
     const f={i:p.i,x:p.x,y:p.y,a:p.a,ta:p.ta};tumble(f);emit({k:'f',f});p.x=p.safe.x;p.y=p.safe.y;p.vx=p.vy=0;p.hp=0;p.fell=1;perish(p,-1);return true}
   if(tile(p.x,p.y)!==GAP&&!gap(26))p.safe={x:p.x,y:p.y};
-  p.gw-=1/60;if(p.gw<=0&&!(p.noteT>0)&&ahead(p)){p.gw=25;say(p,'Achtung, Gletscherspalte!')}
+  p.gw-=1/60;if(p.gw<=0&&!(p.noteT>0)&&ahead(p)){p.gw=25;say(p,'Achtung, Gletscherspalte!');tutorialEvent('crevasse')}
 }
 function ahead(p){const v=Math.hypot(p.vx,p.vy);if(v<40)return null;for(let l=16;l<125;l+=8){const x=p.x+p.vx/v*l,y=p.y+p.vy/v*l,t=tile(x,y);if(t===GAP)return{x,y};if(t>=ROCK&&t!==DEEP)return null}return null}
 function tumble(f){S.falls.push({...f,t:0});burst(f.x,f.y,14,'#eef6fb');snd('fall')}
@@ -749,17 +763,17 @@ function events(dt){
 }
 function planDrop(){
   if(S.ex){const p=S.players[rand(S.players.length)];let w=null;for(let i=0;i<300&&!w;i++){const c=waypoint(false),d=dist(c,p);if(d>600&&d<1700&&!solid(c.x,c.y,20)&&bulky().every(o=>dist(o,c)>o.r+60))w=c}
-    if(w){S.ev.cur={k:'drop',x:w.x,y:w.y,t:FALL};snd('flieger');both('Ein Flugzeug wirft Vorräte für euch ab'.replace('euch',S.players[1]?'euch':'dich'))}return}
+    if(w){S.ev.cur={k:'drop',x:w.x,y:w.y,t:FALL};snd('flieger');both('Ein Flugzeug wirft Vorräte für euch ab'.replace('euch',S.players[1]?'euch':'dich'));tutorialEvent('drop')}return}
   const[a,b]=S.players,[h,k]=S.bases;let w=null,m=1e9;
   for(let i=0;i<160;i++){const c=waypoint(false),q=Math.abs(dist(c,a)-dist(c,b))+Math.abs(dist(c,h)-dist(c,k))*.5+Math.max(0,dist(c,a)-2600)*.6;if(solid(c.x,c.y,20)||tile(c.x,c.y)===GAP||[...S.cores,...S.posts,...S.turrets].some(o=>dist(o,c)<7*T))continue;if(q<m){m=q;w=c}}
-  if(!w)return;S.ev.cur={k:'drop',x:w.x,y:w.y,t:FALL};snd('flieger');both('Versorgungsabwurf! Wer zuerst da ist, bekommt alles');
+  if(!w)return;S.ev.cur={k:'drop',x:w.x,y:w.y,t:FALL};snd('flieger');both('Versorgungsabwurf! Wer zuerst da ist, bekommt alles');tutorialEvent('drop');
 }
 /* Urzeit-Hai: Er lauert unter blankem Eis. Erst folgt sein Schatten dem Fahrzeug, dann reißt das Eis dort, wo es gleich wäre, und er bricht durch.
    Er läuft neben den Ereignissen her. h.u ist die Zeit seit dem Auftauchen, h.x und h.y das Ziel, h.sx und h.sy der Schatten, h.n die Zahl der Versuche */
 const LOCKT=1.7,BITE=2.85,DIVE=4.5,SEAL=6,MAW=42;
 const icy=o=>tile(o.x,o.y)===ICE;
 function onSheet(p){if(p.dead>0||!icy(p)||dist(p,homeOf(p))<330)return false;let n=0;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)if(tile(p.x+x*T,p.y+y*T)===ICE)n++;return n>7}
-function lurk(p,n){const a=Math.random()*TAU;S.hai={on:1,t:0,u:0,i:p.i,n,x:p.x,y:p.y,sx:p.x+Math.cos(a)*230,sy:p.y+Math.sin(a)*230,a:a+Math.PI,ate:-1};p.noteT=0;say(p,n>1?'Unter dem Eis schwimmt etwas Großes!':'Der Hai kommt zurück!');snd('hai')}
+function lurk(p,n){const a=Math.random()*TAU;S.hai={on:1,t:0,u:0,i:p.i,n,x:p.x,y:p.y,sx:p.x+Math.cos(a)*230,sy:p.y+Math.sin(a)*230,a:a+Math.PI,ate:-1};p.noteT=0;say(p,n>1?'Unter dem Eis schwimmt etwas Großes!':'Der Hai kommt zurück!');snd('hai');tutorialEvent('hai')}
 function shark(dt){
   const h=S.hai;
   if(!h.on){
@@ -779,7 +793,7 @@ function shark(dt){
 const BOLTS=[1.6,2.7,3.8],GONE=5.6,CHILL=12;
 const qv=c=>c.u<.6?c.u/.6:c.u<5?1:Math.max(0,1-(c.u-5)*2); // Sichtbarkeit
 const regal=()=>{const c=S.ev.cur;return c&&c.k==='queen'&&qv(c)>.5?[c]:[]};
-function planQueen(){S.ev.cur={k:'queen',x:0,y:0,t:0,u:GONE,n:0,i:rand(2),hp:60,side:-1};snd('koenigin');both(S.ex?'Die Eiskönigin ist da! Ein Kamerablitz vertreibt sie':'Die Eiskönigin ist da! Weich ihren Eisblitzen aus')}
+function planQueen(){S.ev.cur={k:'queen',x:0,y:0,t:0,u:GONE,n:0,i:rand(2),hp:60,side:-1};snd('koenigin');both(S.ex?'Die Eiskönigin ist da! Ein Kamerablitz vertreibt sie':'Die Eiskönigin ist da! Weich ihren Eisblitzen aus');tutorialEvent('queen')}
 function queen(c,dt,end){
   c.t+=dt;c.u+=dt;
   if(c.hp<=0){burst(c.x,c.y,40,'#bff3ff');snd('klirr');S.kits.push({x:c.x,y:c.y,am:6});both('Die Eiskönigin ist vertrieben');return end()}
@@ -797,7 +811,7 @@ function queen(c,dt,end){
 function planEagle(){
   const prey=S.players.filter(p=>!(p.dead>0)&&!inFog(p));if(!prey.length){S.ev.t=18;return}
   const p=prey[rand(prey.length)],a=Math.random()*TAU;S.ev.cur={k:'adler',i:p.i,x:p.x+Math.cos(a)*360,y:p.y+Math.sin(a)*220,a,phase:'kreis',t:0,u:0};
-  both('Ein Riesenadler kreist! Nebel macht dich unsichtbar, Ultraschall vertreibt ihn.');snd('troeten');
+  both('Ein Riesenadler kreist! Nebel macht dich unsichtbar, Ultraschall vertreibt ihn.');snd('troeten');tutorialEvent('eagle');
 }
 function eagle(c,dt,end){
   if(c.phase==='tragen'){
@@ -826,7 +840,7 @@ function planSlide(origin){
     for(let u=1;u<=ZL2;u++)for(let v=-ZW2;v<=ZW2;v++){const X=x+u*dx-v*dy,Y=y+u*dy+v*dx;if(!inside(X,Y)||X<3||Y<3||X>W-4||Y>H-4){bad=99;continue}const t=map[idx(X,Y)];n++;if(t===ROCK||t===GAP||t===LAKE||t===WALL)bad++}
     if(bad>n*.12)continue;
     const z={x:(x+.5)*T,y:(y+.5)*T,dx,dy,s:1,hit:[]},w={...twin(z),dx:-dx,dy:-dy,s:1,hit:[]};if(!safe(z)||!S.ex&&!safe(w))continue;
-    S.ev.cur={k:'lawine',t:WARN,z:S.ex?[z]:[z,w]};snd('grollen');both('Lawinengefahr! Raus aus den roten Feldern');return true}
+    S.ev.cur={k:'lawine',t:WARN,z:S.ex?[z]:[z,w]};snd('grollen');both('Lawinengefahr! Raus aus den roten Feldern');tutorialEvent('lawine');return true}
   return false;
 }
 // Eine Querreihe verschütten: Tiefschnee, am Ende bleibt ein Wall aus Eisbrocken liegen, den man wegschießen kann
@@ -881,10 +895,9 @@ function herd(c){
 }
 function stampede(c,dt,end){
   const E=S.ev;
-  if(!c.l){if(!E.legs.every(o=>o.path)){if((E.tries+=dt)>20)end();return}c.l=herdRoute(c,E.legs);E.legs=null;if(!c.l||c.l.length<12)return end();c.t=WARN;c.s=0;emit({k:'h',l:c.l});snd('troeten');both('Eine Mammutherde kommt! Achte auf das Stampfen');return}
+  if(!c.l){if(!E.legs.every(o=>o.path)){if((E.tries+=dt)>20)end();return}c.l=herdRoute(c,E.legs);E.legs=null;if(!c.l||c.l.length<12)return end();c.t=WARN;c.s=0;emit({k:'h',l:c.l});snd('troeten');both('Eine Mammutherde kommt! Achte auf das Stampfen');tutorialEvent('mammut');return}
   if(c.t>0){const L=lane(c),i=HERD.findIndex((_,i)=>!L.w[i]);if(i>=0)L.make(i);c.t-=dt;return}
   c.s+=GALLOP*dt;const l=herd(c),fall=[];if((E.hoof=(E.hoof||0)-dt)<=0){E.hoof=.5;if(S.players.some(p=>dist(p,herdAt(c,c.s))<1300))snd('stampfen')}
-  if(rand(260)===0)snd('troeten');
   for(const m of l){
     for(const[x,y]of[[0,0],[26,0],[0,20],[0,-20]]){const n=idx(Math.floor((m.x+x)/T),Math.floor((m.y+y)/T));if(map[n]===TREE&&!fall.some(f=>f[0]===n)){fall.push([n,SNOW]);burst(m.x,m.y,8,'#3f7a5c')}}
     for(const p of S.players){if(p.dead>0)continue;const d=dist(p,m);if(d<520)p.shake=Math.max(p.shake,4);
@@ -1026,7 +1039,7 @@ function step(dt){
   }
   for(const s of S.shells){
     if(s.rk){steer(s,dt);exhaust(s)}s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;const k=tile(s.x,s.y);
-    if(hard(k)){s.t=0;burst(s.x,s.y,6,k===TREE?'#f4fafc':'#d6f1ff');snd(k===TREE?'wood':k===WALL?'ice':'hit');
+    if(hard(k)){s.t=0;burst(s.x,s.y,6,k===TREE?'#f4fafc':'#d6f1ff');snd(k===TREE?'wood':k===WALL?'ice':'hit');if(k===WALL)tutorialEvent('iceWall');
       if(k!==ROCK){const n=idx(s.x/T|0,s.y/T|0);dirty(s.x/T|0,s.y/T|0);--wallHp[n];emit({k:'w',n,h:wallHp[n]});if(wallHp[n]<=0){map[n]=SNOW;burst(s.x,s.y,18,k===TREE?'#3f7a5c':'#a9dcf2')}}}
     for(const h of S.people)if(s.t>0&&s.side>=0&&!h.off&&dist(s,h)<16){s.t=0;runOver(S.players[s.side],h,'erschossen')}
     for(const p of S.players)if(s.t>0&&p.i!==s.side&&!(p.dead>0)&&dist(s,p)<20){s.t=0;if(s.ice){burst(s.x,s.y,18,'#bff3ff');snd('klirr');p.chill=CHILL;p.heat=Math.max(0,p.heat-10);say(p,'Vom Eisblitz getroffen! Du kühlst schneller aus');hurt(p,6,-1);continue}burst(s.x,s.y,10,'#ffd27a');snd('metal');hurt(p,(s.npc&&!isBot(p)?20*L.dmg:20)*(s.big?1.75:1),s.side)}
@@ -3079,7 +3092,7 @@ function setGoal(i){aim=GOALS[i]||i===3?i:0;[...$('ziel').querySelectorAll('butt
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
-$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutnext').onclick=()=>{if(tutIndex<tutPages.length-1){tutIndex++;showTutorialPage()}else tutorialGo()};$('tutcancel').onclick=tutorialCancel;
+$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
 let last=0,acc=0,was=[];
 /* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
    auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */

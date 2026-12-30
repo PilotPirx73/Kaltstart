@@ -49,3 +49,9 @@
 
 - The title screen now names Expedition and shows moving research vehicles with their camera beams.
 - Replaced the hard-to-read mammoth herd marker with a clearer top-down mammoth silhouette.
+
+## v0.2.8
+
+- Tutorials pause on the first occurrence of major hazards and explain what the player should do.
+- Added an in-game introduction to minimap colors and symbols, plus a lesson for shooting ice walls.
+- Removed random repeated mammoth trumpets during a stampede; the initial warning remains.

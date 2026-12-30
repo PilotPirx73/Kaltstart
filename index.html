@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.31</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.32</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -3498,10 +3498,19 @@ function caveRear(p,k,x,y,q=trackPose(p)){
   const turn=Math.sin(q.yaw),span=turn*175,wide=Math.cos(q.yaw);
   g.fillStyle='#061322aa';g.beginPath();g.ellipse(0,2,122+Math.abs(span)*.27,19,0,0,TAU);g.fill();
   g.translate(-span*.46,0);g.scale(wide,1);
+  // Geschlossene Heckwanne hinter den einzeln gezeichneten Kettenabdeckungen.
+  poly([[-106,-36],[-87,-73],[-57,-81],[57,-81],[87,-73],[106,-36],[96,-10],[-96,-10]],'#263b4b');
   // Außenflanke mit Laufrollen, Kettenschürze und seitlichen Fenstern.
   if(Math.abs(span)>.1){
     const s=Math.sign(span),length=Math.abs(span)/wide;
     g.save();g.scale(s,1);
+    // Durchgehendes Wannendach vom Turmkranz bis unter die äußere Kettenschürze.
+    const d=length*.64,nose=105+length;
+    poly([[32,-81],[51+d,-91],[nose-21,-79],[nose,-63],[nose-3,-38],
+          [101,-6],[53,-15],[32,-50]],'#243a4b');
+    poly([[46,-80],[51+d,-89],[nose-21,-79],[nose,-63],
+          [108,-44],[85,-71],[46,-65]],'#627f90');
+    poly([[84,-71],[nose-21,-79],[nose-14,-74],[93,-64]],'#96afbd');
     g.transform(length/176,-.14,0,1,105,0);
     poly([[-6,-42],[165,-42],[177,-33],[172,-9],[156,1],[-6,1]],dark);
     const phase=(s>0?q.right:q.left)*1.8;
@@ -3514,7 +3523,6 @@ function caveRear(p,k,x,y,q=trackPose(p)){
     poly([[-8,-53],[150,-53],[181,-44],[179,-34],[-8,-34]],steel);
     box(-6,-46,183,6,c);g.restore();
     g.save();g.scale(s,1);
-    const d=length*.64;
     if(S.ex){
       poly([[53,-114],[54+d,-125],[54+d,-79],[53,-67]],'#263c4c');
       poly([[54,-117],[54+d,-128],[54+d,-122],[54,-110]],'#b2c9d6');
@@ -3523,8 +3531,8 @@ function caveRear(p,k,x,y,q=trackPose(p)){
         poly([[a,h],[b,h-4],[b,h+17],[a,h+21]],'#508298');
       }
     }else{
-      poly([[51,-94],[51+d,-104],[61+d,-82],[57,-68]],'#223747');
       const lift=Math.min(9,d*.5);
+      poly([[32,-99],[39+d,-102-lift],[54+d,-93-lift],[61+d,-82],[57,-68],[32,-68]],'#223747');
       poly([[-37,-102],[d-37,-102-lift],[d+39,-102-lift],[54+d,-93-lift],[51,-92]],'#70899b');
 
     }

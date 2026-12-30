@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.32
+
+- Beim Abbiegen in der Höhle schließen Wanne, Turm und Kettenabdeckungen jetzt lückenlos aneinander an.
+
 ## v0.2.31
 
 - Zottiges Stirn- und Wangenfell rahmt die Augen und die Schnauze des Yetis auf dem Titelbild und im Spiel ein.

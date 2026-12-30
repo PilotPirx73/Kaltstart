@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.28
+
+- In der Höhle blickst du über das Heck deines Fahrzeugs in die beleuchteten Eisgänge. Oben rechts zeigt die Karte Blickrichtung, Ausgang und Funde.
+- In der Höhle steuerst du relativ zum Fahrzeug. Oben und unten fahren vorwärts und rückwärts, links und rechts drehen auf der Stelle.
+
 ## v0.2.27
 
 - Beim ersten sichtbaren Yeti pausiert das Tutorial und markiert ihn. Im Duell erklärt es die Gefahr eines Unfalls, auf Expedition das Fotografieren.

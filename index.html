@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.27</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.28</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -324,6 +324,15 @@ function makeCave(seed){
   const rnd=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s%n};
   const seen=new Set(),stack=[[0,0]];w[1][1]=0;seen.add('0,0');
   while(stack.length){const [x,y]=stack[stack.length-1],opts=[[x+1,y,1,0],[x-1,y,-1,0],[x,y+1,0,1],[x,y-1,0,-1]].filter(([a,b])=>a>=0&&b>=0&&a<cols&&b<rows&&!seen.has(a+','+b));if(!opts.length){stack.pop();continue}const [a,b,dx,dy]=opts[rnd(opts.length)];seen.add(a+','+b);w[y*2+1+dy][x*2+1+dx]=0;w[b*2+1][a*2+1]=0;stack.push([a,b])}
+  // Vom Einstieg aus ist die erste Abzweigung direkt sichtbar.
+  if(!w[1][2])w[1][4]=w[2][3]=0;
+  else w[4][1]=w[3][2]=0;
+  // Zusätzliche Querverbindungen erzeugen Abzweige und Rundwege.
+  for(let y=1;y<w.length-1;y+=2)for(let x=1;x<w[0].length-1;x+=2){
+    if(x+y<5||hash(x+seed,y)>.18)continue;
+    if(x+2<w[0].length&&w[y][x+1])w[y][x+1]=0;
+    else if(y+2<w.length)w[y+1][x]=0;
+  }
   return w;
 }
 const CAVE_OFF=10000;
@@ -618,6 +627,9 @@ function input(p){
     // erst schießen, wenn der Turm in die gezogene Richtung zeigt, das spart Munition
     if(a){const d=Math.hypot(a.x,a.y);if(d>13){o.aim=Math.atan2(a.y,a.x);if(d>=RING&&Math.abs(angd(p.a+p.ta,o.aim))<.16)o.fire=1}}
     if(now<tapT)o.fire=1;if(now<mineT)o.mine=1;if(now<useT)o.use=1}
+  if(p.cave&&o.dir!==null){
+    o.turn=Math.cos(o.dir)*o.go;o.go*=-Math.sin(o.dir);o.dir=null;
+  }
   return o;
 }
 
@@ -1135,20 +1147,20 @@ function sonar(p,dt){
 
 /* ---------- Simulation ---------- */
 function enterCave(p,i){
-  p.surface={x:p.x,y:p.y};p.cave=i+1;p.caveAway=0;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;say(p,'Versteckte Höhle! Suche das Labyrinth ab');
+  p.surface={x:p.x,y:p.y};p.cave=i+1;p.caveAway=0;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Zurück zum türkisfarbenen Eingang, um aufzutauchen.');
 }
 $('tutcave').onclick=()=>{
   const p=S.players[0];
   if(!S.caves.length)S.caves.push({x:p.x,y:p.y,maze:makeCave(42),items:[{x:9.5*T,y:19.5*T,type:5}]});
   resumeDriving();S.caveTrial=true;enterCave(p,0);
-  p.a=S.caves[0].maze[1][2]?Math.PI/2:0;
+
 };
 function drive(p,o,carry,dt){
     if(p.cave){
       const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,maze=c.maze,cell=(x,y)=>{const a=Math.floor((x-off)/T),b=Math.floor(y/T);return b<0||b>=maze.length||a<0||a>=maze[0].length||maze[b][a]};
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-      const sp=(carry?140:175)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-3*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
+      const sp=(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
       const lx=p.x-off,ly=p.y;if(Math.hypot(lx-1.5*T,ly-1.5*T)>55)p.caveAway=1;
       if(p.caveAway&&Math.hypot(lx-1.5*T,ly-1.5*T)<34){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.caveAway=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
@@ -3343,15 +3355,175 @@ function night(p,vx,vw,vh,cx,cy,z){
   // Im Dunkeln verraten den Yeti seine Augen
   const y=S.yeti;if(y.on&&k>.5&&!p.shot&&seen(y,60)){const X=vx+(y.x-cx)*z,Y=(y.y-31-cy)*z;for(const e of[-.3,6]){const d=Math.cos(y.a)<0?-e:e;glow(X+d*z,Y,11*z,'255,222,90',.6*k);circ(X+d*z,Y,2*z,'#ffe98a')}}
 }
+// Ein Strahl je Bildspalte. Tiefenwerte verdecken Funde hinter den Felswänden.
+let tunnelBuffer;
+function iceBuffer(w,h){
+  if(!tunnelBuffer){
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),rock=new Uint8ClampedArray(256*256);
+    // Periodische Gesteinsschichten mit feinen Eisadern
+    function noise(x,y,n){
+      const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
+      const at=(i,j)=>hash(1+(i&(n-1)),7+(j&(n-1)));
+      return (1-v)*((1-u)*at(a,b)+u*at(a+1,b))+v*((1-u)*at(a,b+1)+u*at(a+1,b+1));
+    }
+    for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+      const x=i/256,y=j/256,s=noise(4*x,4*y,4),v=y+.14*s+.03*noise(16*x,16*y,16);
+      const vein=Math.abs(noise(x*8,v*8,8)-.5);
+      rock[j*256+i]=36+75*s+62*noise(x*32,v*32,32)+35*noise(x*128,v*128,128)+60*Math.max(0,1-vein*38)+17*Math.sin(v*TAU*13);
+    }
+    tunnelBuffer={canvas,ctx,rock};
+  }
+  const b=tunnelBuffer;
+  if(b.canvas.width!==w||b.canvas.height!==h||!b.frame){
+    b.canvas.width=w;b.canvas.height=h;b.frame=b.ctx.createImageData(w,h);b.depth=new Float32Array(w);
+  }
+  return b;
+}
+function icePassage(m,x,y,a,W,H){
+  const w=Math.min(800,Math.ceil(W)),h=Math.ceil(w*H/W),f=Math.min(w*.63,h*.95),mid=h*.415;
+  const {canvas,ctx,rock,frame,depth}=iceBuffer(w,h),pixels=frame.data;
+  const dx=Math.cos(a),dy=Math.sin(a);
+  for(let i=0;i<w;i++){
+    const u=(i+.5-w/2)/f,rx=dx-dy*u,ry=dy+dx*u;
+    let X=Math.floor(x),Y=Math.floor(y),side,d;
+    const sx=rx<0?-1:1,sy=ry<0?-1:1,tx=1/Math.max(1e-8,Math.abs(rx)),ty=1/Math.max(1e-8,Math.abs(ry));
+    let ax=(rx<0?x-X:X+1-x)*tx,ay=(ry<0?y-Y:Y+1-y)*ty;
+    do{
+      side=ax<ay;
+      if(side){X+=sx;d=ax;ax+=tx}else{Y+=sy;d=ay;ay+=ty}
+    }while(m[Y]?.[X]===0);
+    depth[i]=d;
+    const wallU=(side?y+ry*d:x+rx*d),col=Math.floor(wallU*155)&255;
+    const shard=wallU*14,edge=Math.abs(shard-Math.floor(shard)-.5);
+    const length=.05+.29*hash(Math.floor(shard),side?X:Y);
+    const snow=.045+.037*Math.sin(wallU*9)+.016*Math.sin(wallU*24);
+    const beam=1/(1+u*u*3),light=(.65+beam*.84)*(side?.82:1)/(1+.18*d*d);
+    for(let j=0,k=i*4;j<h;j++,k+=4*w){
+      const v=(j-mid)/f,z=.41-v*d;
+      let l,blue;
+      if(z<0||z>1){
+        const floor=z<0,r=(floor?.41:-.59)/v;
+        const A=Math.floor((x+r*rx)*135),B=Math.floor((y+r*ry)*135);
+        l=rock[((B&255)<<8)+(A&255)]*(floor?.49+.79*beam:.34)/(1+.19*r*r);
+        l*=.58+.42*Math.min(1,(d-r)*5);blue=floor?1.12:1;
+      }else{
+        const t=rock[((Math.floor(z*218)&255)<<8)+col];
+        const rim=Math.max(0,1-Math.abs(z-.06)*14);
+        l=(t+rim*52)*light*(.42+.58*Math.min(1,z*6,(1-z)*4));
+        blue=1.28;
+        if(z<snow)l+=65*light*(1-z/snow);
+        const point=length*(1-edge*2.35);
+        if(1-z<point){
+          l=(112+95*(shard%1<.5)+38*(1-z)/length)*light;
+          blue=1.45;
+        }
+        if(z>.68)l*=1-.56*(z-.68)/.32;
+      }
+      pixels[k]=6+l*.54;pixels[k+1]=15+l*.91;pixels[k+2]=27+l*blue;pixels[k+3]=255;
+    }
+  }
+  ctx.putImageData(frame,0,0);g.drawImage(canvas,0,0,W,H);
+  return {depth,f:f*W/w,mid:mid*H/h};
+}
+function caveRear(p,k,x,y){
+  g.save();g.translate(x,y);g.scale(k,k);
+  const c=COL[p.i],steel='#354c5d',dark='#0b1622';
+  g.fillStyle='#061322aa';g.beginPath();g.ellipse(0,2,122,19,0,0,TAU);g.fill();
+  for(const s of [-1,1]){
+    g.save();g.scale(s,1);
+    poly([[61,-53],[85,-67],[108,-37],[110,-7],[101,3],[65,3]],dark);
+    for(let j=0;j<7;j++)box(73,-39+j*6,33,3,j%2?'#41515a':'#5a6c76');
+    poly([[54,-50],[87,-74],[113,-45],[112,-34],[57,-34]],steel);
+    box(65,-45,47,6,c);g.restore();
+  }
+  poly([[-83,-58],[83,-58],[76,-9],[-76,-9]],dark);
+  poly([[-82,-56],[82,-56],[74,-20],[-74,-20]],steel);
+  poly([[-82,-56],[-59,-82],[59,-82],[82,-56]],'#98b3be');
+  box(-78,-55,156,9,c);box(-42,-41,84,20,dark);
+  for(let i=0;i<4;i++)box(-39,-39+i*5,78,2,'#597080');
+  box(47,-125,2,57,dark);circ(48,-125,2,'#ffa04e');
+  if(S.ex){
+    box(-55,-114,109,48,steel);box(-58,-117,115,7,'#e1edf0');
+    for(const x of [-47,4])box(x,-106,42,24,'#163344');
+    box(-55,-78,109,7,c);box(-9,-139,6,23,steel);
+    poly([[-34,-150],[19,-128],[5,-124],[-19,-129]],'#d6e8ed');
+  }else{
+    box(-6,-118,12,32,dark);box(-4,-117,4,30,'#819ca8');
+    poly([[-61,-68],[-54,-93],[-38,-102],[38,-102],[54,-93],[61,-68]],dark);
+    poly([[-54,-91],[54,-91],[58,-73],[-58,-73]],steel);
+    box(-40,-101,80,6,'#93aeb9');box(-53,-86,106,5,c);
+    box(-27,-108,32,7,steel);
+  }
+  for(const s of [-1,1]){
+    box(s*61-10,-41,20,11,dark);box(s*61-8,-39,16,6,'#ff5539');
+    glow(s*61,-36,25,'255,68,24',.6);box(s*61-6,-39,12,2,'#ffe7bb');
+    circ(s*67,-60,4,'#e8ffff');glow(s*67,-60,17,'162,232,255',.5);
+  }
+  g.restore();
+}
 function caveView(p,vx,vw,vh){
-  const c=S.caves[p.cave-1],m=c.maze,sz=Math.min((vw-34)/(m[0].length*T),(vh-74)/(m.length*T)),ox=vx+(vw-m[0].length*T*sz)/2,oy=48+(vh-74-m.length*T*sz)/2,off=CAVE_OFF+p.cave*3000;
-  g.fillStyle='#101923';g.fillRect(vx,0,vw,vh);g.fillStyle='#d5e0e8';g.font='700 18px system-ui';g.textAlign='center';g.fillText(S.caveTrial?'HÖHLENTEST':'UNTERIRDISCHES LABYRINTH',vx+vw/2,27);if(p.noteT>0){g.font='12px system-ui';g.fillText(p.note,vx+vw/2,43,vw-20)};g.font='12px system-ui';g.fillStyle='#9fb5c3';g.fillText('Fahre zum hellen Eingang zurück, um aufzutauchen',vx+vw/2,vh-14);
-  for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++){const X=ox+x*T*sz,Y=oy+y*T*sz;g.fillStyle=m[y][x]?'#344452':'#6d7f87';g.fillRect(X,Y,T*sz-.7,T*sz-.7);if(!m[y][x]){g.fillStyle='#89999d';g.fillRect(X+2*sz,Y+2*sz,T*sz-4*sz,2*sz)}}
-  const mark=(x,y,color,r=6)=>{g.fillStyle='#18222b';g.beginPath();g.arc(ox+x*sz,oy+y*sz,r+2,0,TAU);g.fill();g.fillStyle=color;g.beginPath();g.arc(ox+x*sz,oy+y*sz,r,0,TAU);g.fill()};mark(1.5*T,1.5*T,'#b7eeff',7);
-  for(const it of c.items)if(!it.taken){const X=ox+it.x*sz,Y=oy+it.y*sz;mark(it.x,it.y,it.type===3?'#49e5f4':it.type===4?'#ff8b45':it.type===1?'#dce8f0':it.type===5?'#ffd23f':'#ffd36a',6);g.fillStyle='#13202a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(it.type===3?'U':it.type===4?'M':it.type===1?'N':it.type===5?'➤':'+',X,Y+4)}
-  for(const mine of S.mines)if(!mine.off&&mine.cave===p.cave)mark(mine.x-off,mine.y,'#ffb35c',5);
-  for(const q of S.players)if(q.cave===p.cave&&!(q.dead>0)){mark(q.x-off,q.y,COL[q.i],8);g.save();g.translate(ox+(q.x-off)*sz,oy+q.y*sz);g.rotate(q.a);g.fillStyle='#f6fbff';g.beginPath();g.moveTo(11,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();g.fill();g.restore()}
-  g.textAlign='left';if(p.heat<25){g.fillStyle='#ffae73';g.fillText('Kälte steigt auch hier – finde den Wärmefund!',vx+14,vh-34)}
+  const c=S.caves[p.cave-1],m=c.maze,off=CAVE_OFF+p.cave*3000;
+  const px=(p.x-off)/T,py=p.y/T,dx=Math.cos(p.a),dy=Math.sin(p.a);
+  let back=.32;
+  while(back>0&&m[Math.floor(py-dy*back)]?.[Math.floor(px-dx*back)]!==0)back=Math.max(0,back-.04);
+  const x=px-dx*back,y=py-dy*back;
+  g.save();g.translate(vx,0);
+  const {depth,f,mid}=icePassage(m,x,y,p.a,vw,vh);
+  const objects=[];
+  function project(X,Y,draw){
+    const a=X/T-x,b=Y/T-y,d=a*dx+b*dy;
+    if(d<.34)return;
+    const sx=vw/2+f*(b*dx-a*dy)/d;
+    if(sx<0||sx>=vw||depth[Math.floor(sx*depth.length/vw)]<d)return;
+    objects.push({d,sx,draw});
+  }
+  // Kristalle stehen an offenen Gangrändern, fest in der Spielwelt verankert.
+  for(let j=Math.max(1,Math.floor(y)-5);j<=Math.min(m.length-2,y+5);j++)
+    for(let i=Math.max(1,Math.floor(x)-5);i<=Math.min(m[0].length-2,x+5);i++){
+      if(m[j][i]||hash(i,j)>.48)continue;
+      const side=m[j][i-1]?-.41:m[j][i+1] ? .41 : 0;
+      const edge=side?0:m[j-1][i]?-.41:m[j+1][i] ? .41 : 0;
+      if(!side&&!edge)continue;
+      project((i+.5+side)*T,(j+.5+edge)*T,()=>{
+        glow(0,-12,41,'30,215,255',.5);
+        for(const [a,h] of [[-.48,26],[.16,40],[.63,19]]){
+          g.save();g.rotate(a);
+          poly([[-5,0],[-5,9-h],[0,-h],[6,9-h],[5,0]],'#33bfe0');
+          poly([[-5,0],[-5,9-h],[0,-h],[1,0]],'#8ef6ff');
+          poly([[-5,9-h],[0,-h],[6,9-h],[0,6-h]],'#efffff');g.restore();
+        }
+      });
+    }
+  if(p.caveAway)project(1.5*T,1.5*T,()=>{glow(0,-25,66,'94,255,255',.85);box(-22,-55,44,55,'#deffff');box(-16,-49,32,49,'#50cde6')});
+  for(const it of c.items)if(!it.taken)project(it.x,it.y,()=>{
+    glow(0,-20,53,'255,202,65',.65);box(-21,-32,42,32,'#172334');box(-18,-29,36,26,'#e9ad39');
+    if(it.type==='heat'){box(-3,-25,6,18,'white');box(-9,-19,18,6,'white')}else gearIcon(it.type,0,-16,.84);
+  });
+  for(const q of S.players)if(q!==p&&q.cave===p.cave&&!(q.dead>0))project(q.x-off,q.y,()=>caveRear(q,.32,0,0));
+  for(const n of S.mines)if(!n.off&&n.cave===p.cave)project(n.x-off,n.y,()=>{circ(0,-5,9,'#122233');circ(0,-7,4,'#ff6040')});
+  for(const o of objects.sort((a,b)=>b.d-a.d)){
+    g.save();g.translate(o.sx,mid+.41*f/o.d);g.scale(f/o.d/145,f/o.d/145);o.draw();g.restore();
+  }
+  const shade=g.createRadialGradient(vw/2,mid,vh*.16,vw/2,mid,Math.hypot(vw,vh)*.59);
+  shade.addColorStop(0,'#06101b00');shade.addColorStop(1,'#020a16b8');g.fillStyle=shade;g.fillRect(0,0,vw,vh);
+  caveRear(p,Math.min(vw/580,vh/420),vw/2,vh*.925);
+  // Nordfeste Karte mit Blickrichtung, Ausgang und Funden
+  const s=Math.min(vw*.32/35,vh*.31/27,8),mw=s*m[0].length,mh=s*m.length,left=vw-mw-16;
+  g.save();g.translate(left,16);box(-7,-7,mw+14,mh+14,'#071522ef');
+  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(!m[j][i])box(i*s,j*s,s+.45,s+.45,'#7395a9');
+  const mark=(a,b,color,r)=>{circ(a*s,b*s,r+1,'#081622');circ(a*s,b*s,r,color)};
+  mark(1.5,1.5,'#77ffff',4);
+  for(const it of c.items)if(!it.taken)mark(it.x/T,it.y/T,'#ffce57',3);
+  for(const n of S.mines)if(!n.off&&n.cave===p.cave)mark((n.x-off)/T,n.y/T,'#ff6247',3);
+  for(const q of S.players)if(q.cave===p.cave&&q!==p)mark((q.x-off)/T,q.y/T,COL[q.i],4);
+  g.translate(px*s,py*s);g.rotate(p.a);poly([[11,0],[-7,-7],[-5,0],[-7,7]],'#081624');poly([[8,0],[-5,-5],[-3,0],[-5,5]],'#fff');g.restore();
+  g.textAlign='left';box(10,10,left-32>300?300:left-32,68,'#071522df');
+  const label=(str,y,color,size=13)=>{g.fillStyle=color;g.font='700 '+size+'px system-ui';g.fillText(str,20,y,Math.min(280,left-54))};
+  label(S.caveTrial?'HÖHLENTEST':'EISLABYRINTH',30,'#eefaff',16);
+  label('Türkis · Ausgang     Gold · Fund',50,'#8de7ff');
+  label(p.heat<25?'Kälte! Suche Wärme.':touch?'Stick · fahren und lenken':'↑ ↓  Fahren     ← →  Lenken',69,p.heat<25?'#ffad71':'#bcd3de');
+  if(p.noteT>0){g.textAlign='center';g.font='bold 14px system-ui';box(vw*.12,vh-25,vw*.76,25,'#071522dc');g.fillStyle='#fff';g.fillText(p.note,vw/2,vh-7,vw*.74)}
+  g.restore();
 }
 function view(p,vx,vw,vh,near0){
   g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();if(p.cave){caveView(p,vx,vw,vh);return g.restore()}

@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.10
+
+- Das Tempo-Symbol im Tutorial ist jetzt gleich groß wie die anderen Gadget-Symbole.
+- Pfeiltasten und WASD bewegen den Fokus im Tutorial zwischen den Schaltflächen; Leertaste und Enter lösen die fokussierte Schaltfläche aus.
+
 ## v0.2.9
 
 - Das Titelbild zeigt jetzt eine feste Draufsicht mit Forschungsstation, geparktem Expeditionsfahrzeug und Kernbohrung auf der einen Seite sowie Panzerduell, Rakete, Reaktor, Reaktorkern und Flaggen auf der anderen.

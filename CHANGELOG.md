@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.31
+
+- Zottiges Stirn- und Wangenfell rahmt die Augen und die Schnauze des Yetis auf dem Titelbild und im Spiel ein.
+
 ## v0.2.30
 
 - Die Fangzähne des Yetis sitzen unter der Oberlippe und krümmen sich leicht nach innen.

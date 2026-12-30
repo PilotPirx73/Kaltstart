@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.24
+
+- Der Richtungshinweis für Versorgungsabwürfe zeigt eine orange Kiste am Fallschirm.
+
 ## v0.2.23
 
 - Titelbild und Menü zeigen unten rechts die geladene Spielversion.

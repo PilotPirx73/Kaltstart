@@ -821,10 +821,10 @@ function eagle(c,dt,end){
   }
   let p=S.players[c.i];if(!p||p.dead>0||inFog(p)){p=S.players.find(q=>!(q.dead>0)&&!inFog(q));if(!p){if((c.wait=(c.wait||0)+dt)>7)end();return}c.i=p.i;c.phase='kreis';c.t=0}
   if(c.phase==='kreis'){
-    c.t+=dt;c.a+=dt*.48;c.x=p.x+Math.cos(c.a)*360;c.y=p.y+Math.sin(c.a)*220;
-    if(c.t>=4){c.phase='sturz';c.t=0;c.a=Math.atan2(p.y-c.y,p.x-c.x);say(p,'Der Riesenadler stürzt auf dich! Nebel oder Ultraschall!')}
+    c.t+=dt;const orbit=c.a+dt*.48,ox=p.x+Math.cos(orbit)*360,oy=p.y+Math.sin(orbit)*220;c.a=Math.atan2(Math.cos(orbit)*220,-Math.sin(orbit)*360)-Math.PI/2;c.x=ox;c.y=oy;
+    if(c.t>=4){c.phase='sturz';c.t=0;c.a=Math.atan2(p.y-c.y,p.x-c.x)-Math.PI/2;say(p,'Der Riesenadler stürzt auf dich! Nebel oder Ultraschall!')}
   }else if(c.phase==='sturz'){
-    c.t+=dt;const dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy);c.a=Math.atan2(dy,dx);if(d){c.x+=dx/d*420*dt;c.y+=dy/d*420*dt}
+    c.t+=dt;const dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy);c.a=Math.atan2(dy,dx)-Math.PI/2;if(d){const step=Math.min(d,420*dt);c.x+=dx/d*step;c.y+=dy/d*step}
     if(d<48){c.phase='tragen';c.u=0;p.eagle=1;p.vx=p.vy=0;say(p,'Der Riesenadler hat dich gepackt!');snd('troeten')}
     else if(c.t>2.2){c.phase='kreis';c.t=0;say(p,'Du bist dem Riesenadler entkommen.')}
   }
@@ -2672,9 +2672,9 @@ function mammoth(m){
   g.lineCap='butt';g.restore();
 }
 function giantEagle(c){
-  g.save();g.translate(c.x,c.y-74+Math.sin(time*3)*4);g.rotate(c.a||0);const flap=Math.sin(time*7)*.055;
+  g.save();g.translate(c.x,c.y-48+Math.sin(time*3)*3);g.rotate(c.a||0);const cycle=(time%3.8+3.8)%3.8,flap=cycle<.72?Math.sin(cycle/.72*Math.PI)*.42:Math.sin((cycle-.72)/3.08*Math.PI)*.025;
   // Breite, braune Flügel mit klarer Federkante; Ansicht senkrecht von oben.
-  for(const side of[-1,1]){g.save();g.scale(side,1);g.rotate(flap*side);g.fillStyle='#3b2417';g.beginPath();g.moveTo(-9,0);g.quadraticCurveTo(-43,-14,-69,-42);g.quadraticCurveTo(-105,-73,-151,-69);g.lineTo(-137,-50);g.lineTo(-164,-55);g.lineTo(-145,-34);g.lineTo(-171,-34);g.lineTo(-143,-14);g.lineTo(-164,-5);g.lineTo(-125,5);g.quadraticCurveTo(-75,17,-20,13);g.closePath();g.fill();g.fillStyle='#744629';g.beginPath();g.moveTo(-16,1);g.quadraticCurveTo(-54,-16,-78,-39);g.quadraticCurveTo(-108,-60,-143,-57);g.lineTo(-126,-39);g.lineTo(-151,-35);g.lineTo(-128,-21);g.lineTo(-146,-9);g.lineTo(-117,-7);g.quadraticCurveTo(-69,8,-16,10);g.closePath();g.fill();g.strokeStyle='#a87543';g.lineWidth=3;for(let i=0;i<5;i++){const x=-57-i*17,y=-18-i*5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-25,y-24,x-47,y-27);g.stroke()}g.restore()}
+  for(const side of[-1,1]){g.save();g.scale(side,1);g.rotate(-flap);g.fillStyle='#3b2417';g.beginPath();g.moveTo(-9,0);g.quadraticCurveTo(-43,-14,-69,-42);g.quadraticCurveTo(-105,-73,-151,-69);g.lineTo(-137,-50);g.lineTo(-164,-55);g.lineTo(-145,-34);g.lineTo(-171,-34);g.lineTo(-143,-14);g.lineTo(-164,-5);g.lineTo(-125,5);g.quadraticCurveTo(-75,17,-20,13);g.closePath();g.fill();g.fillStyle='#744629';g.beginPath();g.moveTo(-16,1);g.quadraticCurveTo(-54,-16,-78,-39);g.quadraticCurveTo(-108,-60,-143,-57);g.lineTo(-126,-39);g.lineTo(-151,-35);g.lineTo(-128,-21);g.lineTo(-146,-9);g.lineTo(-117,-7);g.quadraticCurveTo(-69,8,-16,10);g.closePath();g.fill();g.strokeStyle='#a87543';g.lineWidth=3;for(let i=0;i<5;i++){const x=-57-i*17,y=-18-i*5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-25,y-24,x-47,y-27);g.stroke()}g.restore()}
   g.fillStyle='#2d1c14';g.beginPath();g.ellipse(0,1,18,34,0,0,TAU);g.fill();g.fillStyle='#57351f';g.beginPath();g.ellipse(0,1,13,31,0,0,TAU);g.fill();g.beginPath();g.ellipse(0,-29,12,11,0,0,TAU);g.fill();g.beginPath();g.moveTo(-6,-36);g.lineTo(0,-45);g.lineTo(6,-36);g.closePath();g.fill();poly([[-3,-37],[0,-45],[4,-37]],'#ddb35c');circ(5,-30,1.7,'#ffd64d');g.fillStyle='#4a2a19';g.beginPath();g.moveTo(-10,30);g.lineTo(0,48);g.lineTo(10,30);g.closePath();g.fill();for(const x of[-5,0,5]){g.strokeStyle='#d2a35a';g.lineWidth=2;g.beginPath();g.moveTo(x,24);g.lineTo(x,32);g.stroke()}g.restore();
 }
 // Schräg von oben gesehen: Das Kleid ist ein weiter Kegel, dessen Falten vom Hals zum Saum laufen

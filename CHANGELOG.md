@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.11
+
+- Der Riesenadler blickt jetzt in Flugrichtung, schlägt sichtbar mit den Flügeln und gleitet dazwischen. Die Fänge treffen den Panzer am tatsächlichen Fangpunkt; beim Anflug wird die Bewegung am Ziel abgebremst.
+- Tutorial-Hinweise pausieren die Simulation auch dann sofort, wenn sie mitten in einem Spielschritt ausgelöst werden.
+
 ## v0.2.10
 
 - Das Tempo-Symbol im Tutorial ist jetzt gleich groß wie die anderen Gadget-Symbole.

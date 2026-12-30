@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## v0.2.38
+
+- Die Schneehasen entfallen. Für den Tierfang reicht eine Fledermaus.
+- Aufgescheuchte Fledermäuse fliegen vor die Scheibe und verlangsamen das Fahrzeug für 1,6 Sekunden.
+- Beim Zusammenstoß mit dem Höhlenbären geht das Fahrzeug verloren. Nach drei Sekunden geht es an der Basis weiter.
+
 ## v0.2.37
 
 - Jede Höhle hat einen eigenen Ausgang. Das blaue Quadrat markiert den Eingang, der türkise Ring den Ausgang. Nur das leuchtende Tor führt an die Oberfläche.

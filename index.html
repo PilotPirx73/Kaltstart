@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.37</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.38</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -336,7 +336,7 @@ function makeCave(seed){
   return w;
 }
 function populateCave(c){
-  const maze=makeCave(c.seed),items=[],hares=[];
+  const maze=makeCave(c.seed),items=[];
   // Vom Eingang aus nach Weglänge sortieren, damit auch kurze Ausflüge lohnen.
   const queue=[[1,1,0]],seen=new Set(['1,1']),rooms=[],steps=new Map();
   for(const [x,y,n] of queue){
@@ -349,19 +349,14 @@ function populateCave(c){
   }
   const east=!maze[1][2],first=east?[5,1]:[1,5];
   const place=([x,y])=>({x:(x+.5)*T,y:(y+.5)*T});
-  const addHare=pos=>hares.push(seatedHare(place(pos)));
-  addHare(first);
   const free=rooms.filter(([x,y])=>x!==first[0]||y!==first[1]);
-  const loot=[5,'heat',1,null,3,'heat',null,4,5,'heat',null,1,3];
-  loot.forEach((type,i)=>{
-    const pos=free[Math.floor(i*(free.length-1)/(loot.length-1))];
-    if(type===null)addHare(pos);else items.push({...place(pos),type});
-  });
-  const available=rooms.map(place).filter(v=>![...items,...hares].some(a=>Math.floor(a.x/T)===Math.floor(v.x/T)&&Math.floor(a.y/T)===Math.floor(v.y/T)));
-  const bats=[available[0],available[30],available[66]],bear=available[46];
+  const loot=[5,'heat',1,3,'heat',4,5,'heat',1,3];
+  loot.forEach((type,i)=>items.push({...place(free[Math.floor(i*(free.length-1)/(loot.length-1))]),type}));
+  const available=free.map(place).filter(v=>!items.some(a=>a.x===v.x&&a.y===v.y));
+  const bats=[place(first),available[30],available[66]];
   // Nur erreichbare, freie Räume. Eine Sackgasse verhindert versehentliches
   // Ausfahren auf dem Weg zu einem anderen Raum.
-  const choices=available.filter(v=>v!==bear&&!bats.includes(v)&&Math.hypot(v.x/T-1.5,v.y/T-1.5)>=8);
+  const choices=available.filter(v=>!bats.includes(v)&&Math.hypot(v.x/T-1.5,v.y/T-1.5)>=8);
   const ends=choices.filter(v=>{
     const i=Math.floor(v.x/T),j=Math.floor(v.y/T);
     return maze[j][i-1]+maze[j][i+1]+maze[j-1][i]+maze[j+1][i]===3;
@@ -369,22 +364,27 @@ function populateCave(c){
   const distance=v=>steps.get(Math.floor(v.y/T)*maze[0].length+Math.floor(v.x/T));
   const short=ends.filter(v=>distance(v)<=34);
   // Bei langen Stichgängen nur Räume wählen, die man auch umfahren kann.
-  if(!short.length)for(const v of choices){
-    if(distance(v)>34)break;
+  function bypass(v,gate){
     const skip=Math.floor(v.y/T)*maze[0].length+Math.floor(v.x/T);
     const path=[[1,1]],visited=new Set([maze[0].length+1]);
     for(const [x,y] of path)for(const [i,j] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
       const key=j*maze[0].length+i;
-      if(!maze[j][i]&&key!==skip&&!visited.has(key)){visited.add(key);path.push([i,j])}
+      if(!maze[j][i]&&key!==skip&&key!==gate&&!visited.has(key)){visited.add(key);path.push([i,j])}
     }
-    if(visited.size===steps.size-1)short.push(v);
+    return visited.size===steps.size-(gate?2:1);
+  }
+  if(!short.length)for(const v of choices){
+    if(distance(v)>34)break;
+    if(bypass(v))short.push(v);
   }
   const exit=short.length?short[Math.floor(short.length*.6)]:ends[0]||choices[0];
-  return {...c,maze,items,hares,bats,bear,exit};
-}
-function seatedHare(h){
-  const i=Math.floor(h.x/T),j=Math.floor(h.y/T);
-  return {x:(i+.5)*T+(hash(i,j)<.5?-11:11),y:(j+.5)*T+(hash(j+3,i)<.5?-11:11),caught:!!h.caught};
+  // Der Bär darf den einzigen Weg zum Ausgang oder zu Funden nie versperren.
+  const bear=ends.find(v=>v!==exit)||available.find(v=>{
+    if(v===exit||bats.includes(v))return false;
+    const i=Math.floor(v.x/T),j=Math.floor(v.y/T);
+    return maze[j][i-1]+maze[j][i+1]+maze[j-1][i]+maze[j+1][i]===3;
+  })||choices.find(v=>v!==exit&&bypass(v,Math.floor(exit.y/T)*maze[0].length+Math.floor(exit.x/T)));
+  return {...c,maze,items,bats,bear,exit};
 }
 function animalOrder(){
   return S.ex?.orders?.find(o=>o.k==='tiere');
@@ -397,61 +397,39 @@ function animalVisible(p,c,a){
 }
 function netAction(p){
   const order=animalOrder(),c=S.caves[p.cave-1];
-  if(!order||order.have===2)return say(p,'Keine weiteren Tiere benötigt.');
-  if(animalVisible(p,c,c.bear))return say(p,'Den Bären in Ruhe lassen!');
+  if(!order||order.have>=order.n)return say(p,'Fledermaus bereits erfasst.');
+  if(c.bear&&animalVisible(p,c,c.bear))return say(p,'Den Bären in Ruhe lassen!');
   if(Math.hypot(p.vx,p.vy)>12)return say(p,'Zum Einfangen kurz anhalten.');
-  for(const [key,list,name] of [['hare',c.hares,'Schneehase'],['bat',c.bats,'Fledermaus']]){
-    if(order[key])continue;
-    const target=list.find(a=>!a.caught&&animalVisible(p,c,a));
-    if(!target)continue;
-    order[key]=true;target.caught=true;
-    p.netTime=.55;p.netHigh=key==='bat';
-    snd('kit');advance('tiere');
-    tell(name+' eingefangen und freigelassen. '+(order.have===2?'Beide Arten erfasst! Zum türkisen Ausgang.':key==='hare'?'Noch eine Fledermaus.':'Noch ein Schneehase.'));
-    return;
-  }
-  say(p,'Näher heranfahren und das Tier vor dir ins Blickfeld bringen.');
+  const b=c.bats.find(a=>!a.caught&&animalVisible(p,c,a));
+  if(!b)return say(p,'Näher heranfahren und die Fledermaus ins Blickfeld bringen.');
+  b.caught=true;p.netTime=.55;p.netHigh=true;p.batTime=0;
+  snd('kit');advance('tiere');
+  tell('Fledermaus erfasst und freigelassen. Zum türkisen Ausgang!');
 }
-function bearGuard(p,c,off){
-  const b=c.bear;if(!b||!animalVisible(p,c,b))return;
-  const d=Math.hypot(p.x-off-b.x,p.y-b.y);
-  if(d<1.2*T&&Math.hypot(p.vx,p.vy)>55){
-    p.vx=p.vy=0;p.x=off+1.5*T;p.y=1.5*T;p.a=c.maze[1][2]?Math.PI/2:0;
-    say(p,'Bär geweckt! Du flüchtest zum Höhleneingang.');return;
-  }
-  if(!(p.noteT>0&&p.note?.includes('Bär')))say(p,'Bär schläft! Langsam in kurzen Schritten vorbeifahren.');
-}
-function yieldToHares(p,c,off,go,dt){
-  const px=p.x-off,py=p.y;
-  let nearest=null,d=62;
-  for(const h of c.hares||[]){
-    const x=h.x-px,y=h.y-py,r=Math.hypot(x,y);
-    if(r>=d||[.2,.4,.6,.8].some(k=>c.maze[Math.floor((py+y*k)/T)]?.[Math.floor((px+x*k)/T)]))continue;
-    nearest=h;d=r;
-  }
-  if(!nearest){p.harePass=null;return}
-  const h=nearest,x=h.x-px,y=h.y-py;
-  const toward=x*p.vx+y*p.vy;
-  if(p.harePass?.x!==h.x||p.harePass.y!==h.y)p.harePass=null;
-  if(!p.harePass){
-    if(toward<=0&&Math.abs(go)>.05)return;
-    if(d>56)return;
-    p.vx=p.vy=0;
-    if(Math.abs(go)>.05){
-      p.note=touch?'Schneehase! Stick loslassen, dann langsam vorbei.':'Schneehase! Fahrtaste loslassen, dann langsam vorbei.';
-      p.noteT=.5;return;
+function caveEncounters(p,c,off,dt){
+  p.batTime=Math.max(0,(p.batTime||0)-dt);
+  p.batRest=Math.max(0,(p.batRest||0)-dt);
+  const x=p.x-off,speed=Math.hypot(p.vx,p.vy),b=c.bear;
+  if(b){
+    const d=Math.hypot(x-b.x,p.y-b.y);
+    if(d<32){
+      if(online!=='guest'){
+        // Ladung und Mitfahrer an der Oberfläche absetzen.
+        p.x=p.surface.x;p.y=p.surface.y;p.cave=0;p.surface=null;
+        p.vx=p.vy=p.hp=p.batTime=p.netTime=0;p.fell=6;
+        perish(p,-1);snd('boom');
+      }
+      return true;
     }
-    p.harePass={x:h.x,y:h.y};
+    if(d<2.6*T&&animalVisible(p,c,b)){
+      p.note='Höhlenbär! Abstand halten und umkehren.';p.noteT=.45;
+    }
   }
-  // Im Schritttempo auf die freie Gangseite führen. Der Hase bleibt sitzen.
-  const speed=Math.hypot(p.vx,p.vy);
-  if(speed>29){p.vx*=29/speed;p.vy*=29/speed}
-  if(Math.abs(go)<.05||toward<=0)return;
-  const alongX=Math.abs(p.vx)>=Math.abs(p.vy);
-  const a=alongX?h.y:h.x,center=(Math.floor(a/T)+.5)*T;
-  const gap=center-Math.sign(a-center)*9-(alongX?py:px);
-  const steer=clamp(gap/dt,-32,32);
-  if(alongX)p.vy=steer;else p.vx=steer;
+  if(!p.batRest&&speed>38&&c.bats.some(a=>!a.caught&&Math.hypot(x-a.x,p.y-a.y)<1.9*T&&animalVisible(p,c,a))){
+    p.batTime=1.6;p.batRest=5;p.vx*=.38;p.vy*=.38;
+    p.note='Fledermäuse vor der Scheibe! Du wirst langsamer.';p.noteT=1.6;
+  }
+  return false;
 }
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
@@ -471,7 +449,7 @@ function tutorial(){
   tour=[
     [ex?'Fahrzeug':'Panzerung','Der grüne Balken zeigt, wie viel Schaden du noch aushältst. Ist er leer, startest du wieder an der Basis. Im Basiskreis wirst du repariert.',[12,12,162,28]],
     ['Wärme und Kälte','Draußen verlierst du Wärme, im Sturm und nachts schneller. Der Balken wird blau. Ist er leer, kostet dich die Kälte jede Sekunde fünf Punkte. Kehre rechtzeitig zur Basis zurück.',[12,40,162,28]],
-    ...(ex?[[ex.st?'Dein nächstes Ziel':'Forschungsaufträge',ex.st?'Hier steht dein aktuelles Ziel. Der pulsierende Punkt auf der Karte führt dich hin. Mit N öffnest du die Notizen.':'Der gelbe Pfeil zeigt zur Höhle. Halte vor einem Schneehasen und einer Fledermaus an und drücke die Kamerataste zum Einfangen. Den Bären lässt du schlafen. Erledige auch die beiden anderen Aufträge.',[12,68,164,94]]]:[
+    ...(ex?[[ex.st?'Dein nächstes Ziel':'Forschungsaufträge',ex.st?'Hier steht dein aktuelles Ziel. Der pulsierende Punkt auf der Karte führt dich hin. Mit N öffnest du die Notizen.':'Der gelbe Pfeil zeigt zur Höhle. Halte vor einer Fledermaus an und drücke die Kamerataste zum Einfangen. Den Bären lässt du schlafen. Erledige auch die beiden anderen Aufträge.',[12,68,164,94]]]:[
       ['Minen','Mit Q oder „Mine“ legst du eine Mine. Auch eigene Minen sind gefährlich. Die Basis lädt alle zwölf Sekunden eine nach, bis du drei hast.',[12,69,82,32]],
       ['Duellziel',GOALS[S.goal].note,res?[12,131,162,30]:[94,69,80,32]],
       ['Schuss','Die Zahl zeigt deine restlichen Schüsse. Jeder volle Strich steht für zwei Schüsse. Zum Nachladen bleibst du im gelben Kreis eines Munitionsdepots.',[12,101,162,30]],
@@ -1265,7 +1243,7 @@ function sonar(p,dt){
 
 /* ---------- Simulation ---------- */
 function enterCave(p,i){
-  caveMotion.delete(p);p.harePass=null;
+  caveMotion.delete(p);
   p.surface={x:p.x,y:p.y};p.cave=i+1;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Blaues Quadrat: Eingang. Fahre zum türkisen Ring, um die Höhle zu verlassen.');
 }
 $('tutcave').onclick=()=>{
@@ -1279,10 +1257,10 @@ function drive(p,o,carry,dt){
       const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,maze=c.maze,cell=(x,y)=>{const a=Math.floor((x-off)/T),b=Math.floor(y/T);return b<0||b>=maze.length||a<0||a>=maze[0].length||maze[b][a]};
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-      const sp=(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
-      yieldToHares(p,c,off,o.go,dt);bearGuard(p,c,off);
+      const sp=(p.batTime>0 ? .38 : 1)*(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
+      if(caveEncounters(p,c,off,dt))return;
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
-      if(Math.hypot(p.x-off-c.exit.x,p.y-c.exit.y)<22){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
+      if(Math.hypot(p.x-off-c.exit.x,p.y-c.exit.y)<22){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.batTime=p.batRest=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
       return;
     }
     const before=p.a;
@@ -1330,9 +1308,9 @@ function step(dt){
   think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;if(p.speedBoost>0&&(p.speedBoost-=dt)<=0){p.speedBoost=0;say(p,'Tempo-Schub verbraucht')}const home=homeOf(p);
-      if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(p.fell===5)say(p,"Zurück an der Basis – du kannst wieder fahren.");Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
+      if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(p.fell===5||p.fell===6)say(p,"Zurück an der Basis – du kannst wieder fahren.");Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
     if(p.eagle){p.vx=p.vy=0;continue}
-    const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(!isBot(p)&&brink(p))continue;
+    const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(p.dead>0)continue;if(!isBot(p)&&brink(p))continue;
     p.cd-=dt;p.mcd-=dt;p.ucd-=dt;if(p.chill>0)p.chill-=dt;
     track(p);
     for(const k of S.kits)if(!p.cave&&dist(p,k)<30){k.off=1;if(k.gear){p.gear=k.gear;p.gn=LOAD[k.gear]}else{p.hp=Math.min(100,p.hp+40);p.heat=Math.min(100,p.heat+40);p.mines=Math.min(MINE_MAX,p.mines+1);if(k.am)p.ammo=Math.min(AMMO,p.ammo+k.am)}snd('kit');say(p,k.gear?GEAR[k.gear]+' gefunden':k.am?'Beute: Vorräte und Munition':'Vorräte aufgenommen')}
@@ -1440,7 +1418,7 @@ const FINDS=[
  ['ende1','Das Rätsel','Ende: Licht aus','Die Generatoren schweigen, das Eis wächst wieder zu. Am nächsten Morgen war die Dose leer und ordentlich verschlossen.'],
  ['ende2','Das Rätsel','Ende: Licht an','Die Stationen leuchten wieder, die Forschung geht weiter. Nachts singt nur noch der Wind.'],
  ['gruppe','Menschen','Die verschollene Gruppe','Drei Forscher, wohlauf und hungrig. Sie hatten nur falsch herum auf die Karte geschaut.']];
-const ORDERS={tiere:['Tierfang',2],kern:['Bohrkerne',3],quelle:['Quellen',3],yeti:['Yeti-Foto',1],gruppe:['Vermisste',3],fund:['Fund im Eis',1]};
+const ORDERS={tiere:['Fledermaus',1],kern:['Bohrkerne',3],quelle:['Quellen',3],yeti:['Yeti-Foto',1],gruppe:['Vermisste',3],fund:['Fund im Eis',1]};
 const LONG={kern:6,quelle:5,fund:9},PING=2200; // Arbeitszeit in Sekunden, Reichweite des Sonars
 let book={},fresh=0,haul=[];try{book=JSON.parse(localStorage.getItem('kaltstart-tagebuch'))||{}}catch(e){}
 const pages=()=>FINDS.filter(f=>book[f[0]]).length;
@@ -1548,7 +1526,7 @@ let radio=[],lastRadio='';
 function funk(h,t,wait=0,neu=0){emit({k:'t',h,t,w:wait,n:neu});if(neu)radio=[];radio.push({h,t,w:wait,s:3+t.length/16})}
 function radioTick(dt){const q=radio[0];if(!q)return;if(q.w>0){q.w-=dt;return}if(!q.on){q.on=1;lastRadio=q.h+': '+q.t;play('funk')}if((q.s-=dt)<=0)radio.shift()}
 function opening(){radio=[];lastRadio='';radio.push({h:'Funkspruch der Basis',w:1.2,s:11,t:'Hier draußen standen acht Forschungsstationen. Vor einem Jahr sind alle gleichzeitig verstummt, die Mannschaft ist fort. Findet heraus, was geschehen ist.'},{h:'Funkspruch der Basis',w:0,s:7,t:'Der goldene Pfeil führt zur ersten Station. Haltet dort an und bringt den Generator in Gang.'})}
-const goalOf=p=>{const q=S.ex.st;if(!q&&animalOrder()?.have<2)return S.caves[0];if(!q||q.end)return null;const v=q.at[q.n];
+const goalOf=p=>{const q=S.ex.st;if(!q&&animalOrder()?.have<1)return S.caves[0];if(!q||q.end)return null;const v=q.at[q.n];
   if(q.n===ZT){const l=S.ex.sites.filter(o=>o.k==='teil'&&!o.done).map(o=>o.found?o:o.c).sort((a,b)=>dist(a,p)-dist(b,p));return l[0]||null}if(!v)return null;
   return STORY[q.n].k==='yeti'?S.yeti.on?S.yeti:null:v.c!==undefined?S.ex.camps[v.c]:v};
 function chapter(n){
@@ -1992,8 +1970,8 @@ function sendStart(old){
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
-  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,speedBoost:p.speedBoost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveLock:p.caveLock,netTime:p.netTime,netHigh:p.netHigh})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
-    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items,hares:c.hares,bats:c.bats}))};
+  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,speedBoost:p.speedBoost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveLock:p.caveLock,netTime:p.netTime,netHigh:p.netHigh,batTime:p.batTime,batRest:p.batRest})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
+    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items,bear:c.bear||null,exit:c.exit,bats:c.bats}))};
   if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
 function onEvent(m){
@@ -2086,9 +2064,20 @@ function greet(){radio=[];if(S.ex.st)radio.push({h:'Funkspruch der Basis',w:.8,s
 function restore(n,net){
   const d=readSave();if(!d)return false;if(!net)hangup();solo=n===1;if(!readMap(d))return false;
   tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);if(d.world.caves)S.caves=d.world.caves.map((c,i)=>{
+    if(!('hares' in c))return c;
+    // Ältere Spielstände behalten Funde, Ausgang und bereits erfasste Fledermäuse.
+    const {hares,...old}=c;
     const exit=c.exit||S.caves[i].exit;
-    return {...c,exit,hares:c.hares.map(seatedHare)};
-  });saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
+    const bear=[c.bear,S.caves[i].bear].find(b=>{
+      if(!b||[exit,...c.items,...c.bats].some(v=>v.x===b.x&&v.y===b.y))return false;
+      const i=Math.floor(b.x/T),j=Math.floor(b.y/T),m=c.maze;
+      return m[j][i-1]+m[j][i+1]+m[j-1][i]+m[j+1][i]===3;
+    });
+    return {...old,exit,bear};
+  });
+  const task=animalOrder();
+  if(task&&task.n===2){task.n=1;task.have=task.bat?1:0;delete task.hare}
+  saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
   const b=S.bases[0],seen=unbits(d.seen);
   S.players=upTo(n).map(i=>({...newPlayer(i,{x:b.x,y:b.y+(i?40:-40)}),a:b.a,...d.pl[i],i,seen,path:null}));
   for(const p of S.players)if(p.cave&&!S.caves[p.cave-1])Object.assign(p,{cave:0,x:b.x,y:b.y,vx:0,vy:0,surface:null});
@@ -2553,7 +2542,7 @@ const NETS=[false,'story','frei','save'];
 function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
 // Expedition: Geschichte oder freie Erkundung
 let exKind='story';
-function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bring die Generatoren in Gang, such die Schnipsel eines Luftbilds im Schnee und finde heraus, wer hier draußen singt. Landschaft, Rätsel und Lösung sind jedes Mal neu, die Schwierigkeit wählst du im Startmenü.':'Fange in der markierten Höhle einen Schneehasen und eine Fledermaus ein. Lass den Bären schlafen. Zwei weitere Forschungsaufträge wechseln von Runde zu Runde.'}
+function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bring die Generatoren in Gang, such die Schnipsel eines Luftbilds im Schnee und finde heraus, wer hier draußen singt. Landschaft, Rätsel und Lösung sind jedes Mal neu, die Schwierigkeit wählst du im Startmenü.':'Fange in der markierten Höhle eine Fledermaus ein. Halte Abstand zum Bären. Zwei weitere Forschungsaufträge wechseln von Runde zu Runde.'}
 setKind('story');$('ekind').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setKind(NETS[i+1]));
 $('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(NETS[i]));setNet(false);
 // Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
@@ -3723,6 +3712,19 @@ function caveRear(p,k,x,y,q=trackPose(p)){
   }
   g.restore();
 }
+function drawCaveBat(fly,phase){
+    for(const s of [-1,1]){
+      g.save();g.scale(s,1);g.rotate(fly ? .5*Math.sin(phase) : 1.2);
+      g.beginPath();g.moveTo(3,-3);g.quadraticCurveTo(16,-23,34,-13);
+      g.quadraticCurveTo(26,-9,26,2);g.quadraticCurveTo(18,-4,16,6);
+      g.quadraticCurveTo(10,1,4,10);g.closePath();g.fillStyle='#372958';g.fill();
+      g.strokeStyle='#c19be0';g.lineWidth=1.4;g.stroke();
+      for(const [x,y] of [[16,6],[26,2]]){g.beginPath();g.moveTo(14,-12);g.lineTo(x,y);g.stroke()}
+      g.restore();
+    }
+    circ(0,3,7,'#291d42');circ(0,-5,8,'#513a6a');
+    for(const s of [-1,1]){poly([[s*2,-10],[s*9,-17],[s*7,-6]],'#805789');circ(s*3,-6,1.5,'#ffcb78')}
+}
 function caveView(p,vx,vw,vh){
   const c=S.caves[p.cave-1],m=c.maze,off=CAVE_OFF+p.cave*3000;
   const pose=trackPose(p),heading=p.a-pose.yaw;
@@ -3762,17 +3764,7 @@ function caveView(p,vx,vw,vh){
     const fly=animalVisible(p,c,b),phase=clock*12+b.x;
     g.translate(fly?10*Math.sin(phase*.42):0,fly?-84+6*Math.cos(phase*.36):-119);
     if(!fly)g.rotate(Math.PI);
-    for(const s of [-1,1]){
-      g.save();g.scale(s,1);g.rotate(fly ? .5*Math.sin(phase) : 1.2);
-      g.beginPath();g.moveTo(3,-3);g.quadraticCurveTo(16,-23,34,-13);
-      g.quadraticCurveTo(26,-9,26,2);g.quadraticCurveTo(18,-4,16,6);
-      g.quadraticCurveTo(10,1,4,10);g.closePath();g.fillStyle='#372958';g.fill();
-      g.strokeStyle='#c19be0';g.lineWidth=1.4;g.stroke();
-      for(const [x,y] of [[16,6],[26,2]]){g.beginPath();g.moveTo(14,-12);g.lineTo(x,y);g.stroke()}
-      g.restore();
-    }
-    circ(0,3,7,'#291d42');circ(0,-5,8,'#513a6a');
-    for(const s of [-1,1]){poly([[s*2,-10],[s*9,-17],[s*7,-6]],'#805789');circ(s*3,-6,1.5,'#ffcb78')}
+    drawCaveBat(fly,phase);
   });
   if(c.bear)project(c.bear.x,c.bear.y,()=>{
     g.translate(13,0);g.fillStyle='#342222';g.beginPath();g.ellipse(0,-5,44,7,0,0,TAU);g.fill();
@@ -3782,21 +3774,6 @@ function caveView(p,vx,vw,vh){
     for(const s of [-1,1]){circ(-17+s*16,-9,8,'#663721');g.beginPath();g.moveTo(-20+s*8,-29);g.quadraticCurveTo(-17+s*8,-25,-14+s*8,-29);g.strokeStyle='#251919';g.lineWidth=2;g.stroke()}
     g.fillStyle='#fff';g.font='bold 14px system-ui';g.fillText('z Z',3,-46+2*Math.sin(clock*2));
   });
-  for(const h of c.hares||[]){
-    project(h.x,h.y,()=>{
-      const oval=(x,y,a,b,r,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
-      oval(0,0,19,4,0,'#071c32aa');
-      oval(-3,-13,15,14,0,'#b9d8e9');circ(-17,-11,5,'#fff');
-      for(const s of [-1,1]){
-        oval(s*8,-3,7,3,0,'#e9f8ff');
-        g.save();g.translate(s*6,-31);g.rotate(s*(.19+.045*Math.sin(clock*2.4+s)));
-        oval(0,-11,4,15,0,'#314055');oval(0,-9,4,12,0,'#edfaff');oval(0,-9,1.8,9,0,'#efa6a2');g.restore();
-      }
-      oval(0,-24,13,12,0,'#f3fcff');
-      for(const s of [-1,1]){circ(s*6,-25,2.4,'#102637');circ(s*6+.6,-26,.8,'white')}
-      poly([[-2,-21],[2,-21],[0,-18]],'#b36b6f');
-    });
-  }
   project(c.exit.x,c.exit.y,()=>{
     glow(0,-38,88,'94,255,255',.88);
     box(-29,-81,58,81,'#143b4a');box(-25,-77,50,77,'#79fff0');box(-21,-73,42,73,'#f1ffff');
@@ -3826,6 +3803,14 @@ function caveView(p,vx,vw,vh){
   const shade=g.createRadialGradient(vw/2,mid,vh*.16,vw/2,mid,Math.hypot(vw,vh)*.59);
   shade.addColorStop(0,'#06101b00');shade.addColorStop(1,'#020a16b8');g.fillStyle=shade;g.fillRect(0,0,vw,vh);
   caveRear(p,Math.min(vw/580,vh/420),vw/2,vh*.925,pose);
+  if(p.batTime>0){
+    const t=1-p.batTime/1.6;
+    for(let i=0;i<3;i++){
+      const u=clamp((t-i*.11)/.78,0,1),k=Math.min(vw,vh)/330*(.35+1.15*Math.sin(Math.PI*u));
+      g.save();g.translate(vw*(i===1?1.18-1.36*u:1.36*u-.18),vh*(.26+i*.13+.11*Math.sin(6*u)));
+      g.scale(k,k);drawCaveBat(true,u*34+i);g.restore();
+    }
+  }
   // Nordfeste Karte mit Blickrichtung, Ausgang und Funden
   const s=Math.min(vw*.32/m[0].length,vh*.31/m.length,11),mw=s*m[0].length,mh=s*m.length,left=vw-mw-16;
   g.save();g.translate(left,16);box(-7,-7,mw+14,mh+14,'#071522ef');
@@ -3834,10 +3819,6 @@ function caveView(p,vx,vw,vh){
   box(1.5*s-7,1.5*s-7,14,14,'#438aff');box(1.5*s-5,1.5*s-5,10,10,'#132e58');
   for(const b of c.bats||[])if(!b.caught)mark(b.x/T,b.y/T,'#d58aff',3);
   if(c.bear)mark(c.bear.x/T,c.bear.y/T,'#ff7352',4);
-  for(const h of c.hares||[]){
-    const x=h.x/T,y=h.y/T;
-    mark(x,y,'#fff',3);for(const d of [-1,1])box(x*s+d*2-1,y*s-7,2,5,'#fff');
-  }
   for(const it of c.items)if(!it.taken)mark(it.x/T,it.y/T,'#ffce57',3);
   for(const n of S.mines)if(!n.off&&n.cave===p.cave)mark((n.x-off)/T,n.y/T,'#ff6247',3);
   for(const q of S.players)if(q.cave===p.cave&&q!==p)mark((q.x-off)/T,q.y/T,COL[q.i],4);
@@ -3849,21 +3830,33 @@ function caveView(p,vx,vw,vh){
   label(S.caveTrial?'HÖHLENTEST':'EISLABYRINTH',30,'#eefaff',16);
   box(10,78,Math.min(300,left-32),order?84:44,'#071522df');
   label('Violett · Fledermaus    Rot · Bär',94,'#e1bbff');
-  label('Gold · Fund    Weiß · Hase',114,'#ffde88');
+  label('Gold · Fund',114,'#ffde88');
   if(order){
-    label((order.hare?'✓ ':'○ ')+'Hase     '+(order.bat?'✓ ':'○ ')+'Fledermaus',134,'#a5ffe9');
+    label((order.have?'✓ ':'○ ')+'Fledermaus',134,'#a5ffe9');
     const key=touch?'Netz':p.i&&!online?'Enter':'Leertaste';
-    label(order.have===2?'Beide erfasst · zum Ausgang': 'Anhalten · '+key+' zum Einfangen',154,'#ffdc87');
+    label(order.have?'Erfasst · zum Ausgang': 'Anhalten · '+key+' zum Einfangen',154,'#ffdc87');
   }
   label('Blau · Eingang    Türkis · Ausgang',50,'#8de7ff');
   label(p.heat<25?'Kälte! Suche Wärme.':touch?'Stick · fahren und lenken':'↑ ↓  Fahren     ← →  Lenken',69,p.heat<25?'#ffad71':'#bcd3de');
-  const ready=order&&order.have<2&&!(p.netTime>0)&&((!order.hare&&c.hares.some(a=>!a.caught&&animalVisible(p,c,a)))||(!order.bat&&c.bats.some(a=>!a.caught&&animalVisible(p,c,a))));
+  const ready=order&&!order.have&&!(p.netTime>0)&&c.bats.some(a=>!a.caught&&animalVisible(p,c,a));
   if(ready){g.textAlign='center';g.fillStyle='#081626e8';g.fillRect(vw*.28,vh*.52,vw*.44,26);g.fillStyle='#ffde88';g.font='bold 14px system-ui';g.fillText(Math.hypot(p.vx,p.vy)>12?'Anhalten!':'Jetzt Netz einsetzen',vw/2,vh*.52+18,vw*.42)}
   if(p.noteT>0){g.textAlign='center';g.font='bold 14px system-ui';box(vw*.12,vh-25,vw*.76,25,'#071522dc');g.fillStyle='#fff';g.fillText(p.note,vw/2,vh-7,vw*.74)}
   g.restore();
 }
 function view(p,vx,vw,vh,near0){
-  g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();if(p.cave){caveView(p,vx,vw,vh);return g.restore()}
+  g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();
+  if(p.dead>0&&p.fell===6){
+    box(vx,0,vw,vh,'#0c1928');g.translate(vx+vw/2,vh*.42);
+    const k=Math.min(vw/240,vh/200);g.save();g.scale(k,k);
+    for(const s of [-1,1]){circ(s*29,-36,14,'#75432e');circ(s*29,-36,8,'#be8058')}
+    circ(0,-11,39,'#9b6041');circ(0,2,20,'#d7a375');circ(0,-6,9,'#261917');
+    for(const s of [-1,1]){circ(16*s,-20,4,'#29170f');poly([[s*12,9],[s*6,10],[s*9,19]],'#fff')}
+    g.restore();g.textAlign='center';g.fillStyle='#ffb271';g.font='bold 22px system-ui';
+    g.fillText('Höhlenbär · Fahrzeug verloren',0,vh*.24,vw*.9);
+    g.fillStyle='white';g.font='16px system-ui';g.fillText('Neustart an der Basis in '+Math.ceil(p.dead)+' s',0,vh*.34,vw*.9);
+    return g.restore();
+  }
+  if(p.cave){caveView(p,vx,vw,vh);return g.restore()}
   const zoom=S.sad&&S.sad.i===p.i?1+.9*(u=>u*u*(3-2*u))(clamp(S.sad.t/1.3,0,1)):1,z=near0||zoom*(launch&&!calm?1-.22*(1-clamp((performance.now()-launch.at)/launch.duration,0,1))**2:1)*(touch?clamp(Math.min(vw/760,vh/560),.7,1.3):clamp(vw/760,.7,1.3)),sh=()=>(Math.random()-.5)*(paused?0:p.shake),fallCam=S.falls.find(f=>f.i===p.i&&p.dead>0),camT=fallCam?clamp(fallCam.t/.8,0,1):1,ease=camT*camT*(3-2*camT),camX=fallCam?fallCam.x+(p.x-fallCam.x)*ease:p.x,camY=fallCam?fallCam.y+(p.y-fallCam.y)*ease:p.y,cx=camX-vw/z/2+sh(),cy=camY-vh/z/2+sh();
   g.save();g.translate(vx,0);g.scale(z,z);g.translate(-cx,-cy);
   ground(cx,cy,vw/z,vh/z);
@@ -4000,7 +3993,7 @@ function prepareMission(one,ex=null,learn=false){
   $('mission').textContent=ex?(ex==='story'?'Das Rätsel der acht Stationen':'Freie Erkundung'):goalNames[goal];
   const players=one?(ex?'Allein':'Gegen den Computer'):'Zu zweit am Bildschirm';
   $('params').textContent=players+' · '+['Leicht','Mittel','Schwer'][LEVELS.indexOf(L)]+(!ex&&aim===3?' · Zufallsziel':'');
-  $('taskText').textContent=ex?(ex==='story'?'Finde heraus, warum die acht Forschungsstationen verstummt sind. Folge dem pulsierenden Punkt auf der Karte.':'Folge dem gelben Pfeil zur Höhle. Halte vor Hase und Fledermaus an und nutze die Kamerataste als Netz. Erledige zwei weitere Aufträge und kehre zur Basis zurück.'):GOALS[goal].note;
+  $('taskText').textContent=ex?(ex==='story'?'Finde heraus, warum die acht Forschungsstationen verstummt sind. Folge dem pulsierenden Punkt auf der Karte.':'Folge dem gelben Pfeil zur Höhle. Halte vor einer Fledermaus an und nutze die Kamerataste als Netz. Erledige zwei weitere Aufträge und kehre zur Basis zurück.'):GOALS[goal].note;
   $('depart').onclick=()=>{
     $('brief').close();start(one,false,ex,goal);beginLaunch(learn);
   };

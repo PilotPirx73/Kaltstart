@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.19
+
+- Das Tutorialfenster bleibt beim Schließen des Hauptmenüs sichtbar. Die Startpause lässt sich dadurch wieder beenden.
+
 ## v0.2.18
 
 - Warndreiecke folgen dem Spaltenrand genauer und wechseln sanft die Farbe bei gleichbleibender Größe.

@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.15
+
+- Zentrierter Text in der Trauerszene. Der Yeti liegt reglos auf dem Rücken. Hinter ihm weinen seine Frau und die beiden Kinder.
+
 ## v0.2.14
 
 - Das Tutorial erklärt die Anzeigen direkt im pausierten Spielfeld.

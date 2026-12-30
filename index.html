@@ -178,6 +178,7 @@ function play(kind,n){
   if(muted||!ac)return;
   const t=ac.currentTime,v=ac.createGain();v.connect(ac.destination);
   if(kind==='yeti'){const o=ac.createOscillator();o.type='sawtooth';o.connect(v);o.frequency.setValueAtTime(190,t);o.frequency.linearRampToValueAtTime(260,t+.25);o.frequency.exponentialRampToValueAtTime(60,t+1.1);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1.2);o.start(t);o.stop(t+1.2);return}
+  if(kind==='mammut'){const o=ac.createOscillator(),f=ac.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.setValueAtTime(620,t);f.frequency.linearRampToValueAtTime(1180,t+.48);f.frequency.linearRampToValueAtTime(560,t+1.45);o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(175,t+.5);o.frequency.exponentialRampToValueAtTime(112,t+1.45);const e=ac.createGain();e.gain.setValueAtTime(.0001,t);e.gain.linearRampToValueAtTime(.16,t+.22);e.gain.linearRampToValueAtTime(.19,t+.52);e.gain.exponentialRampToValueAtTime(.0004,t+1.5);o.connect(f);f.connect(e);e.connect(v);o.start(t);o.stop(t+1.52);return}
   if(kind==='fall'){const o=ac.createOscillator();o.type='triangle';o.connect(v);o.frequency.setValueAtTime(620,t);o.frequency.exponentialRampToValueAtTime(70,t+.9);v.gain.setValueAtTime(.2,t);v.gain.exponentialRampToValueAtTime(.001,t+1);o.start(t);o.stop(t+1);return}
   if(SOUND[kind])return SOUND[kind](tones(t,v),n);
   const len=kind==='boom'?.7:kind==='shot'?.16:.08,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);
@@ -895,7 +896,7 @@ function herd(c){
 }
 function stampede(c,dt,end){
   const E=S.ev;
-  if(!c.l){if(!E.legs.every(o=>o.path)){if((E.tries+=dt)>20)end();return}c.l=herdRoute(c,E.legs);E.legs=null;if(!c.l||c.l.length<12)return end();c.t=WARN;c.s=0;emit({k:'h',l:c.l});snd('troeten');both('Eine Mammutherde kommt! Achte auf das Stampfen');tutorialEvent('mammut');return}
+  if(!c.l){if(!E.legs.every(o=>o.path)){if((E.tries+=dt)>20)end();return}c.l=herdRoute(c,E.legs);E.legs=null;if(!c.l||c.l.length<12)return end();c.t=WARN;c.s=0;emit({k:'h',l:c.l});snd('mammut');both('Eine Mammutherde kommt! Achte auf das Stampfen');tutorialEvent('mammut');return}
   if(c.t>0){const L=lane(c),i=HERD.findIndex((_,i)=>!L.w[i]);if(i>=0)L.make(i);c.t-=dt;return}
   c.s+=GALLOP*dt;const l=herd(c),fall=[];if((E.hoof=(E.hoof||0)-dt)<=0){E.hoof=.5;if(S.players.some(p=>dist(p,herdAt(c,c.s))<1300))snd('stampfen')}
   for(const m of l){
@@ -1907,20 +1908,28 @@ function titlePic(w,h,t){
   g.translate(X,gy);
   for(let l=0;l<2;l++)for(let i=-12;i<=12;i++){const d=l?70:96,x=i*d+hash(i+20,4+l*3)*34,m=(l?44:92)+hash(i+20,5+l*3)*(l?34:62)*(l?1:Math.min(1,.35+Math.abs(x)/260)),b=d*.92;
     poly([[x-b,4],[x,-m],[x+b,4]],l?'#234a68':'#2b6078');poly([[x,-m],[x+b,4],[x+b*.2,4]],l?'#183852':'#235168');poly([[x-b*.3,-m*.7],[x,-m],[x+b*.3,-m*.7],[x+b*.11,-m*.6],[x-b*.05,-m*.72],[x-b*.16,-m*.6]],l?'#e4f4f7':'#b9dfe2')}
-  // Der Yeti schaut über den Hügel
-  glow(0,-ys*24,ys*50,'120,255,225',.42);g.save();g.translate(0,2+Math.sin(t*1.3)*1.5);g.scale(ys,ys);drawYeti({x:0,y:0,walk:1.5+Math.sin(t*1.3)*.8,a:0});g.restore();
+  // Statische Draufsicht: links Expedition und Forschung, rechts das Duell.
   g.fillStyle='#dcebf3';g.beginPath();g.ellipse(0,26,190,44,0,Math.PI,TAU);g.fill();
   box(-X-20,8,X*2+40,top,'#dcebf3');q=g.createLinearGradient(0,-10,0,top-gy);q.addColorStop(0,'#f0f8fb');q.addColorStop(1,'#86aac2');g.fillStyle=q;g.beginPath();g.moveTo(-X-20,top);for(let i=0;i<=24;i++){const x=-X-20+i/24*(X*2+40);g.lineTo(x,6+Math.sin(i*1.1)*4-22*Math.exp(-((x/120)**2)))}g.lineTo(X+20,top);g.fill();
   for(let i=0;i<34;i++){const x=(hash(i,31)-.5)*X*2.1,y=24+hash(i,32)*(top-gy-20),r=6+hash(i,33)*16;g.fillStyle='#7fa3bd55';g.beginPath();g.ellipse(x+2,y+2,r,r*.16,0,0,TAU);g.fill();g.fillStyle='#ffffffb0';g.beginPath();g.ellipse(x,y,r,r*.13,0,0,TAU);g.fill()}
-  // Zwei Forschungsfahrzeuge durchqueren das Eis und leuchten den Weg ab.
-  const span=X*1.45,depth=clamp((top-gy)*.72,50,112);
-  for(const[i,phase]of[[0,0],[1,.48]]){const u=(t*.075+phase)%1,x=-span+u*span*2,y=depth+(i?18:-12)+Math.sin(t*1.6+i)*5,a=Math.atan2(Math.cos(t*.8+i)*5,1),p={x,y,a,ta:-.35+Math.sin(t*1.2+i)*.22,i,hp:100,heat:100,vx:170,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0};
-    for(let j=1;j<=7;j++){const px=x-j*(9+i*2),py=y+Math.sin(t*1.6+i-j*.15)*5;circ(px,py,1.3+(7-j)*.22,i?'#c9b8e4aa':'#f4d0a6aa')}
-    g.save();g.globalAlpha=.72;g.translate(x+Math.cos(a+ p.ta)*75,y+Math.sin(a+p.ta)*75);g.rotate(a+p.ta);g.fillStyle=i?'rgba(181,151,255,.13)':'rgba(255,220,150,.17)';g.beginPath();g.moveTo(0,0);g.lineTo(220,-72);g.quadraticCurveTo(250,0,220,72);g.closePath();g.fill();g.restore();
-    g.save();g.translate(x,y);g.scale(i?1.55:1.9,i?1.55:1.9);rover({...p,x:0,y:0});g.restore();
-  }
-  // Zwei winkende Techniker
-  g.save();g.scale(1.75,1.75);[[-22,9,0],[20,10,1],[-1,17,2]].forEach(([x,y,look],i)=>{const j=Math.abs(Math.sin(t*2.6+i*1.3));technician({x,y:y*clamp((top-gy)/110,.7,1.9),look,a:i%2?Math.PI:0,walk:0,joy:1,up:j*5})});g.restore();
+  // Eine leichte Trennlinie ordnet die beiden Spielweisen, ohne zwei Perspektiven zu mischen.
+  g.strokeStyle='#ffffff75';g.lineWidth=1.5;g.beginPath();g.moveTo(0,7);g.lineTo(0,122);g.stroke();
+  const caption=(s,x,y,color)=>{g.font='800 10px system-ui';g.textAlign='center';g.fillStyle='#13283a';g.fillText(s,x+1,y+1);g.fillStyle=color;g.fillText(s,x,y)};
+  caption('EXPEDITION',-128,4,'#ffe0a2');caption('DUELL',130,4,'#d9c8ff');
+  // Forschungsseite: beleuchtete Station, geparktes Forschungsmobil und Bohrplatz.
+  g.save();g.translate(-157,43);g.scale(.38,.38);campHouse({x:0,y:0,v:2,on:1});g.restore();
+  g.save();g.translate(-169,92);g.scale(1.26,1.26);rover({x:0,y:0,a:-.08,ta:-.35,i:0,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0},false);g.restore();
+  g.save();g.translate(-62,84);g.scale(.48,.48);siteAt({x:0,y:0,k:'kern',p:.58,done:0});g.restore();
+  g.strokeStyle='#8fd8ff';g.lineWidth=2;g.beginPath();g.moveTo(-123,98);g.lineTo(-86,86);g.stroke();circ(-84,85,3,'#b7eeff');
+  caption('STATION',-157,77,'#fff');caption('KERNBOHRUNG',-60,119,'#fff');
+  // Duellseite: zwei stehende Panzer, eine abgefeuerte Rakete, Reaktor und Ziele.
+  g.save();g.translate(73,82);g.scale(1.35,1.35);crawler({x:0,y:0,a:0,ta:0,i:0,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0});g.restore();
+  g.save();g.translate(205,82);g.scale(1.35,1.35);crawler({x:0,y:0,a:Math.PI,ta:0,i:1,hp:100,heat:100,vx:0,vy:0,gear:0,gn:0,ket:0,iso:0,chill:0,cd:0,shake:0});g.restore();
+  g.save();g.translate(139,75);g.rotate(Math.PI);glow(0,0,20,'255,150,60',.8);poly([[13,0],[7,-4],[-7,-4],[-12,-8],[-10,0],[-12,8],[-7,4],[7,4]],'#17212b');poly([[10,0],[5,-2.5],[-8,-2.5],[-8,2.5],[5,2.5]],'#ff7b32');poly([[-12,0],[-26,-5],[-22,0],[-26,5]],'#fff0b0');g.restore();
+  // Reaktorkern und gegnerische Flagge sind eigenständige, gut lesbare Ziele.
+  g.save();g.translate(137,27);g.fillStyle='#17212b';g.beginPath();g.roundRect(-20,-18,40,36,5);g.fill();g.fillStyle='#526c7c';g.beginPath();g.roundRect(-17,-15,34,30,4);g.fill();for(const a of[0,Math.PI/2,Math.PI,Math.PI*1.5]){g.save();g.rotate(a);box(-2,-24,4,12,'#17212b');box(-1,-23,2,10,'#8fa6b3');g.restore()}coreAt(0,0,8);g.restore();
+  flagAt(1,219,24,.62);coreAt(144,112,7);flagAt(0,87,112,.54);
+  caption('REAKTOR · KERN · FLAGGE',139,125,'#fff');
   g.translate(-X,-gy);
   for(let i=0;i<130;i++){const v=.35+hash(i,8)*.8,y=(hash(i,11)*top+t*34*v)%(top+10)-5,x=(hash(i,12)*X*2+Math.sin(t*.8+i)*12+t*14*v)%(X*2);circ(x,y,.6+v*1.3,`rgba(255,255,255,${.35+v*.4})`)}
   // Schriftzug aus Eis mit Schneehauben
@@ -2352,11 +2361,11 @@ function gun(t){
   circ(1,1.5,12,'#17212b66');circ(0,0,11,'#17212b');circ(0,0,9.6,d);g.fillStyle=c;g.beginPath();g.arc(0,0,9.6,Math.PI*.75-t.a,Math.PI*1.75-t.a);g.fill();box(-9,-2,7,4,'#17212b88');circ(1,0,4,'#17212b');circ(1,0,2.6,l);g.restore();
 }
 /* Forschungsmobil: sechs Räder, Glaskanzel, Solardach, drehbarer Kameramast */
-function rover(p){
+function rover(p,showBeam=true){
   const c=COL[p.i],d=DARK[p.i],l=LITE[p.i],roll=((p.x*Math.cos(p.a)+p.y*Math.sin(p.a))%6+6)%6;
   g.save();g.translate(p.x,p.y);
   // Blickfeld der Kamera
-  g.save();g.rotate(p.a+p.ta);beamOf(p,8,FAR,LENS*1.12);g.restore();
+  if(showBeam){g.save();g.rotate(p.a+p.ta);beamOf(p,8,FAR,LENS*1.12);g.restore()}
   g.rotate(p.a);
   for(let i=0;i<2;i++){const u=(time*1.2+i/2)%1;circ(-24-u*12,6,1.5+u*4,`rgba(255,255,255,${.4*(1-u)})`)}
   // Räder mit Achsen

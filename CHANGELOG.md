@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.9
+
+- Das Titelbild zeigt jetzt eine feste Draufsicht mit Forschungsstation, geparktem Expeditionsfahrzeug und Kernbohrung auf der einen Seite sowie Panzerduell, Rakete, Reaktor, Reaktorkern und Flaggen auf der anderen.
+- Der Warnruf der Mammutherde ist jetzt ein einzelner tiefer Ton, der wie ein Elefantenruf anschwillt und wieder abklingt.
+
 ## v0.2.5
 
 - Ein Riesenadler kreist über die Karte, stürzt sich auf sichtbare Fahrzeuge und trägt Getroffene zum Respawn. Schüsse und Raketen richten nichts aus; Ultraschall vertreibt ihn, Nebel macht Fahrzeuge für ihn unsichtbar.

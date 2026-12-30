@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.36
+
+- Beim Yeti geht das Gesichtsfell auf dem Titelbild und im Spiel weich in die Seiten und den Hinterkopf über.
+
 ## v0.2.35
 
 - Der türkisfarbene Ring markiert den gemeinsamen Ein- und Ausgang der Höhle.

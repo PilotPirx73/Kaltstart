@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.37
+
+- Jede Höhle hat einen eigenen Ausgang. Das blaue Quadrat markiert den Eingang, der türkise Ring den Ausgang. Nur das leuchtende Tor führt an die Oberfläche.
+
 ## v0.2.36
 
 - Beim Yeti geht das Gesichtsfell auf dem Titelbild und im Spiel weich in die Seiten und den Hinterkopf über.

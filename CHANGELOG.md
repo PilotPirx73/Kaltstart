@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.23
+
+- Titelbild und Menü zeigen unten rechts die geladene Spielversion.
+
 ## v0.2.22
 
 - In der Trauerszene hängt die Zunge des Yetis nach unten.

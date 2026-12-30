@@ -53,7 +53,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief #params{padding:10px 0;border-block:1px solid #33536b;color:#ffd595;font-weight:700}
 #brief button{margin:4px;padding:10px 16px}
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
-</style></head><body class="intro"><canvas id="c"></canvas><div id="titel"><button id="los">Spielen</button></div>
+#version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
+body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.23</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>

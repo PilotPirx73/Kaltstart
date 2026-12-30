@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.35
+
+- Der türkisfarbene Ring markiert den gemeinsamen Ein- und Ausgang der Höhle.
+- Schneehasen bleiben auch nach dem Freilassen im Gang sitzen. Lass die Fahrtaste oder den Stick kurz los und fahre dann vorsichtig vorbei.
+
 ## v0.2.34
 
 - Bei neuen Runden der freien Erkundung führt der gelbe Pfeil zum Tierfang. Fange in der Höhle mit der Kamerataste einen Schneehasen und eine Fledermaus ein. Beide werden anschließend freigelassen.

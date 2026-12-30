@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.34</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.35</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -348,7 +348,7 @@ function populateCave(c){
   }
   const east=!maze[1][2],first=east?[5,1]:[1,5];
   const place=([x,y])=>({x:(x+.5)*T,y:(y+.5)*T});
-  const addHare=pos=>hares.push({...place(pos),dx:0,dy:0,hop:0});
+  const addHare=pos=>hares.push(seatedHare(place(pos)));
   addHare(first);
   const free=rooms.filter(([x,y])=>x!==first[0]||y!==first[1]);
   const loot=[5,'heat',1,null,3,'heat',null,4,5,'heat',null,1,3];
@@ -356,12 +356,13 @@ function populateCave(c){
     const pos=free[Math.floor(i*(free.length-1)/(loot.length-1))];
     if(type===null)addHare(pos);else items.push({...place(pos),type});
   });
-  const available=rooms.map(place).filter(v=>![...items,...hares].some(a=>v.x===a.x&&v.y===a.y));
+  const available=rooms.map(place).filter(v=>![...items,...hares].some(a=>Math.floor(a.x/T)===Math.floor(v.x/T)&&Math.floor(a.y/T)===Math.floor(v.y/T)));
   const bats=[available[0],available[30],available[66]],bear=available[46];
   return {...c,maze,items,hares,bats,bear};
 }
-function advanceHares(dt){
-  for(const c of S.caves)for(const h of c.hares||[])if(h.hop>0&&h.hop<1)h.hop=Math.min(1,h.hop+dt/.95);
+function seatedHare(h){
+  const i=Math.floor(h.x/T),j=Math.floor(h.y/T);
+  return {x:(i+.5)*T+(hash(i,j)<.5?-11:11),y:(j+.5)*T+(hash(j+3,i)<.5?-11:11),caught:!!h.caught};
 }
 function animalOrder(){
   return S.ex?.orders?.find(o=>o.k==='tiere');
@@ -379,11 +380,10 @@ function netAction(p){
   if(Math.hypot(p.vx,p.vy)>12)return say(p,'Zum Einfangen kurz anhalten.');
   for(const [key,list,name] of [['hare',c.hares,'Schneehase'],['bat',c.bats,'Fledermaus']]){
     if(order[key])continue;
-    const target=list.find(a=>!a.caught&&!a.hop&&animalVisible(p,c,a));
+    const target=list.find(a=>!a.caught&&animalVisible(p,c,a));
     if(!target)continue;
     order[key]=true;target.caught=true;
     p.netTime=.55;p.netHigh=key==='bat';
-    if(key==='hare')target.hop=1;
     snd('kit');advance('tiere');
     tell(name+' eingefangen und freigelassen. '+(order.have===2?'Beide Arten erfasst! Zurück zum Ausgang.':key==='hare'?'Noch eine Fledermaus.':'Noch ein Schneehase.'));
     return;
@@ -399,40 +399,37 @@ function bearGuard(p,c,off){
   }
   if(!(p.noteT>0&&p.note?.includes('Bär')))say(p,'Bär schläft! Langsam in kurzen Schritten vorbeifahren.');
 }
-function yieldToHares(p,c,off){
+function yieldToHares(p,c,off,go,dt){
+  const px=p.x-off,py=p.y;
+  let nearest=null,d=62;
   for(const h of c.hares||[]){
-    if(h.hop>=1)continue;
-    const order=animalOrder();
-    if(order&&!order.hare&&animalVisible(p,c,h)){
-      if(Math.hypot(h.x-p.x+off,h.y-p.y)<1.38*T&&
-        (h.x-p.x+off)*p.vx+(h.y-p.y)*p.vy>0)p.vx=p.vy=0;
-      continue;
-    }
-    if(order&&!order.hare){
-      // Beim Rückwärtsfahren weicht der Hase aus und bleibt für den Auftrag erreichbar.
-      const distance=Math.hypot(h.x-p.x+off,h.y-p.y);
-      if(distance<.75*T&&(h.x-p.x+off)*p.vx+(h.y-p.y)*p.vy>0){
-        p.vx=p.vy=0;say(p,'Schneehase! Drehe dich zum Tier und benutze das Netz.');
-      }
-      continue;
-    }
-    const x=h.x-(p.x-off),y=h.y-p.y,d=Math.hypot(x,y);
-    if(d>2.65*T||Math.min(Math.abs(x),Math.abs(y))>T*.5)continue;
-    if([.25,.5,.75].some(k=>c.maze[Math.floor((p.y+y*k)/T)]?.[Math.floor((p.x-off+x*k)/T)]))continue;
-    const toward=x*p.vx+y*p.vy;
-    if(d<1.38*T&&toward>0)p.vx=p.vy=0;
-    if(!h.hop&&d<2*T&&Math.hypot(p.vx,p.vy)<5){
-      // Quer zur Fahrspur flüchten, möglichst zur nächsten Wand.
-      const i=Math.floor(h.x/T),j=Math.floor(h.y/T),side=hash(i,j)<.5?-1:1;
-      if(Math.abs(x)>Math.abs(y))h.dy=c.maze[j+side][i]?side:-side;
-      else h.dx=c.maze[j][i+side]?side:-side;
-      h.hop=.001;
-    }
-    if(h.hop>0||toward>0&&d<2.1*T){
-      p.note=h.hop?'Schneehase hoppelt zur Seite …':'Schneehase! Kurz anhalten und vorbeilassen.';
-      p.noteT=.25;
-    }
+    const x=h.x-px,y=h.y-py,r=Math.hypot(x,y);
+    if(r>=d||[.2,.4,.6,.8].some(k=>c.maze[Math.floor((py+y*k)/T)]?.[Math.floor((px+x*k)/T)]))continue;
+    nearest=h;d=r;
   }
+  if(!nearest){p.harePass=null;return}
+  const h=nearest,x=h.x-px,y=h.y-py;
+  const toward=x*p.vx+y*p.vy;
+  if(p.harePass?.x!==h.x||p.harePass.y!==h.y)p.harePass=null;
+  if(!p.harePass){
+    if(toward<=0&&Math.abs(go)>.05)return;
+    if(d>56)return;
+    p.vx=p.vy=0;
+    if(Math.abs(go)>.05){
+      p.note=touch?'Schneehase! Stick loslassen, dann langsam vorbei.':'Schneehase! Fahrtaste loslassen, dann langsam vorbei.';
+      p.noteT=.5;return;
+    }
+    p.harePass={x:h.x,y:h.y};
+  }
+  // Im Schritttempo auf die freie Gangseite führen. Der Hase bleibt sitzen.
+  const speed=Math.hypot(p.vx,p.vy);
+  if(speed>29){p.vx*=29/speed;p.vy*=29/speed}
+  if(Math.abs(go)<.05||toward<=0)return;
+  const alongX=Math.abs(p.vx)>=Math.abs(p.vy);
+  const a=alongX?h.y:h.x,center=(Math.floor(a/T)+.5)*T;
+  const gap=center-Math.sign(a-center)*9-(alongX?py:px);
+  const steer=clamp(gap/dt,-32,32);
+  if(alongX)p.vy=steer;else p.vx=steer;
 }
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
@@ -1246,8 +1243,8 @@ function sonar(p,dt){
 
 /* ---------- Simulation ---------- */
 function enterCave(p,i){
-  caveMotion.delete(p);
-  p.surface={x:p.x,y:p.y};p.cave=i+1;p.caveAway=0;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Zurück zum türkisfarbenen Eingang, um aufzutauchen.');
+  caveMotion.delete(p);p.harePass=null;
+  p.surface={x:p.x,y:p.y};p.cave=i+1;p.caveAway=0;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Ein- und Ausgang sind derselbe türkise Punkt.');
 }
 $('tutcave').onclick=()=>{
   const p=S.players[0];
@@ -1261,7 +1258,7 @@ function drive(p,o,carry,dt){
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
       const sp=(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
-      yieldToHares(p,c,off);bearGuard(p,c,off);
+      yieldToHares(p,c,off,o.go,dt);bearGuard(p,c,off);
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
       const lx=p.x-off,ly=p.y;if(Math.hypot(lx-1.5*T,ly-1.5*T)>55)p.caveAway=1;
       if(p.caveAway&&Math.hypot(lx-1.5*T,ly-1.5*T)<34){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.caveAway=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
@@ -1296,7 +1293,6 @@ function collectCaveItems(p){
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===1||it.type===3||it.type===4||it.type===5){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===1||it.type===3||it.type===4||it.type===5?GEAR[it.type]+' gefunden':'Wärme und Reparatur gefunden');snd('kit')}}
 }
 function step(dt){
-  advanceHares(dt);
   for(const p of S.players)if(p.netTime>0)p.netTime-=dt;
   if(S.caveTrial){
     const p=S.players[0];p.noteT-=dt;
@@ -2068,7 +2064,7 @@ function greet(){radio=[];if(S.ex.st)radio.push({h:'Funkspruch der Basis',w:.8,s
 // Weiter mit n Fahrzeugen, auch wenn es beim Speichern mehr oder weniger waren
 function restore(n,net){
   const d=readSave();if(!d)return false;if(!net)hangup();solo=n===1;if(!readMap(d))return false;
-  tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);if(d.world.caves)S.caves=d.world.caves;saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
+  tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);if(d.world.caves)S.caves=d.world.caves.map(c=>({...c,hares:c.hares.map(seatedHare)}));saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
   const b=S.bases[0],seen=unbits(d.seen);
   S.players=upTo(n).map(i=>({...newPlayer(i,{x:b.x,y:b.y+(i?40:-40)}),a:b.a,...d.pl[i],i,seen,path:null}));
   for(const p of S.players)if(p.cave&&!S.caves[p.cave-1])Object.assign(p,{cave:0,x:b.x,y:b.y,vx:0,vy:0,surface:null});
@@ -3747,17 +3743,14 @@ function caveView(p,vx,vw,vh){
     for(const s of [-1,1]){circ(-17+s*16,-9,8,'#663721');g.beginPath();g.moveTo(-20+s*8,-29);g.quadraticCurveTo(-17+s*8,-25,-14+s*8,-29);g.strokeStyle='#251919';g.lineWidth=2;g.stroke()}
     g.fillStyle='#fff';g.font='bold 14px system-ui';g.fillText('z Z',3,-46+2*Math.sin(clock*2));
   });
-  for(const h of c.hares||[])if(h.hop<1){
-    const t=h.hop,shift=t*.47*T;
-    project(h.x+h.dx*shift,h.y+h.dy*shift,()=>{
+  for(const h of c.hares||[]){
+    project(h.x,h.y,()=>{
       const oval=(x,y,a,b,r,color)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()};
-      g.globalAlpha=Math.min(1,(1-t)*6);
       oval(0,0,19,4,0,'#071c32aa');
-      g.translate(0,-Math.abs(Math.sin(t*2*Math.PI))*11);
       oval(-3,-13,15,14,0,'#b9d8e9');circ(-17,-11,5,'#fff');
       for(const s of [-1,1]){
         oval(s*8,-3,7,3,0,'#e9f8ff');
-        g.save();g.translate(s*6,-31);g.rotate(s*(.19+.23*Math.sin(t*4*Math.PI)));
+        g.save();g.translate(s*6,-31);g.rotate(s*(.19+.045*Math.sin(clock*2.4+s)));
         oval(0,-11,4,15,0,'#314055');oval(0,-9,4,12,0,'#edfaff');oval(0,-9,1.8,9,0,'#efa6a2');g.restore();
       }
       oval(0,-24,13,12,0,'#f3fcff');
@@ -3794,10 +3787,10 @@ function caveView(p,vx,vw,vh){
   g.save();g.translate(left,16);box(-7,-7,mw+14,mh+14,'#071522ef');
   for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(!m[j][i])box(i*s,j*s,s+.45,s+.45,'#7395a9');
   const mark=(a,b,color,r)=>{circ(a*s,b*s,r+1,'#081622');circ(a*s,b*s,r,color)};
-  mark(1.5,1.5,'#77ffff',4);
+  mark(1.5,1.5,'#77ffff',4);g.strokeStyle='#77ffff';g.lineWidth=2;g.beginPath();g.arc(1.5*s,1.5*s,9,0,TAU);g.stroke();
   for(const b of c.bats||[])if(!b.caught)mark(b.x/T,b.y/T,'#d58aff',3);
   if(c.bear)mark(c.bear.x/T,c.bear.y/T,'#ff7352',4);
-  for(const h of c.hares||[])if(h.hop<1){
+  for(const h of c.hares||[]){
     const x=h.x/T,y=h.y/T;
     mark(x,y,'#fff',3);for(const d of [-1,1])box(x*s+d*2-1,y*s-7,2,5,'#fff');
   }
@@ -3815,7 +3808,7 @@ function caveView(p,vx,vw,vh){
     const key=touch?'Netz':p.i&&!online?'Enter':'Leertaste';
     label(order.have===2?'Beide erfasst · zum Ausgang': 'Anhalten · '+key+' zum Einfangen',134,'#ffdc87');
   }
-  label('Türkis · Ausgang   Gold · Fund   Weiß · Hase',50,'#8de7ff');
+  label('Türkis · Ein-/Ausgang   Gold · Fund   Weiß · Hase',50,'#8de7ff');
   label(p.heat<25?'Kälte! Suche Wärme.':touch?'Stick · fahren und lenken':'↑ ↓  Fahren     ← →  Lenken',69,p.heat<25?'#ffad71':'#bcd3de');
   const ready=order&&order.have<2&&!(p.netTime>0)&&((!order.hare&&c.hares.some(a=>!a.caught&&animalVisible(p,c,a)))||(!order.bat&&c.bats.some(a=>!a.caught&&animalVisible(p,c,a))));
   if(ready){g.textAlign='center';g.fillStyle='#081626e8';g.fillRect(vw*.28,vh*.52,vw*.44,26);g.fillStyle='#ffde88';g.font='bold 14px system-ui';g.fillText(Math.hypot(p.vx,p.vy)>12?'Anhalten!':'Jetzt Netz einsetzen',vw/2,vh*.52+18,vw*.42)}

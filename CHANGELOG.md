@@ -35,3 +35,12 @@
 
 - Kältebedingte Lebensverluste werden im Spielfeld klarer erklärt.
 - Touch-Steuerung wird nach dem Respawn zurückgesetzt.
+
+## v0.2.6
+
+- Tutorials now teach controls, map symbols, terrain, hazards and gadgets in illustrated steps.
+- Menus and tutorial steps can be navigated with arrow keys or WASD and selected with Space.
+- The giant eagle is redesigned as a broad brown bird seen from above.
+- Falling into a crevasse now eases the camera toward the respawn point.
+- Added a one charge speed boost that lasts eight seconds, including a cave pickup and timer.
+- Driving over a friendly mine now triggers it too.

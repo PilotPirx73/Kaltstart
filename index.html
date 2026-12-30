@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 @media(max-aspect-ratio:1/1){#rz{flex-direction:column;justify-content:safe center;gap:12px}#rz canvas{width:min(92vw,calc(100vh - 270px),560px)}#rs{width:min(560px,92vw)}}
 #notiz{position:fixed;inset:0;z-index:5;background:#0c1826;overflow:auto;padding:0 max(16px,calc(50vw - 480px)) 32px}#notiz[hidden]{display:none}#notiz h3{margin:20px 0 6px;font-size:19px;color:#ffd98a}#notiz p{margin:0 0 10px}#notiz canvas{display:block;height:auto;border-radius:6px;margin:0 0 10px;touch-action:auto}.frs{display:flex;flex-wrap:wrap;gap:10px}.frs canvas{cursor:pointer}.cmp{align-items:flex-start}.cmp canvas{cursor:default}.cmp canvas+canvas{flex:1 1 480px;min-width:0}
 #titel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3.2vh,10px);cursor:pointer}#titel[hidden]{display:none}#titel button{margin:0;padding:clamp(7px,1.8vh,14px) 34px;font-size:18px;box-shadow:0 0 0 4px #0a1828cc}.intro #menu{display:none}
-#tut{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111ddd}#tut[hidden]{display:none}#tutbox{width:min(560px,94vw);padding:24px;background:#13263a;border:1px solid #42627c;border-radius:12px;box-shadow:0 14px 50px #0009}#tutbox h2{margin:0 0 8px}#tutbox p{min-height:76px;margin:0 0 18px;font-size:17px}#tutstep{color:#8fe3ff;font-size:13px;font-weight:700;margin-bottom:8px}
+#tut{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111ddd}#tut[hidden]{display:none}#tutbox{width:min(560px,94vw);padding:24px;background:#13263a;border:1px solid #42627c;border-radius:12px;box-shadow:0 14px 50px #0009}#tutbox h2{margin:0 0 8px}#tutbox p{min-height:76px;margin:0 0 18px;font-size:17px}#tutvisual{min-height:78px;margin:0 0 16px;padding:12px;border:1px solid #34516a;border-radius:9px;background:#0b1a28;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:#dcebf4}#tutvisual .tv{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;background:#1a3043;font-size:13px}#tutvisual .dot{width:16px;height:16px;border-radius:50%;display:inline-block}#tutvisual .square{width:16px;height:16px;display:inline-block}#tutvisual .tri{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:17px solid #f2c230}#tutvisual .warning{font-size:30px;color:#ffae45}#tutvisual .mapmini{position:relative;width:210px;height:74px;border-radius:7px;background:linear-gradient(135deg,#354957,#879ca6 45%,#425765);overflow:hidden}#tutvisual .mapmini:after{content:"";position:absolute;left:48%;top:0;width:18px;height:100%;background:#c9e6ef;border-left:2px solid #e8faff;border-right:2px solid #e8faff;transform:rotate(12deg)}#tutvisual .mapmini i{position:absolute;z-index:1;font-style:normal;font-size:14px}#tutvisual .boost{font-size:30px;color:#ffd23f;font-weight:900}#tutstep{color:#8fe3ff;font-size:13px;font-weight:700;margin-bottom:8px}
 </style></head><body class="intro"><canvas id="c"></canvas><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <label for="npw">Passwort (<code>CREATE_PASSWORD</code> aus den Einstellungen deines Servers, ohne Eintrag leer lassen)</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
-<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><button id="tutnext">Weiter</button><button id="tutcancel">Abbrechen</button></section></div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><div id="tutvisual" aria-hidden="true"></div><button id="tutnext">Weiter</button><button id="tutcancel">Abbrechen</button></section></div>
 <div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss. Ausbauten bekommen einen eigenen Knopf, sobald du sie hast.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
 <div id="keys"><table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
@@ -294,7 +294,7 @@ function goals(dt){
     if(b>=HOLD)S.over=i}
 }
 const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
-function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:MINE_MAX,mineRest:0,cd:0,mcd:0,ucd:0,chill:0,ket:0,iso:0,gear:0,gn:0,eq:0,dead:0,eagle:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
+function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:MINE_MAX,mineRest:0,cd:0,mcd:0,ucd:0,chill:0,ket:0,iso:0,gear:0,gn:0,eq:0,speedBoost:0,dead:0,eagle:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
 // Zufälliges, aber aus dem Höhlensaatwert reproduzierbares Labyrinth.
 function makeCave(seed){
@@ -306,7 +306,7 @@ function makeCave(seed){
 }
 const CAVE_OFF=10000;
 function audio(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
-const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'},{x:17.5*T,y:13.5*T,type:1}]}))});
+const blank=w=>({...w,goal:w.goal||0,score:[0,0],players:w.bases.map((b,i)=>({...newPlayer(i,b),note:GOALS[w.goal||0].note})),shells:[],mines:[],fx:[],kits:[],marks:[],scars:[],over:-1,patrols:[],storm:{on:false,t:40+Math.random()*25,k:0,warned:false},yeti:{on:false,x:0,y:0,a:0,t:18+Math.random()*20,rest:0,path:null,life:0,walk:0},why:null,newP:25,cheer:[],falls:[],ev:{t:45+Math.random()*20,cur:null,bag:[]},fog:[],hai:{on:0,t:w.ex?100+Math.random()*60:50+Math.random()*40},iso:[],quakes:[],avalanchePending:null,caves:(w.caves||[]).map(c=>({...c,maze:makeCave(c.seed),items:[{x:33.5*T,y:25.5*T,type:3},{x:29.5*T,y:21.5*T,type:4},{x:25.5*T,y:23.5*T,type:'heat'},{x:17.5*T,y:13.5*T,type:1},{x:9.5*T,y:19.5*T,type:5}]}))});
 function start(one,net,ex){
   saved=false;saveT=0;if(!net)hangup();solo=one;let w=generate();radio=[];lastRadio='';if(ex){let q;while(!(q=wild(w,ex==='story')).ex.sites||ex==='story'&&!q.ex.st)w=generate();w=q}w.goal=ex?0:aim===3?[0,1,2,RETTEN][rand(4)]:aim;S=blank(w);if(ex)team(one?1:2);
   stashIso();if(!ex){workshops();stage()}
@@ -318,11 +318,17 @@ function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textCo
 let tutPages=[],tutIndex=0,tutMode='duel';
 function tutorial(mode){
   tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
-  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. An einer Bohrstelle Q drücken, am Touchscreen „Probe“ antippen, dann anhalten und die Probe bergen. E löst gefundene Ausbauten aus.':ex?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Tippen oder Leertaste: fotografieren. E löst gefundene Ausbauten aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm drehen. Tippen oder Leertaste: schießen. Q legt eine Mine, E nutzt den Ausbau.';
-  tutPages=[['Steuerung',controls],['Dein Ziel',objective],['Funde, Lawinen und Überleben','Drei Minen sind das Maximum. Beim Respawn gibt es keine neuen; in der Basis kommt alle zwölf Sekunden eine Mine dazu. Kisten zeigen Vorräte mit Symbolen. In Höhlen findest du Nebelwerfer, Ultraschallgranaten und Mikrowellen. Der Riesenadler ist kugel- und raketensicher: Ultraschall vertreibt ihn, im Nebel verliert er dich. Mehrere Schüsse nahe Felswänden können eine Lawine auslösen: Achte auf die roten Warnfelder und fahr rechtzeitig hinaus.']];
+  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Leertaste fotografiert. Q startet an einer Bohrstelle die Probenbergung. E löst den gefundenen Ausbau aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm oder Kamera drehen. Leertaste schießt bzw. fotografiert. Q legt eine Mine oder startet die Probenbergung. E nutzt den Ausbau.';
+  tutPages=[
+    ['Steuerung ausprobieren',controls,'<span class="tv">⬆ WASD / Pfeile = fahren</span><span class="tv">Leertaste = Aktion</span><span class="tv">E = Ausbau</span>'],
+    ['Die Karte lesen','Oben rechts ist die Übersicht. Das farbige Quadrat ist deine Basis. Dreiecke markieren Außenposten: weiß ist neutral, die Farbe zeigt den Besitzer. Kreise stehen für entdeckte Ziele und Vorräte. Der helle Fleck wächst mit deinem Sonar; im Sturm ist es gestört.','<div class="mapmini"><i style="left:18px;top:17px;color:#ff9b55">■</i><i style="left:84px;top:45px;color:#fff">▲</i><i style="right:28px;top:18px;color:#f07cc4">●</i><i style="right:52px;bottom:9px;color:#ffd23f">●</i></div><span class="tv">■ Basis</span><span class="tv">▲ Außenposten</span><span class="tv">● Fund / Ziel</span>'],
+    ['Auf die Landschaft achten','Tiefschnee bremst. Blankes Eis lässt dich rutschen und kann Spalten verdecken. Das blinkende Warndreieck zeigt eine Spalte vor dir. Rote Felder kündigen eine Lawine an: rechtzeitig herausfahren. An heißen Quellen und in deiner Basis wärmst du dich auf.','<span class="tv">❄ Tiefschnee: langsam</span><span class="tv">🧊 Eis: rutschig</span><span class="warning">⚠ Spalte / Lawine</span>'],
+    ['Funde und Symbole','Kisten erst aufschießen, dann über die Vorräte fahren. Das jeweilige Symbol zeigt den Ausbau: Nebel verbirgt dich, Ultraschall vertreibt den Adler und macht Höhlen sichtbar, Mikrowellen schmelzen Eis. Das neue Tempo-Gadget gibt dir kurz einen kräftigen Schub.','<span class="tv">◉ Nebel</span><span class="tv">))) Ultraschall</span><span class="tv">▤ Mikrowelle</span><span class="tv boost">➤ Tempo</span>'],
+    ['Dein Ziel und deine nächsten Schritte',objective+' Lies die kurze Meldung oben auf dem Spielfeld. Fahre zuerst zu einem nahen Symbol, halte bei Techniker:innen an und schau nach jedem Fund auf die Karte. Deine Basis repariert dich; Minen werden dort nachgeladen, nicht beim Respawn.','<span class="tv">1 · Karte ansehen</span><span class="tv">2 · Ziel anfahren</span><span class="tv">3 · Fund / Auftrag erledigen</span>']
+  ];
   $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
 }
-function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
+function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
 function tutorialGo(){const mode=tutMode;$('tut').hidden=true;start(true,false,mode==='duel'?null:mode);say(S.players[0],'Tutorial bereit: '+(mode==='duel'?'Erfülle dein Duellziel.':'Folge den Hinweisen auf der Karte.'))}
 function tutorialCancel(){ $('tut').hidden=true;menu('Tutorial abgebrochen. Wähle einen Spielmodus oder schließe das Menü.') }
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
@@ -383,7 +389,7 @@ function hurt(p,d,by){
 }
 function perish(p,by){
   if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks();
-  p.dead=3;p.eagle=0;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=0;
+  p.dead=3;p.eagle=0;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=p.speedBoost=0;
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
   if(by>=0&&by!==p.i)S.players[by].kills++;
   // Mitfahrer steigen unverletzt aus und warten auf den Nächsten
@@ -579,10 +585,10 @@ function checkWin(p){
   else if(p.saved>=CREW)say(p,`Technikerteam komplett! Noch ${NEED-n} ${NEED-n===1?'Kern':'Kerne'}`);
 }
 /* ---------- Ausbauten: Schneeketten, Nebel, Raketen, Ultraschall und Mikrowelle ---------- */
-const GEAR=['Schneeketten','Nebelwerfer','Raketen','Ultraschallgranaten','Mikrowellen'],LOAD=[0,3,4,2,2],FOGR=105,FOGT=10;
+const GEAR=['Schneeketten','Nebelwerfer','Raketen','Ultraschallgranaten','Mikrowellen','Tempo-Schub'],LOAD=[0,3,4,2,2,1],FOGR=105,FOGT=10,SPEEDT=8;
 function workshops(){
-  const n=S.posts.length/2,a=shuf([0,1,2,3,4]),b=shuf([0,1,2,3,4]);let i=0,j=0;
-  for(let k=0;k<n;k++){const u=S.posts[k].side<0?a[i++%3]:b[j++%3];for(const o of[S.posts[k],S.posts[k+n]]){o.up=u;o.born=o.side}}
+  const n=S.posts.length/2,a=shuf([0,1,2,3,4,5]),b=shuf([0,1,2,3,4,5]);let i=0,j=0;
+  for(let k=0;k<n;k++){const u=S.posts[k].side<0?a[i++%6]:b[j++%6];for(const o of[S.posts[k],S.posts[k+n]]){o.up=u;o.born=o.side}}
 }
 /* Isolierschicht: Im Duell liegt sie in ein oder zwei Stationspaaren und kommt nach einer Weile wieder, auf Expedition in drei der verlassenen Stationen */
 const ISOT=75;
@@ -609,14 +615,15 @@ function spot(a,b){
   return!S.fog.some(f=>{const u=clamp(((f.x-a.x)*(b.x-a.x)+(f.y-a.y)*(b.y-a.y))/(d*d),0,1);return Math.hypot(a.x+(b.x-a.x)*u-f.x,a.y+(b.y-a.y)*u-f.y)<FOGR*.85})}
 function useGear(p){
   p.ucd=.8;if(!p.gn)return;p.gn--;
-  if(p.gear===1){S.fog.push({x:p.x,y:p.y,t:FOGT,by:p.i});snd('nebel');say(p,S.ev.cur&&S.ev.cur.k==='adler'?'Nebel: der Riesenadler verliert deine Spur':'Nebel ausgebracht')}
+  if(p.gear===5){p.speedBoost=SPEEDT;say(p,'Tempo-Schub! Acht Sekunden schneller');snd('montage')}
+  else if(p.gear===1){S.fog.push({x:p.x,y:p.y,t:FOGT,by:p.i});snd('nebel');say(p,S.ev.cur&&S.ev.cur.k==='adler'?'Nebel: der Riesenadler verliert deine Spur':'Nebel ausgebracht')}
   else if(p.gear===3){for(const c of S.caves)if(dist(p,c)<900)c.revealed=15;for(const m of S.mines)if(dist(p,m)<520)m.seen=8;burst(p.x,p.y,14,'#5de9ff');S.fx.push({x:p.x,y:p.y,vx:0,vy:0,t:.8,m:.8,k:'pulse',r:520});snd('sonar');const bird=S.ev.cur&&S.ev.cur.k==='adler'&&dist(p,S.ev.cur)<650?S.ev.cur:null;if(bird){if(bird.carry!==undefined){const q=S.players[bird.carry];q.eagle=0;q.x=bird.x;q.y=bird.y;q.vx=q.vy=0;say(q,'Der Riesenadler lässt dich los!')}S.ev.cur=null;S.ev.path=null;S.ev.t=S.ex?80+Math.random()*60:40+Math.random()*30;say(p,'Ultraschall vertreibt den Riesenadler!')}else say(p,'Ultraschall: Höhlen und Minen aufgedeckt')}
   else if(p.gear===4){const a=p.a+p.ta,ca=Math.cos(a),sa=Math.sin(a);
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,gx=(p.x-off)/T|0,gy=p.y/T|0;for(let d=2;d<=6;d++){const x=gx+Math.round(ca*d),y=gy+Math.round(sa*d);if(y>0&&y<c.maze.length-1&&x>0&&x<c.maze[0].length-1&&c.maze[y][x]){c.maze[y][x]=0;emit({k:'cw',c:p.cave-1,x,y})}}}
     else for(let y=Math.max(0,(p.y-240)/T|0);y<Math.min(H,(p.y+240)/T+1);y++)for(let x=Math.max(0,(p.x-240)/T|0);x<Math.min(W,(p.x+240)/T+1);x++){const X=(x+.5)*T-p.x,Y=(y+.5)*T-p.y,d=Math.hypot(X,Y),front=X*ca+Y*sa;if(d<245&&front>0&&Math.abs(X*sa-Y*ca)<front*.55){const n=idx(x,y);if(map[n]===ICE||map[n]===DEEP){map[n]=SNOW;wallHp[n]=0;dirty(x,y);emit({k:'w',n,h:0,t:SNOW})}}}
     p.heat=Math.min(100,p.heat+18);S.fx.push({x:p.x+ca*120,y:p.y+sa*120,a,vx:0,vy:0,t:.65,m:.65,k:'microwave',r:240});snd('mikrowelle');say(p,'Mikrowelle: Schnee und Eis geschmolzen')}
   else{const a=p.a+p.ta;S.shells.push({npc:isBot(p),rk:1,v:260,x:p.x+Math.cos(a)*27,y:p.y+Math.sin(a)*27,vx:Math.cos(a)*260,vy:Math.sin(a)*260,t:1.7,side:p.i});p.shake=Math.max(p.shake,5);snd('rakete')}
-  if(!p.gn)say(p,GEAR[p.gear]+' verbraucht');
+  if(!p.gn&&p.gear!==5)say(p,GEAR[p.gear]+' verbraucht');
 }
 // Raketen beschleunigen und drehen auf das nächste Ziel vor ihnen ein
 function steer(s,dt){
@@ -929,7 +936,7 @@ function drive(p,o,carry,dt){
       const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,maze=c.maze,cell=(x,y)=>{const a=Math.floor((x-off)/T),b=Math.floor(y/T);return b<0||b>=maze.length||a<0||a>=maze[0].length||maze[b][a]};
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-      const sp=(carry?140:175)*o.go,k=1-Math.exp(-3*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
+      const sp=(carry?140:175)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-3*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
       const lx=p.x-off,ly=p.y;if(Math.hypot(lx-1.5*T,ly-1.5*T)>55)p.caveAway=1;
       if(p.caveAway&&Math.hypot(lx-1.5*T,ly-1.5*T)<34){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.caveAway=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
@@ -938,7 +945,7 @@ function drive(p,o,carry,dt){
     const before=p.a;
     if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
     if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-    const ice=tile(p.x,p.y)===ICE&&!p.ket,sp=(carry?140:190)*(tile(p.x,p.y)===DEEP&&!p.ket?.62:1)*o.go*(isBot(p)?L.bot:1),k=1-Math.exp(-(ice?1:3)*dt);
+    const ice=tile(p.x,p.y)===ICE&&!p.ket,sp=(carry?140:190)*(tile(p.x,p.y)===DEEP&&!p.ket?.62:1)*o.go*(isBot(p)?L.bot:1)*(p.speedBoost>0?1.48:1),k=1-Math.exp(-(ice?1:3)*dt);
     p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
     if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
     if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
@@ -967,7 +974,7 @@ function step(dt){
   const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
   think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);
   for(const p of S.players){
-    p.noteT-=dt;p.shake*=.88;const home=homeOf(p);
+    p.noteT-=dt;p.shake*=.88;if(p.speedBoost>0&&(p.speedBoost-=dt)<=0){p.speedBoost=0;say(p,'Tempo-Schub verbraucht')}const home=homeOf(p);
       if(p.dead>0){p.dead-=dt;if(p.dead<=0){Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
     if(p.eagle){p.vx=p.vy=0;continue}
     const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(!isBot(p)&&brink(p))continue;
@@ -976,7 +983,7 @@ function step(dt){
     for(const k of S.kits)if(!p.cave&&dist(p,k)<30){k.off=1;if(k.gear){p.gear=k.gear;p.gn=LOAD[k.gear]}else{p.hp=Math.min(100,p.hp+40);p.heat=Math.min(100,p.heat+40);p.mines=Math.min(MINE_MAX,p.mines+1);if(k.am)p.ammo=Math.min(AMMO,p.ammo+k.am)}snd('kit');say(p,k.gear?GEAR[k.gear]+' gefunden':k.am?'Beute: Vorräte und Munition':'Vorräte aufgenommen')}
     S.kits=S.kits.filter(k=>!k.off);
     for(const d of S.ammo)if(dist(p,d)<62&&p.ammo<AMMO){p.ld=(p.ld||0)+dt;if(p.ld>.22){p.ld=0;p.ammo++;snd(p.ammo===AMMO?'full':'clip',p.ammo);if(p.ammo===AMMO)say(p,'Munition voll')}}
-    if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===1||it.type===3||it.type===4){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===1||it.type===3||it.type===4?GEAR[it.type]+' gefunden':'Wärme und Reparatur gefunden');snd('kit')}}
+    if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000;for(const it of c.items)if(!it.taken&&Math.hypot((p.x-off)-it.x,p.y-it.y)<28){it.taken=1;if(it.type===1||it.type===3||it.type===4||it.type===5){p.gear=it.type;p.gn=LOAD[it.type]}else if(it.type==='heat'){p.heat=Math.min(100,p.heat+50);p.hp=Math.min(100,p.hp+25)}say(p,it.type===1||it.type===3||it.type===4||it.type===5?GEAR[it.type]+' gefunden':'Wärme und Reparatur gefunden');snd('kit')}}
     if(S.ex){
       if(o.fire&&p.cd<=0){p.cd=.9;photo(p)}
       if(o.mine&&!p.mineWas){const q=S.ex.sites.find(q=>q.k==='kern'&&!q.done&&dist(p,q)<95);if(q){q.started=!q.started;say(p,q.started?'Bohrung gestartet. Bleib in der Nähe und halte an.':'Bohrung pausiert.');snd(q.started?'drill':'chip')}else if(!(p.noteT>0))say(p,'Keine Bohrstelle in der Nähe')}
@@ -1032,7 +1039,7 @@ function step(dt){
   for(const c of regal())for(const s of S.shells)if(s.t>0&&s.side>=0&&Math.hypot(s.x-c.x,s.y-c.y+8)<25){s.t=0;c.hp-=s.big?40:20;burst(s.x,s.y,12,'#dff8ff');snd('klirr')}
   for(const s of S.shells)if(s.rk&&!(s.t>0)&&S.over<0)blast(s);
   S.shells=S.shells.filter(s=>s.t>0);
-  for(const m of S.mines){m.t+=dt;if(m.t>=MINE_LIFE)m.off=1;for(const p of S.players)if(!m.off&&p.i!==m.side&&!(p.dead>0)&&dist(m,p)<28){m.off=1;burst(m.x,m.y,30,'#ffb35c');snd('boom');hurt(p,55,m.side)}for(const e of S.patrols)if(!m.off&&!(e.dead>0)&&dist(m,e)<26){m.off=1;wreck(e)}}
+  for(const m of S.mines){m.t+=dt;if(m.t>=MINE_LIFE)m.off=1;for(const p of S.players)if(!m.off&&!(p.dead>0)&&dist(m,p)<28){m.off=1;burst(m.x,m.y,30,'#ffb35c');snd('boom');if(p.i===m.side)say(p,'Eigene Mine ausgelöst!');hurt(p,55,m.side)}for(const e of S.patrols)if(!m.off&&!(e.dead>0)&&dist(m,e)<26){m.off=1;wreck(e)}}
   S.mines=S.mines.filter(m=>!m.off);
   sparks(dt);
 }
@@ -1626,7 +1633,7 @@ function sendStart(old){
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
-  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveAway:p.caveAway,caveLock:p.caveLock})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
+  const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,speedBoost:p.speedBoost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveAway:p.caveAway,caveLock:p.caveLock})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
     sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items}))};
   if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
@@ -2007,6 +2014,7 @@ const HELP=[['Das Ziel',[
   [()=>gearIcon(2,0,0,2),'Raketen','Vier Stück. Sie fliegen weit, drehen auf Ziele vor dir ein und sprengen auch Eiswände und Bäume im Umkreis weg.'],
   [()=>gearIcon(3,0,0,2),'Ultraschallgranaten','Zwei Ladungen. Der Impuls macht versteckte Höhleneingänge und gegnerische Minen sichtbar.'],
   [()=>gearIcon(4,0,0,2),'Mikrowellen','Zwei Ladungen. Der Strahl schmilzt Schnee und Eis vor dir und wärmt dein Fahrzeug.'],
+  [()=>gearIcon(5,0,0,2),'Tempo-Schub','Eine Ladung. E drücken oder den Ausbau-Knopf antippen: Acht Sekunden lang fährt dein Fahrzeug deutlich schneller. Die Anzeige läuft ab, danach ist die Ladung verbraucht.'],
   [()=>isoRoll(0,0,1.35),'Isolierschicht','Du kühlst nur noch halb so schnell aus. Die rosa Rollen liegen in manchen der bewachten Stationen, einfach darüberfahren. Nach gut einer Minute liegt dort eine neue.'],
   [spin(()=>outpost({...pos0(),side:-1,cap:0,by:-1,up:2,born:-1},{i:0,hp:1}),.46),'Woher?','Neutrale und gegnerische Außenposten zeigen auf einem gelben Schild, was sie bieten. Eroberst du sie, ist es montiert. Nachschub gibt es, wenn du dort zwei Sekunden stehst. Wirst du zerstört, ist alles weg.']]],
  ['Ereignisse',[
@@ -2637,9 +2645,10 @@ function mammoth(m){
   g.lineCap='butt';g.restore();
 }
 function giantEagle(c){
-  g.save();g.translate(c.x,c.y-74+Math.sin(time*3)*4);g.rotate(c.a||0);const flap=Math.sin(time*8)*.2;
-  for(const s of[-1,1]){g.save();g.scale(1,s);g.rotate(flap);poly([[-7,-1],[-28,-9],[-52,-23],[-44,-10],[-76,-20],[-60,-3],[-84,-7],[-59,7],[-32,13],[-9,9]],'#263348');g.strokeStyle='#a8b8c9';g.lineWidth=1.5;g.beginPath();g.moveTo(-18,1);g.lineTo(-53,-12);g.moveTo(-26,5);g.lineTo(-65,-3);g.stroke();g.restore()}
-  g.fillStyle='#35445a';g.beginPath();g.ellipse(2,2,20,10,-.1,0,TAU);g.fill();g.beginPath();g.ellipse(17,-6,9,7,0,0,TAU);g.fill();poly([[24,-7],[38,-4],[24,-1]],'#d39a43');circ(19,-8,1.8,'#ffe27a');g.strokeStyle='#b9803f';g.lineWidth=2;for(const x of[4,11]){g.beginPath();g.moveTo(x,10);g.lineTo(x+2,15);g.lineTo(x+5,11);g.stroke()}g.restore();
+  g.save();g.translate(c.x,c.y-74+Math.sin(time*3)*4);g.rotate(c.a||0);const flap=Math.sin(time*7)*.055;
+  // Breite, braune Flügel mit klarer Federkante; Ansicht senkrecht von oben.
+  for(const side of[-1,1]){g.save();g.scale(1,side);g.rotate(flap);g.fillStyle='#3b2417';g.beginPath();g.moveTo(-9,0);g.quadraticCurveTo(-43,-14,-69,-42);g.quadraticCurveTo(-105,-73,-151,-69);g.lineTo(-137,-50);g.lineTo(-164,-55);g.lineTo(-145,-34);g.lineTo(-171,-34);g.lineTo(-143,-14);g.lineTo(-164,-5);g.lineTo(-125,5);g.quadraticCurveTo(-75,17,-20,13);g.closePath();g.fill();g.fillStyle='#744629';g.beginPath();g.moveTo(-16,1);g.quadraticCurveTo(-54,-16,-78,-39);g.quadraticCurveTo(-108,-60,-143,-57);g.lineTo(-126,-39);g.lineTo(-151,-35);g.lineTo(-128,-21);g.lineTo(-146,-9);g.lineTo(-117,-7);g.quadraticCurveTo(-69,8,-16,10);g.closePath();g.fill();g.strokeStyle='#a87543';g.lineWidth=3;for(let i=0;i<5;i++){const x=-57-i*17,y=-18-i*5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-25,y-24,x-47,y-27);g.stroke()}g.restore()}
+  g.fillStyle='#2d1c14';g.beginPath();g.ellipse(0,1,18,34,0,0,TAU);g.fill();g.fillStyle='#57351f';g.beginPath();g.ellipse(0,1,13,31,0,0,TAU);g.fill();g.beginPath();g.ellipse(0,-29,12,11,0,0,TAU);g.fill();g.beginPath();g.moveTo(-6,-36);g.lineTo(0,-45);g.lineTo(6,-36);g.closePath();g.fill();poly([[-3,-37],[0,-45],[4,-37]],'#ddb35c');circ(5,-30,1.7,'#ffd64d');g.fillStyle='#4a2a19';g.beginPath();g.moveTo(-10,30);g.lineTo(0,48);g.lineTo(10,30);g.closePath();g.fill();for(const x of[-5,0,5]){g.strokeStyle='#d2a35a';g.lineWidth=2;g.beginPath();g.moveTo(x,24);g.lineTo(x,32);g.stroke()}g.restore();
 }
 // Schräg von oben gesehen: Das Kleid ist ein weiter Kegel, dessen Falten vom Hals zum Saum laufen
 function iceQueen(c){
@@ -2751,7 +2760,7 @@ function gearIcon(k,x,y,q=1){
   else if(k===1){circ(-4.5,2,5,'#17212b');circ(4.5,2,5.4,'#17212b');circ(0,-3,6,'#17212b');circ(0,-3,3.6,'#eef4f8');circ(-4.5,2,2.8,'#eef4f8');circ(4.5,2,3,'#eef4f8')}
   else if(k===2){g.rotate(-.8);poly([[10,0],[4,-4],[-7,-4],[-10,-7],[-9,0],[-10,7],[-7,4],[4,4]],'#17212b');box(-4,-1.4,8,2.8,'#ff6a3d')}
   else if(k===3){for(const r of[5,9]){g.beginPath();g.arc(0,0,r,-1,1);g.strokeStyle='#17212b';g.lineWidth=2;g.stroke()}circ(0,0,2.7,'#17212b')}
-  else{box(-8,-5,16,10,'#17212b');for(let i=-1;i<=1;i++)box(-5+i*5,-3,2,6,'#ff8b45')}
+  else if(k===4){box(-8,-5,16,10,'#17212b');for(let i=-1;i<=1;i++)box(-5+i*5,-3,2,6,'#ff8b45')}else{poly([[-9,-1],[-2,-1],[-2,-8],[9,0],[-2,8],[-2,2],[-9,2]],'#17212b');g.strokeStyle='#ff8b45';g.lineWidth=2;g.beginPath();g.moveTo(-11,-6);g.lineTo(-14,-3);g.moveTo(-11,5);g.lineTo(-14,8);g.stroke()}
   g.restore();
 }
 function fogAt(f,p){
@@ -2908,14 +2917,14 @@ function caveView(p,vx,vw,vh){
   g.fillStyle='#101923';g.fillRect(vx,0,vw,vh);g.fillStyle='#d5e0e8';g.font='700 18px system-ui';g.textAlign='center';g.fillText('UNTERIRDISCHES LABYRINTH',vx+vw/2,27);g.font='12px system-ui';g.fillStyle='#9fb5c3';g.fillText('Fahre zum hellen Eingang zurück, um aufzutauchen',vx+vw/2,vh-14);
   for(let y=0;y<m.length;y++)for(let x=0;x<m[y].length;x++){const X=ox+x*T*sz,Y=oy+y*T*sz;g.fillStyle=m[y][x]?'#344452':'#6d7f87';g.fillRect(X,Y,T*sz-.7,T*sz-.7);if(!m[y][x]){g.fillStyle='#89999d';g.fillRect(X+2*sz,Y+2*sz,T*sz-4*sz,2*sz)}}
   const mark=(x,y,color,r=6)=>{g.fillStyle='#18222b';g.beginPath();g.arc(ox+x*sz,oy+y*sz,r+2,0,TAU);g.fill();g.fillStyle=color;g.beginPath();g.arc(ox+x*sz,oy+y*sz,r,0,TAU);g.fill()};mark(1.5*T,1.5*T,'#b7eeff',7);
-  for(const it of c.items)if(!it.taken){const X=ox+it.x*sz,Y=oy+it.y*sz;mark(it.x,it.y,it.type===3?'#49e5f4':it.type===4?'#ff8b45':it.type===1?'#dce8f0':'#ffd36a',6);g.fillStyle='#13202a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(it.type===3?'U':it.type===4?'M':it.type===1?'N':'+',X,Y+4)}
+  for(const it of c.items)if(!it.taken){const X=ox+it.x*sz,Y=oy+it.y*sz;mark(it.x,it.y,it.type===3?'#49e5f4':it.type===4?'#ff8b45':it.type===1?'#dce8f0':it.type===5?'#ffd23f':'#ffd36a',6);g.fillStyle='#13202a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(it.type===3?'U':it.type===4?'M':it.type===1?'N':it.type===5?'➤':'+',X,Y+4)}
   for(const mine of S.mines)if(!mine.off&&mine.cave===p.cave)mark(mine.x-off,mine.y,'#ffb35c',5);
   for(const q of S.players)if(q.cave===p.cave&&!(q.dead>0)){mark(q.x-off,q.y,COL[q.i],8);g.save();g.translate(ox+(q.x-off)*sz,oy+q.y*sz);g.rotate(q.a);g.fillStyle='#f6fbff';g.beginPath();g.moveTo(11,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();g.fill();g.restore()}
   g.textAlign='left';if(p.heat<25){g.fillStyle='#ffae73';g.fillText('Kälte steigt auch hier – finde den Wärmefund!',vx+14,vh-34)}
 }
 function view(p,vx,vw,vh,near0){
   g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();if(p.cave){caveView(p,vx,vw,vh);return g.restore()}
-  const zoom=S.sad&&S.sad.i===p.i?1+.9*(u=>u*u*(3-2*u))(clamp(S.sad.t/1.3,0,1)):1,z=near0||zoom*(touch?clamp(Math.min(vw/760,vh/560),.7,1.3):clamp(vw/760,.7,1.3)),sh=()=>(Math.random()-.5)*(paused?0:p.shake),cx=p.x-vw/z/2+sh(),cy=p.y-vh/z/2+sh();
+  const zoom=S.sad&&S.sad.i===p.i?1+.9*(u=>u*u*(3-2*u))(clamp(S.sad.t/1.3,0,1)):1,z=near0||zoom*(touch?clamp(Math.min(vw/760,vh/560),.7,1.3):clamp(vw/760,.7,1.3)),sh=()=>(Math.random()-.5)*(paused?0:p.shake),fallCam=S.falls.find(f=>f.i===p.i&&p.dead>0),camT=fallCam?clamp(fallCam.t/.8,0,1):1,ease=camT*camT*(3-2*camT),camX=fallCam?fallCam.x+(p.x-fallCam.x)*ease:p.x,camY=fallCam?fallCam.y+(p.y-fallCam.y)*ease:p.y,cx=camX-vw/z/2+sh(),cy=camY-vh/z/2+sh();
   g.save();g.translate(vx,0);g.scale(z,z);g.translate(-cx,-cy);
   ground(cx,cy,vw/z,vh/z);
   const near=o=>Math.abs(o.x-p.x)<vw/z/2+60&&Math.abs(o.y-p.y)<vh/z/2+60;
@@ -2975,7 +2984,7 @@ function view(p,vx,vw,vh,near0){
   if(S.goal===1)for(const k of[0,1])for(let i=0;i<FLAGS;i++){const j=k?1-p.i:p.i,x=vx+112+i*24,y=k?90:75;box(x,y,18,9,i<S.score[j]?COL[j]:'#3a5062');box(x-2,y,2,12,'#dfe8ed')}
   if(S.goal===2)for(const k of[0,1]){const j=k?1-p.i:p.i;box(vx+94,k?88:76,72,8,'#3a5062');box(vx+94,k?88:76,72*Math.min(1,S.score[j]/HOLD),8,COL[j])}
   const own=S.cores.filter(c=>c.home===p.i).length;if(!S.goal)for(let i=0;i<NEED;i++){g.fillStyle=i<own?'#4dffcf':'#3a5062';g.beginPath();g.arc(vx+108+i*21,85,7,0,TAU);g.fill()}
-  g.fillStyle='#0c1826cc';g.fillRect(vx+14,102,158,28);g.fillStyle=p.ammo>5?'#fff':'#ff9d8a';g.font='600 13px system-ui';g.fillText('Schuss '+p.ammo,vx+24,121);if(p.boost>0){g.fillStyle='#ff7a3c';g.fillRect(vx+14,128,158*p.boost/BOOST,3)}
+  g.fillStyle='#0c1826cc';g.fillRect(vx+14,102,158,28);g.fillStyle=p.ammo>5?'#fff':'#ff9d8a';g.font='600 13px system-ui';g.fillText('Schuss '+p.ammo,vx+24,121);if(p.boost>0){g.fillStyle='#ff7a3c';g.fillRect(vx+14,128,158*p.boost/BOOST,3)}if(p.speedBoost>0){g.fillStyle='#ffd23f';g.fillRect(vx+14,130,158*p.speedBoost/SPEEDT,3)}
   for(let i=0;i<AMMO/2;i++){const f=p.ammo-i*2;g.fillStyle=f>=2?'#f2c230':f===1?'#8f7a34':'#3a5062';g.fillRect(vx+97+i*7,109,4.5,14)}
   g.fillStyle='#0c1826cc';g.fillRect(vx+14,132,158,28);g.fillStyle='#fff';g.font='600 13px system-ui';g.fillText('Team',vx+24,151);
   const res=S.goal===RETTEN;if(S.goal&&!res){g.fillStyle='#4dffcf';g.fillText(p.saved,vx+64,151)}else for(let i=0;i<(res?RESCUE:CREW);i++){const x=vx+(res?72+i*17:66+i*15),c=i<p.saved?'#4dffcf':'#6b8499';circ(x,142,3.6,c);box(x-4.5,147,9,8,c)}
@@ -3007,7 +3016,7 @@ function view(p,vx,vw,vh,near0){
   const gh=!S.ex&&(p.gear&&p.gn||p.ket)&&!(p.dead>0)?38:0;
   if(gh){const X=vx+vw-164,Y=my+H*ms+8;g.fillStyle='#0c1826cc';g.fillRect(X,Y,150,32);let x=X+18;if(p.ket){gearIcon(0,x,Y+16,.8);x+=30}
     if(p.gear&&p.gn){gearIcon(p.gear,x,Y+16,.8);for(let i=0;i<LOAD[p.gear];i++)circ(x+21+i*11,Y+16,4,i<p.gn?'#ffd23f':'#3a5062');if(!touch){g.fillStyle='#e8f2f8';g.fillRect(X+126,Y+7,18,18);g.fillStyle='#13263a';g.font='700 13px system-ui';g.textAlign='center';g.fillText(!solo&&!online&&p.i?'–':'E',X+135,Y+20.5);g.textAlign='left'}}}
-  if(touch&&single()&&p.i===(online==='guest'?1:0)){const drill=$('tm'),probe=S.ex&&S.ex.sites.some(o=>o.k==='kern'&&!o.done&&dist(p,o)<125),dlabel=S.ex?'Probe':'Mine';drill.hidden=p.dead>0||(S.ex&&!probe);if(drill.textContent!==dlabel)drill.textContent=dlabel;const t=$('tx'),h=p.dead>0||!p.gn,n=p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n;t.setAttribute('aria-label',n)}
+  if(touch&&single()&&p.i===(online==='guest'?1:0)){const drill=$('tm'),probe=S.ex&&S.ex.sites.some(o=>o.k==='kern'&&!o.done&&dist(p,o)<125),dlabel=S.ex?'Probe':'Mine';drill.hidden=p.dead>0||(S.ex&&!probe);if(drill.textContent!==dlabel)drill.textContent=dlabel;const t=$('tx'),h=p.dead>0||!p.gn,n=p.gear===1?'Nebel':p.gear===3?'Ultraschall':p.gear===4?'Mikrowelle':p.gear===5?'Tempo':'Rakete';if(t.hidden!==h)t.hidden=h;if(t.textContent!==n)t.textContent=n;t.setAttribute('aria-label',n)}
   const b=homeOf(p);if(dist(p,b)>350){const a=Math.atan2(b.y-p.y,b.x-p.x),R=Math.min(vw,vh)*.4;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);g.rotate(a);poly([[17,0],[-11,-12],[-5,0],[-11,12]],'#13263a');poly([[12,0],[-7,-8],[-2,0],[-7,8]],COL[p.i]);g.restore()}
   if(S.ex)guide(p,vx,vw,vh);
   if(p.ammo<=5&&!(p.dead>0)){const d=S.ammo.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(dist(p,d)>150){const a=Math.atan2(d.y-p.y,d.x-p.x),R=Math.min(vw,vh)*.26;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,12,'#17212b');box(-2.6,-3,5.2,9,'#f2c230');poly([[-2.6,-3],[0,-8.5],[2.6,-3]],'#fff');g.rotate(a);poly([[25,0],[15,-7],[15,7]],'#f2c230');g.restore()}}
@@ -3040,7 +3049,12 @@ addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key&&e.key.length===1&&e.code!=='Space')e.preventDefault();
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
-  if(!$('tut').hidden){if(e.code==='Escape')tutorialCancel();return}
+  const menuOpen=!$('menu').hidden&&$('tut').hidden;
+  if(!$('tut').hidden){if(e.code==='Escape')tutorialCancel();else if(['ArrowRight','ArrowDown','KeyD','KeyS','Space','Enter'].includes(e.code)&&!e.repeat)$('tutnext').click();else if(['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)&&!e.repeat){if(tutIndex>0){tutIndex--;showTutorialPage()}}return}
+  if(menuOpen&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(e.code)){
+    const items=[...$('menu').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])')].filter(el=>el.offsetParent!==null);
+    if(items.length){let i=items.indexOf(document.activeElement);if(i<0)i=0;if(['Space','Enter'].includes(e.code)){e.preventDefault();items[i].click();return}e.preventDefault();const step=['ArrowLeft','ArrowUp','KeyW','KeyA'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}
+  }
   if(!$('book').hidden){if(e.code==='Escape')$('shot').hidden?closeBook():closeShot();return}
   if(!$('help').hidden){if(['KeyH','KeyP','Escape'].includes(e.code)&&!e.repeat)closeHelp();return}
   if(!$('notiz').hidden){if(['KeyN','KeyP','Escape'].includes(e.code)&&!e.repeat)closeNotes();return}

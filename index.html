@@ -67,7 +67,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 <label for="npw">Passwort (<code>CREATE_PASSWORD</code> aus den Einstellungen deines Servers, ohne Eintrag leer lassen)</label><input id="npw" type="password" autocomplete="off"><button id="ns">Über Server eröffnen</button></details>
 <div id="outbox" hidden><label for="nout">Zum Verschicken</label><textarea id="nout" readonly></textarea><button id="ncopy">Kopieren</button><button id="nshare" hidden>Teilen</button></div>
 <div id="inbox" hidden><label for="nin">Code vom Mitspieler</label><textarea id="nin" spellcheck="false"></textarea><button id="ngo">Weiter</button></div></div>
-<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><div id="tutvisual" aria-hidden="true"></div><button id="tutback">Zurück</button><button id="tutnext">Weiter</button><button id="tutcancel">Abbrechen</button></section></div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tuttitle" hidden><section id="tutbox"><div id="tutstep"></div><h2 id="tuttitle">Tutorial</h2><p id="tuttext"></p><div id="tutvisual" aria-hidden="true"></div><button id="tutback">Zurück</button><button id="tutnext">Weiter</button><button id="tutdrive" hidden>Jetzt fahren</button><button id="tutcancel">Abbrechen</button></section></div>
 <div id="thelp"><p><b>Links ziehen:</b> fahren. <b>Rechts ziehen:</b> Turm drehen, bis zum äußeren Ring ziehen: schießen. <b>Rechts kurz tippen:</b> ein Schuss. Ausbauten bekommen einen eigenen Knopf, sobald du sie hast.</p><p>Im Querformat siehst du mehr. Mit einer Tastatur wechselt das Spiel von selbst zur Tastensteuerung.</p></div>
 <div id="keys"><table><tr><th></th><th>Orange (links)</th><th>Violett (rechts)</th><th>Gamepad</th></tr>
 <tr><td>Fahren</td><td>W A S D</td><td>Pfeiltasten</td><td>Linker Stick</td></tr>
@@ -326,7 +326,7 @@ function start(one,net,ex){
   audio();
 }
 function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';$('ziel').hidden=online==='guest'||!!S&&!idle&&S.over<0;paused=true;for(const b of['b1','b2','b3','b5','b6','b7'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
-let tutGame=false,tutFlash=false,tutSeen={},tour=[],tourIndex=0,focusArea=null,readyAt=0;
+let guideAfter=0,tutGame=false,tutFlash=false,tutSeen={},tour=[],tourIndex=0,focusArea=null,readyAt=0;
 function tutorial(mode){
   start(true,false,mode==='duel'?null:mode);
   tutGame=true;paused=true;tourIndex=0;
@@ -352,6 +352,7 @@ function guideCard(title,info,area,opening=false){
   const dialog=$('tut');dialog.classList.add('guide');dialog.hidden=false;
   $('tutstep').textContent=opening?'SPIEL PAUSIERT · '+(tourIndex+1)+' / '+tour.length:'ENTDECKT · SPIEL PAUSIERT';
   $('tuttitle').textContent=title;$('tuttext').textContent=info;
+  $('tutdrive').hidden=!opening||tourIndex===tour.length-1;
   $('tutback').hidden=!opening||tourIndex===0;
   $('tutnext').textContent=opening&&tourIndex<tour.length-1?'Weiter':'Weiter spielen';
   $('tutcancel').textContent='Tutorial beenden';
@@ -360,7 +361,7 @@ function guideCard(title,info,area,opening=false){
 function showTutorialPage(){guideCard(...tour[tourIndex],true)}
 function guideView(p,w,h,cx,cy,z,mx,my,mw,mh){
   const dialog=$('tut'),card=$('tutbox');
-  if(!paused&&!(p.dead>0)&&!(S.ex&&S.ex.pz)&&!pic&&S.over<0)discover(p,w,h,cx,cy,z,mx,my,mh);
+  if(!paused&&time>=guideAfter&&!(p.dead>0)&&!(S.ex&&S.ex.pz)&&!pic&&S.over<0)discover(p,w,h,cx,cy,z,mx,my,mh);
   if(!focusArea||dialog.hidden)return;
   const bounds=cv.getBoundingClientRect(),u=bounds.width/w;
   let rect=focusArea;
@@ -430,9 +431,15 @@ function closeGuide(){
   delete $('tut').dataset.pos;focusArea=null;tutFlash=false;
 }
 function tutorialAdvance(){
-  if(performance.now()<readyAt)return;
+  if(performance.now()<readyAt&&document.activeElement!==$('tutnext'))return;
   if(tourIndex<tour.length-1){tourIndex++;showTutorialPage();return}
-  closeGuide();paused=false;
+  resumeDriving();
+}
+function resumeDriving(){
+  $('tutdrive').hidden=true;
+  tourIndex=tour.length;
+  closeGuide();clearSticks();guideAfter=time+3;paused=false;idle=false;
+  $('menu').hidden=true;audio();
 }
 function tutorialCancel(){
   closeGuide();tutGame=false;menu('Tutorial beendet. Wähle einen Spielmodus.');
@@ -901,22 +908,31 @@ function queen(c,dt,end){
 }
 function planEagle(){
   const prey=S.players.filter(p=>!(p.dead>0)&&!inFog(p));if(!prey.length){S.ev.t=18;return}
-  const p=prey[rand(prey.length)],a=Math.random()*TAU;S.ev.cur={k:'adler',i:p.i,x:p.x+Math.cos(a)*360,y:p.y+Math.sin(a)*220,a,phase:'kreis',t:0,u:0};
+  const p=prey[rand(prey.length)],a=Math.random()*TAU;S.ev.cur={k:'adler',i:p.i,x:p.x+Math.cos(a)*360,y:p.y+Math.sin(a)*220,orbit:a,a:Math.atan2(220*Math.cos(a),-360*Math.sin(a)),phase:'kreis',t:0,u:0};
   both('Ein Riesenadler kreist! Nebel macht dich unsichtbar, Ultraschall vertreibt ihn.');snd('troeten');tutorialEvent('eagle');
 }
 function eagle(c,dt,end){
   if(c.phase==='tragen'){
-    const p=S.players[c.i];if(!p||p.dead>0)return end();c.u+=dt;c.x+=Math.cos(c.a)*145*dt;c.y+=Math.sin(c.a)*75*dt;p.x=c.x;p.y=c.y;p.vx=p.vy=0;
+    const p=S.players[c.i];if(!p||p.dead>0)return end();c.u+=dt;c.x+=Math.cos(c.a)*145*dt;c.y+=Math.sin(c.a)*145*dt;p.x=c.x+c.gripX;p.y=c.y+c.gripY;p.vx=p.vy=0;
     if(c.u>1.3){p.eagle=0;p.hp=0;p.fell=0;say(p,'Der Riesenadler trägt dich fort. Respawn!');perish(p,-1);const q=S.players[1-p.i];if(q)say(q,`Der Riesenadler hat ${S.ex?'deinen Mitspieler':'deinen Gegner'} weggetragen`);return end()}return;
   }
-  let p=S.players[c.i];if(!p||p.dead>0||inFog(p)){p=S.players.find(q=>!(q.dead>0)&&!inFog(q));if(!p){if((c.wait=(c.wait||0)+dt)>7)end();return}c.i=p.i;c.phase='kreis';c.t=0}
+  const p=S.players[c.i];
+  if(!p||p.dead>0||inFog(p)||p.cave)return end();
+  c.t+=dt;
   if(c.phase==='kreis'){
-    c.t+=dt;const orbit=c.a+dt*.48,ox=p.x+Math.cos(orbit)*360,oy=p.y+Math.sin(orbit)*220;c.a=Math.atan2(Math.cos(orbit)*220,-Math.sin(orbit)*360)-Math.PI/2;c.x=ox;c.y=oy;
-    if(c.t>=4){c.phase='sturz';c.t=0;c.a=Math.atan2(p.y-c.y,p.x-c.x)-Math.PI/2;say(p,'Der Riesenadler stürzt auf dich! Nebel oder Ultraschall!')}
-  }else if(c.phase==='sturz'){
-    c.t+=dt;const dx=p.x-c.x,dy=p.y-c.y,d=Math.hypot(dx,dy);c.a=Math.atan2(dy,dx)-Math.PI/2;if(d){const step=Math.min(d,420*dt);c.x+=dx/d*step;c.y+=dy/d*step}
-    if(d<48){c.phase='tragen';c.u=0;p.eagle=1;p.vx=p.vy=0;say(p,'Der Riesenadler hat dich gepackt!');snd('troeten')}
-    else if(c.t>2.2){c.phase='kreis';c.t=0;say(p,'Du bist dem Riesenadler entkommen.')}
+    c.orbit+=dt*.64;
+    const x=p.x+Math.cos(c.orbit)*360,y=p.y+Math.sin(c.orbit)*220;
+    c.a=Math.atan2(y-c.y,x-c.x);c.x=x;c.y=y;
+    if(c.t>=4){c.phase='sturz';c.t=0;say(p,'Der Riesenadler stürzt auf dich! Nebel oder Ultraschall!')}
+  }else{
+    const d=dist(p,c);
+    c.a=turnTo(c.a,Math.atan2(p.y-c.y,p.x-c.x),dt*6);
+    const step=Math.min(d,dt*(180+240*clamp(c.t/.5,0,1)));
+    c.x+=Math.cos(c.a)*step;c.y+=Math.sin(c.a)*step;
+    if(dist(p,c)<9){
+      c.phase='tragen';c.u=0;c.carry=p.i;c.gripX=p.x-c.x;c.gripY=p.y-c.y;
+      p.eagle=1;p.vx=p.vy=0;say(p,'Der Riesenadler hat dich gepackt!');snd('troeten');
+    }else if(c.t>2.2){say(p,'Du bist dem Riesenadler entkommen.');return end()}
   }
 }
 // Lage im Lawinenfeld: Felder in Fallrichtung und quer dazu
@@ -2814,7 +2830,16 @@ function eventBelow(c,near){
   }
 }
 function mammothMark(x,y,k=1){
-  g.save();g.translate(x,y);g.scale(k,k);g.fillStyle='#9a6749';g.beginPath();g.ellipse(0,1,5,7,0,0,TAU);g.fill();g.beginPath();g.ellipse(0,-5,4.7,4.5,0,0,TAU);g.fill();g.fillStyle='#d2a35a';g.beginPath();g.moveTo(-2.2,-7);g.quadraticCurveTo(-7,-12,-8,-7);g.quadraticCurveTo(-6,-3,-3,-3);g.moveTo(2.2,-7);g.quadraticCurveTo(7,-12,8,-7);g.quadraticCurveTo(6,-3,3,-3);g.fill();g.fillStyle='#fff4d7';g.beginPath();g.moveTo(-3,-6);g.quadraticCurveTo(-8,-9,-7,-4);g.lineTo(-3,-2);g.moveTo(3,-6);g.quadraticCurveTo(8,-9,7,-4);g.lineTo(3,-2);g.fill();g.strokeStyle='#573620';g.lineWidth=1.5;g.beginPath();g.moveTo(-3,4);g.lineTo(-3,8);g.moveTo(3,4);g.lineTo(3,8);g.stroke();g.fillStyle='#17212b';g.beginPath();g.arc(-1.6,-6,.65,0,TAU);g.arc(1.6,-6,.65,0,TAU);g.fill();g.restore();
+  g.save();g.translate(x,y);g.scale(k,k);g.lineCap='round';
+  circ(0,0,22,'#ffb55a');circ(0,0,20,'#142537');
+  for(const d of [-1,1]){
+    circ(10*d,-4,6.6,'#995332');circ(10*d,-4,4.4,'#db9060');
+    g.fillStyle='#ffefd0';g.beginPath();g.moveTo(5*d,2);g.bezierCurveTo(8*d,15,19*d,11,17*d,1);g.quadraticCurveTo(14*d,11,9*d,1);g.fill();
+  }
+  circ(0,-4,10,'#c27a42');
+  poly([[-10,-7],[-6,-14],[-4,-12],[0,-16],[3,-12],[6,-14],[10,-7],[4,-9],[1,-6],[-3,-9]],'#f5b86b');
+  for(const d of [-1,1]){circ(d*5,-3,2.1,'#241a18');circ(d*5-.5,-3.6,.65,'white')}
+  g.strokeStyle='#d99554';g.lineWidth=5;g.beginPath();g.moveTo(0,1);g.bezierCurveTo(0,9,-3,17,5,14);g.stroke();g.restore();
 }
 function mammoth(m){
   const q=time*13+m.i*1.7,k=[1.12,.95,1,.8,1.04,.9,.72][m.i];g.save();g.translate(m.x,m.y);
@@ -2829,10 +2854,46 @@ function mammoth(m){
   g.lineCap='butt';g.restore();
 }
 function giantEagle(c){
-  g.save();g.translate(c.x,c.y-48+Math.sin(time*3)*3);g.rotate(c.a||0);const cycle=(time%3.8+3.8)%3.8,flap=cycle<.72?Math.sin(cycle/.72*Math.PI)*.42:Math.sin((cycle-.72)/3.08*Math.PI)*.025;
-  // Breite, braune Flügel mit klarer Federkante; Ansicht senkrecht von oben.
-  for(const side of[-1,1]){g.save();g.scale(side,1);g.rotate(-flap);g.fillStyle='#3b2417';g.beginPath();g.moveTo(-9,0);g.quadraticCurveTo(-43,-14,-69,-42);g.quadraticCurveTo(-105,-73,-151,-69);g.lineTo(-137,-50);g.lineTo(-164,-55);g.lineTo(-145,-34);g.lineTo(-171,-34);g.lineTo(-143,-14);g.lineTo(-164,-5);g.lineTo(-125,5);g.quadraticCurveTo(-75,17,-20,13);g.closePath();g.fill();g.fillStyle='#744629';g.beginPath();g.moveTo(-16,1);g.quadraticCurveTo(-54,-16,-78,-39);g.quadraticCurveTo(-108,-60,-143,-57);g.lineTo(-126,-39);g.lineTo(-151,-35);g.lineTo(-128,-21);g.lineTo(-146,-9);g.lineTo(-117,-7);g.quadraticCurveTo(-69,8,-16,10);g.closePath();g.fill();g.strokeStyle='#a87543';g.lineWidth=3;for(let i=0;i<5;i++){const x=-57-i*17,y=-18-i*5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-25,y-24,x-47,y-27);g.stroke()}g.restore()}
-  g.fillStyle='#2d1c14';g.beginPath();g.ellipse(0,1,18,34,0,0,TAU);g.fill();g.fillStyle='#57351f';g.beginPath();g.ellipse(0,1,13,31,0,0,TAU);g.fill();g.beginPath();g.ellipse(0,-29,12,11,0,0,TAU);g.fill();g.beginPath();g.moveTo(-6,-36);g.lineTo(0,-45);g.lineTo(6,-36);g.closePath();g.fill();poly([[-3,-37],[0,-45],[4,-37]],'#ddb35c');circ(5,-30,1.7,'#ffd64d');g.fillStyle='#4a2a19';g.beginPath();g.moveTo(-10,30);g.lineTo(0,48);g.lineTo(10,30);g.closePath();g.fill();for(const x of[-5,0,5]){g.strokeStyle='#d2a35a';g.lineWidth=2;g.beginPath();g.moveTo(x,24);g.lineTo(x,32);g.stroke()}g.restore();
+  const carry=c.phase==='tragen',dive=c.phase==='sturz';
+  const height=dive?clamp(dist(c,S.players[c.i])/190,0,1):carry?0:1;
+  const t=carry?c.u:time%4.5,beat=carry?2.3:1.55;
+  const cycle=t*beat,stroke=cycle<2||carry?Math.sin(Math.PI*cycle)**2:0;
+  const fold=dive?.55*height:.26*stroke;
+  const oval=(x,y,w,h,color,angle=0)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,angle,0,TAU);g.fill()};
+  g.save();g.translate(c.x,c.y-48*height);g.rotate(c.a+Math.PI/2);
+  g.translate(0,-16*(1-height));g.lineCap='round';
+  // Steuerfedern, Schulter und gefächerte Handschwingen
+  for(let i=-4;i<=4;i++)oval(i*2.7,34,4,21-Math.abs(i),i%2?'#533223':'#39221e',-i*.09);
+  for(const side of [-1,1]){
+    g.save();g.scale(side*(1-fold),1);g.rotate(fold*.74);
+    g.fillStyle='#41251b';g.beginPath();g.moveTo(5,-16);
+    g.bezierCurveTo(39,-24,57,-38,103,-29);g.lineTo(120,1);
+    g.quadraticCurveTo(74,27,6,16);g.fill();
+    for(let i=0;i<10;i++){
+      const x=19+i*7.6,y=4-10*(i/10)**2;
+      oval(x,y,6,19+i*.55,i%2?'#603a27':'#70442a',.19+i*.026);
+    }
+    for(let i=7;i>=0;i--){
+      const x=92-i*1.7,y=-25+i*4.4,len=47+13*Math.sin(i*.65)-i*1.6;
+      g.save();g.translate(x,y);g.rotate(-.27+i*.115+stroke*.16);
+      g.fillStyle=i%2?'#36231e':'#493026';g.beginPath();g.moveTo(-9,-7);
+      g.bezierCurveTo(13,-9,len-8,-2,len,-6);g.quadraticCurveTo(len-6,9,-9,9);g.fill();
+      g.strokeStyle='#86583b';g.lineWidth=1;g.beginPath();g.moveTo(0,0);g.lineTo(len*.77,0);g.stroke();g.restore();
+    }
+    oval(56,-15,51,13,'#86512f',-.17);
+    for(let i=0;i<10;i++)oval(17+i*8,-6-i*.94,5,12,i%2?'#99623a':'#ab7547',.47);
+    oval(41,-15,36,7,'#bf8751',-.24);g.restore();
+    if(height<.6){
+      g.strokeStyle='#e99c2a';g.lineWidth=4;g.beginPath();g.moveTo(side*7,6);g.lineTo(side*14,17);g.stroke();
+      for(const j of [-1,0,1]){g.lineWidth=2;g.beginPath();g.moveTo(side*14,17);g.quadraticCurveTo(side*16+j*4,11,side*12+j*4,9);g.stroke()}
+    }
+  }
+  oval(0,0,16,32,'#40251b');oval(0,-5,13,25,'#73432a');
+  for(let i=-2;i<=2;i++)oval(i*4,-9,3,14-Math.abs(i)*2,'#95603a',i*.11);
+  oval(0,-26,13,17,'#d7c6a6');oval(0,-30,11,13,'#fff6dc');
+  poly([[-5,-38],[0,-48],[3,-46],[5,-38]],'#efa729');
+  for(const d of [-1,1]){oval(d*7,-35,2.4,1.6,'#251a14',d*-.45);circ(d*7,-35,.8,'#ffc237')}
+  g.restore();
 }
 // Schräg von oben gesehen: Das Kleid ist ein weiter Kegel, dessen Falten vom Hals zum Saum laufen
 function iceQueen(c){
@@ -3210,7 +3271,7 @@ function view(p,vx,vw,vh,near0){
   const foe=S.players[1-p.i];
   if(foe&&S.cores.some(c=>c.by===foe.i)&&dist(p,foe)>200&&S.storm.k<.5&&!inFog(foe)){const a=Math.atan2(foe.y-p.y,foe.x-p.x),R=Math.min(vw,vh)*.33;g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);loot(S.cores.find(c=>c.by===foe.i),0,S.goal===1?12:0,8);g.rotate(a);poly([[34,0],[18,-10],[18,10]],'#0d6e5c');g.restore()}
   const ec=S.ev.cur,es=ec&&(ec.k==='drop'?ec:ec.k==='konvoi'?S.patrols.filter(e=>e.tr).sort((a,b)=>dist(a,p)-dist(b,p))[0]:ec.k==='mammut'&&ec.l&&ec.t<=0&&dist(p,herdAt(ec,ec.s))<900?herdAt(ec,ec.s):null);
-  if(es&&!(p.dead>0)&&dist(p,es)>260){const a=Math.atan2(es.y-p.y,es.x-p.x),R=Math.min(vw,vh)*.33,q=ec.k==='drop'?'#ff8a3d':'#ff5a4a';g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,13,'#17212b');if(ec.k==='drop'){box(-7,-6,14,12,q);box(-1.5,-6,3,12,'#8a4f16')}else if(ec.k==='mammut'){mammothMark(0,0,1.02)}else{box(-8,-5,10,10,q);box(3,-4,5,8,'#ffd9a0')}g.rotate(a);poly([[27,0],[16,-8],[16,8]],q);g.restore()}
+  if(es&&!(p.dead>0)&&dist(p,es)>260){const a=Math.atan2(es.y-p.y,es.x-p.x),R=Math.min(vw,vh)*.33,q=ec.k==='drop'?'#ff8a3d':'#ff5a4a';g.save();g.translate(vx+vw/2+Math.cos(a)*R,vh/2+Math.sin(a)*R);circ(0,0,13,'#17212b');if(ec.k==='drop'){box(-7,-6,14,12,q);box(-1.5,-6,3,12,'#8a4f16')}else if(ec.k==='mammut'){mammothMark(0,0);g.rotate(a);g.translate(10,0);g.rotate(-a)}else{box(-8,-5,10,10,q);box(3,-4,5,8,'#ffd9a0')}g.rotate(a);poly([[27,0],[16,-8],[16,8]],q);g.restore()}
   const rh=radioBox(vx,vw,vh,mx,my+H*ms);
   const msg=p.dead>0?(p.fell===2?'Von Mammuts überrannt':p.fell===3?'Vom Urzeit-Hai verschlungen':p.fell===4?'Erfroren: Kälte hat deine Lebenspunkte aufgebraucht':p.fell?'In die Spalte gestürzt':S.ex?'Unterkühlt':'Zerstört')+(S.ex?'. Das Rettungsteam bringt dich heim: ':'. Neustart in ')+Math.ceil(p.dead):p.noteT>0?p.note:'';
   if(msg){let f=17,w;g.textAlign='center';do{g.font=`600 ${f}px system-ui`;w=g.measureText(msg).width}while(w>vw-44&&--f>10);
@@ -3259,7 +3320,7 @@ function setGoal(i){aim=GOALS[i]||i===3?i:0;[...$('ziel').querySelectorAll('butt
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
-$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutback').onclick=()=>{if(focusArea&&tourIndex>0){tourIndex--;showTutorialPage()}};$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
+$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutback').onclick=()=>{if(focusArea&&tourIndex>0){tourIndex--;showTutorialPage()}};$('tutdrive').onclick=resumeDriving;$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
 let last=0,acc=0,was=[];
 /* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
    auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */

@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.17
+
+- „Jetzt fahren“ startet die Fahrt direkt aus der Einführung. Nach Hinweisen bleiben drei Sekunden zum Fahren vor der nächsten automatischen Objektpause.
+- Neuer Adler mit gefächerten Schwingen, korrigierter Flugrichtung und Griff bei Kontakt. Größeres Mammutsymbol mit Rüssel und Stoßzähnen.
+
 ## v0.2.16
 
 - Im Titelbild feuert der Panzer wieder mit Mündungsfeuer, Rückstoß und Leuchtspur. Die Satellitenschüssel des Forschungsfahrzeugs schwenkt langsam hin und her.

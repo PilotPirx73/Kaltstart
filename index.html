@@ -3,7 +3,7 @@
 <title>Kaltstart</title>
 <meta name="description" content="Fahre Panzerduelle oder erkunde im Forschungsfahrzeug das Eis. Löse das Rätsel der acht Stationen und sammle Eisproben. Allein oder zu zweit im Browser.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Kaltstart"><meta property="og:locale" content="de_DE"><meta property="og:title" content="Kaltstart – Panzerduell und Expedition im Eis"><meta property="og:description" content="Fahre Panzerduelle oder erkunde im Forschungsfahrzeug das Eis. Löse das Rätsel der acht Stationen und sammle Eisproben. Allein oder zu zweit im Browser."><meta property="og:url" content="https://pilotpirx73.github.io/Kaltstart/">
-<meta property="og:image" content="https://pilotpirx73.github.io/Kaltstart/vorschau.jpg?v=0.2.38"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Panzer und Forschungsfahrzeug unter dem Nordlicht, dahinter ein Yeti"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://pilotpirx73.github.io/Kaltstart/vorschau.jpg?v=0.2.40"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Panzer und Forschungsfahrzeug unter dem Nordlicht, dahinter ein Yeti"><meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c1826;color:#e8f2f8;font:16px/1.5 "Avenir Next",system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.39</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.40</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -1887,7 +1887,7 @@ const kin=st=>[{x:36,y:34,k:.92,scarf:1},...st.kids.map((_,i)=>({x:[-40,64,-66][
 function smallYeti(m,walk,a){
   const hop=m.kid===undefined||walk?0:Math.abs(Math.sin(time*3.4+m.kid*1.7))*9;g.save();g.translate(m.x,m.y+27-hop);g.scale(m.k,m.k);drawYeti({x:0,y:-27,a,walk});
   if(m.scarf){g.strokeStyle='#17212b';g.lineWidth=8;g.beginPath();g.moveTo(-9,-47);g.quadraticCurveTo(2,-41,13,-47);g.stroke();g.strokeStyle='#d8362b';g.lineWidth=5;g.stroke();box(7,-46,5,14,'#d8362b')}
-  else{const c=['#ff9a3d','#5fb4ff','#f07cc4'][m.kid],f=Math.cos(a)<0?-1:1;poly([[-9*f,-68],[2*f,-82],[13*f,-68]],'#17212b');poly([[-6*f,-69],[2*f,-79],[10*f,-69]],c);circ(2*f,-82,3.6,'#fff')}
+  else{const c=['#ff9a3d','#5fb4ff','#f07cc4'][m.kid],f=Math.cos(a)<0?-1:1;g.save();g.translate(0,-5);poly([[-9*f,-68],[2*f,-82],[13*f,-68]],'#17212b');poly([[-6*f,-69],[2*f,-79],[10*f,-69]],c);circ(2*f,-82,3.6,'#fff');g.restore()}
   g.restore();
 }
 function familyAt(q){
@@ -2236,8 +2236,9 @@ function yetiGrief(w,h){
     poly(pts,c);
   }
   function face(id){
-    for(const d of [-1,1])poly([[d*9,-9],[d*19,-24],[d*16,-4]],'#ebcf99');
-    coat(0,0,20,19,fur);oval(0,1,14,12,'#4a607b');coat(0,13,14,8,light);
+    g.save();g.scale(1.9,1.9);yetiHorns();yetiHeadFur();g.restore();
+    oval(0,1,13.5,11,'#4a607b');
+    poly([[-14,6],[-8,10],[-4,8],[0,11],[5,8],[9,10],[14,6],[12,17],[6,16],[3,21],[0,18],[-5,21],[-9,16],[-13,17]],light);
     for(const d of [-1,1]){
       const x=d*6;
       arc(x-4,-3,x,1,x+4,-3,ink,2.4);
@@ -2261,7 +2262,7 @@ function yetiGrief(w,h){
     for(const d of [-1,1]){arc(d*20,-39,d*32,-15,d*9,-27,shade,13);circ(d*9,-27,5,ink)}
     arc(-17,-46,0,-38,17,-46,color,8);
     g.translate(0,-59);face(id);
-    if(id>1){oval(0,-17,17,10,color);arc(-17,-13,0,-16,17,-13,light,5);circ(3,-28,5,light)}
+    if(id>1){oval(0,-23,14,9,color);arc(-14,-19,0,-22,14,-19,light,4.5);circ(3,-33,4.5,light)}
     g.restore();
   }
   // Rückenlage mit ruhenden Armen und nach oben gerichteten Füßen.
@@ -2333,7 +2334,7 @@ function titlePic(w,h,t){
   for(let j=0;j<4;j++){const y=gy*(.2+j*.15),n=26,x0=i=>i/n*(X*2+40)-30,f=i=>Math.sin(i*.42+t*.35+j*2)*16+Math.sin(i*.19-t*.22+j)*14;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(x0(i),y+f(i));for(let i=n;i>=0;i--)g.lineTo(x0(i)+10,y-86+f(i)*.8);
     q=g.createLinearGradient(0,y-105,0,y+30);const c=j%2?'176,124,255':'77,255,207';q.addColorStop(0,`rgba(${c},0)`);q.addColorStop(.85,`rgba(${c},.34)`);q.addColorStop(1,`rgba(${c},.05)`);g.fillStyle=q;g.fill()}
   const word='KALTSTART',Y=clamp(gy*.21,42,top*.2);let f=88;const font=()=>g.font=`900 ${f}px "Avenir Next","Arial Black",system-ui,sans-serif`;font();f*=Math.min(1,Math.min(X*2-34,400)/g.measureText(word).width);
-  const b=Y+f*.36,ys=clamp((gy-b-f*.62-4)/50,2.1,5);glow(X,b-f*.3,f*3,'6,15,34',.6);
+  const b=Y+f*.36,ys=clamp((gy-b-f*.62-4)/55,2.1,5);glow(X,b-f*.3,f*3,'6,15,34',.6);
   g.translate(X,gy);
   for(let l=0;l<2;l++)for(let i=-12;i<=12;i++){const d=l?70:96,x=i*d+hash(i+20,4+l*3)*34,m=(l?44:92)+hash(i+20,5+l*3)*(l?34:62)*(l?1:Math.min(1,.35+Math.abs(x)/260)),b=d*.92;
     poly([[x-b,4],[x,-m],[x+b,4]],l?'#234a68':'#2b6078');poly([[x,-m],[x+b,4],[x+b*.2,4]],l?'#183852':'#235168');poly([[x-b*.3,-m*.7],[x,-m],[x+b*.3,-m*.7],[x+b*.11,-m*.6],[x-b*.05,-m*.72],[x-b*.16,-m*.6]],l?'#e4f4f7':'#b9dfe2')}
@@ -3307,7 +3308,79 @@ function ammoDepot(d,full){
   g.fillStyle='#f8fcfe';g.beginPath();g.ellipse(-14,-21,13,3.6,0,0,TAU);g.ellipse(12,-22,15,4,0,0,TAU);g.fill();
   const on=Math.sin(time*5)>0;for(const x of[-26,26]){if(on)glow(x,-23,14,'255,205,70',.6*sheen());circ(x,-23,3.4,on?'#fff0b0':'#8a6a1c')}g.restore();
 }
-/* Yeti: zottelig, blaugrau, mit Moosbart und kurzen Stummelhörnern */
+/* Leicht nach innen gebogene, quer gerillte Hörner. Die Farbfelder und Rillen
+   bleiben auch bei kleiner Darstellung klar; keine Verläufe. */
+function yetiHorns(){
+  for(const k of [-1,1]){
+    g.save();g.scale(k,1);
+    g.beginPath();g.moveTo(6.2,-7.2);
+    g.bezierCurveTo(10.2,-7.8,12.0,-10.3,12.3,-13);
+    g.bezierCurveTo(12.55,-15.6,12.15,-17.1,10.6,-18.5);
+    g.bezierCurveTo(10.9,-16.7,10.6,-14.7,9.5,-13.2);
+    g.bezierCurveTo(8.7,-11.9,7.3,-11.1,5.7,-10.7);
+    g.closePath();g.fillStyle='#dbc39a';g.fill();g.clip();
+    poly([[4.8,-7],[10.5,-8.2],[13,-12.4],[12.35,-16.5],[10.6,-18.5],[11.3,-15.8],[11.1,-12.8],[9.6,-10.7],[6.6,-9.1]],'#b39a74');
+    poly([[5.1,-10.6],[8.6,-12.1],[9.6,-14.1],[10.6,-16.3],[10.6,-18.5],[11.5,-16.7],[11.5,-15],[10.7,-13.2],[9.4,-11.5],[6.9,-9.8]],'#f0dcb5');
+    const rings=[
+      [5.4,-9.9,8.3,-8.2,11.3,-9.8],
+      [7.6,-12.3,10.2,-10.8,12.5,-11.5],
+      [9.25,-14.6,11.1,-13.3,12.7,-13.5],
+      [9.6,-16.5,11.2,-15.6,12.6,-15.7],
+      [10,-17.9,10.8,-17.1,12,-17.2]
+    ];
+    g.lineCap='round';g.strokeStyle='#917a58';
+    rings.forEach(([x,y,a,b,u,v],i)=>{
+      g.lineWidth=.68-i*.07;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(a,b,u,v);g.stroke();
+    });
+    g.restore();
+  }
+}
+/* Die Kopfsilhouette verjüngt sich zur zottigen, hohen Stirn. Statt
+   Lichtverläufen gibt es wenige feste, kühlblaue Facetten. */
+function yetiHeadFur(){
+  g.save();
+  poly([
+    [-9.2,-.8],[-10.3,-2.5],[-8.9,-2.1],[-8.8,-5.7],[-7.8,-5.1],
+    [-7.3,-8.8],[-5.9,-8.2],[-5.1,-11.7],[-3.8,-10.6],[-2.6,-13.7],
+    [-1.4,-12.4],[.2,-16.2],[1.9,-13.0],[2.6,-14.4],[3.9,-11.7],
+    [5.1,-12.1],[6.3,-9.1],[7.4,-9.8],[8.2,-6.3],[9.1,-6.8],
+    [9.3,-3],[10.1,-3.4],[9.3,.7],[10.6,1.9],[9,1.5],
+    [10.2,5.6],[8.5,4.7],[9.2,8.4],[7.5,7.8],[4,11],[4.1,10],
+    [.2,11.6],[.6,10.4],[-4.8,8.1],[-4.2,9.1],[-8,4.8],[-9,6.1],
+    [-9.7,4.3],[-9,1.8],[-10.4,2.7]
+  ],'#91b0cb');
+  g.clip();
+  // Seitliches Fell und der breite Ansatz des Bartes.
+  poly([[-8.8,-6.5],[-6.2,-10],[-3.7,-10.8],[-2,-13.9],[.2,-16.2],
+    [4.1,-11.4],[7.5,-9.7],[8.6,-5.1],[7.6,-2.4],[8.8,2.1],
+    [7.5,2.3],[8.2,5.8],[6.7,5.2],[7.1,8.8],[4.2,10.5],[3.4,9.7],
+    [.2,11.6],[-1.1,9],[-4.2,9],[-3.5,7.1],[-6.4,7],[-5.6,4.1],
+    [-8,5.2],[-6.9,1.5],[-8.4,2.4],[-7.5,-1]],'#b5ccdf');
+  // Stufung der hohen Stirn: einzelne größere, klare Fellspitzen.
+  poly([[-6.9,-6.1],[-5.4,-10.0],[-3.5,-10.4],[-2.1,-13.6],[.2,-16.2],
+    [1.6,-12.8],[2.9,-13.6],[4.5,-10.6],[6.3,-9.6],[7,-6.3],
+    [5.6,-7.1],[6.3,-3.6],[4.5,-5.1],[3.2,-2.9],[2.2,-4.9],
+    [.8,-2.7],[-.4,-5.1],[-2.2,-3.8],[-3.3,-6.4],[-5.5,-4.1],[-5.1,-6.9]],'#d0e0ec');
+  poly([[-4.9,-8.2],[-3.2,-11],[-1.2,-13.1],[.2,-16.2],
+    [1.2,-12.7],[2.5,-13.5],[3.8,-11],[3.2,-7.5],[2,-9.2],
+    [1.4,-5.9],[.1,-8.2],[-1.7,-5.6],[-1.9,-8],[-3.5,-6.6],[-3.1,-9.1]],'#e4eef5');
+  // Wangen und Bart: kantige Licht- und Schattenflächen statt weicher Übergänge.
+  poly([[-8.1,-3],[-5.9,-2.8],[-6.3,.5],[-4.8,-.4],[-4.6,2.1],
+    [-3.1,1.4],[-3.2,4.5],[-1.7,3.4],[-2.4,7.7],[-4.2,6.1],
+    [-4.6,8.7],[-6.2,5.6],[-7.7,6.2],[-6.9,2.8],[-8.8,3.7]],'#a1bdd4');
+  poly([[8.1,-4.2],[6.8,-3.0],[7.4,-.2],[6.1,-.8],[6.9,2],
+    [5.9,1.6],[6.9,5.6],[5.3,4.7],[5.5,7.8],[7.4,6.6],[7.0,8.0],
+    [8.8,6.9],[8.0,3.4],[9.2,4.3]],'#a1bdd4');
+  poly([[-4.7,.7],[-3.3,1.8],[-1.4,1.3],[-.7,3.4],[.9,2.1],
+    [2.4,4.0],[3.6,2.4],[5.4,2.8],[6.5,.6],[7.2,3.5],
+    [6,4.9],[6.8,7.3],[5.0,6.4],[5.2,9.2],[3.5,8.5],[2.9,10.5],
+    [1.8,9.2],[.2,11.4],[-.8,9.1],[-2.8,8.9],[-2.5,6.8],[-4.5,7.2],
+    [-4,4.5],[-5.7,5.8]],'#d6e5f0');
+  poly([[-3.3,4.4],[-1.1,4.9],[.1,7],[1.5,5.5],[2.5,8.1],
+    [4.5,5.4],[5.2,7.6],[3.3,9.6],[2.2,8.8],[.8,10.5],[-.2,8.8],[-2,8.3]],'#e4eef5');
+  g.restore();
+}
+/* Yeti: zottelig, blaugrau, hohe Stirn und gebogene Hörner. */
 function drawYeti(y,fallTime=null){
   // aufrecht: lange Beine, schmale Hüfte, breite Schultern, Arme schwingen gegengleich
   // Um die Füße nach hinten kippen, beim Aufprall kurz nachfedern.
@@ -3327,52 +3400,15 @@ function drawYeti(y,fallTime=null){
   arm(-1,'#7f9fbd');leg(-1,'#7f9fbd');leg(1,'#93b1cc');
   fur(0,-1,8.6,8,11,'#6f90b0');fur(0,-10,13.4,10.5,14,'#6f90b0');fur(0,-1.5,7.4,7.4,10,'#a9c4da',.1);fur(0,-10.5,12,9.4,13,'#a9c4da',.1);fur(1.5,-7,7,8.6,10,'#cfe0ed',.2);
   arm(1,'#93b1cc');
-  g.translate(1.5,-25);for(const k of[-1,1])poly([[k*5,-6],[k*10.5,-13],[k*8.5,-3.5]],'#d8c39a');
-  // Eine gemeinsame Fellfläche vom Hinterkopf bis in den Bart.
-  const coat=g.createRadialGradient(2,3,0,2,3,14);
-  coat.addColorStop(0,'#e5f1f8');coat.addColorStop(.51,'#d0e3ef');
-  coat.addColorStop(.8,'#aecbdf');coat.addColorStop(1,'#93b2cd');
-  g.beginPath();g.moveTo(-9.2,-1);
-  g.bezierCurveTo(-9.4,-5.7,-6.8,-8.6,-2.3,-8.9);
-  g.lineTo(-3.3,-9.6);g.quadraticCurveTo(-.5,-9.7,1,-8.9);
-  g.lineTo(.5,-9.7);g.bezierCurveTo(6,-9.2,9,-6.6,9.3,-2);
-  g.quadraticCurveTo(9.4,.4,10.6,1.9);g.lineTo(9,1.2);
-  g.quadraticCurveTo(9.2,4,10.2,5.6);g.lineTo(8.5,4.7);
-  g.quadraticCurveTo(8.4,7,9.2,8.4);g.lineTo(7.5,7.8);
-  g.quadraticCurveTo(6.7,9.6,4,11);g.lineTo(4.1,10);
-  g.quadraticCurveTo(2.2,11.1,.2,11.6);g.lineTo(.6,10.4);
-  g.quadraticCurveTo(-2.2,10,-4.8,8.1);g.lineTo(-4.2,9.1);
-  g.quadraticCurveTo(-7.3,7.5,-8,4.8);g.lineTo(-9,6.1);
-  g.quadraticCurveTo(-9.7,4.3,-9,1.8);g.lineTo(-10.4,2.7);
-  g.quadraticCurveTo(-9.4,.7,-9.2,-1);g.fillStyle=coat;g.fill();
-  // Weiche Schatten nur in den Augenhöhlen, ohne geschlossenen Gesichtsrand.
+  g.translate(1.5,-25);yetiHorns();yetiHeadFur();
+  // Flächen unter den Brauen verbinden die Augen mit der zottigen Wange.
+  poly([[-4.7,-3.3],[-3.4,-4.8],[-1.9,-4.3],[-.2,-5.1],
+    [1.4,-4.4],[2.5,-3.1],[3.6,-4.7],[5.3,-4.8],[7.3,-3.1],
+    [7.8,-.4],[6.3,1.1],[5,1.8],[3.5,1.3],[2.2,2.4],[.7,1.5],
+    [-1.4,1.3],[-3.5,.4],[-4.2,-1.5]],'#7d9bb6');
   for(const x of [-.2,4.6]){
-    const socket=g.createRadialGradient(x,-1,0,x,-1,3.8);
-    socket.addColorStop(0,'#384b63');socket.addColorStop(.5,'#4c617b');socket.addColorStop(1,'#789ab400');
-    circ(x,-1,3.8,socket);
-  }
-  const tuft=(x,y,w,u,v,color)=>{
-    g.beginPath();g.moveTo(x-w,y);
-    g.quadraticCurveTo(x-.8*w,v-.7,u,v);
-    g.quadraticCurveTo(x+.9*w,v-1,x+w,y);
-    g.quadraticCurveTo(x,y-w*.65,x-w,y);
-    const fade=g.createLinearGradient(x,y,u,v);
-    fade.addColorStop(0,color.slice(0,7)+'00');fade.addColorStop(.82,color);
-    g.fillStyle=fade;g.fill();
-  };
-  const cool='#7099bf42',pale='#f6fdff70';
-  tuft(-6,-5.4,1.6,-8.9,.9,cool);tuft(-5.4,-6,1.5,-8,-.4,pale);
-  tuft(-4.7,-2.8,1.8,-7.7,4.9,cool);tuft(-4.3,-3.3,1.6,-6.9,3.3,pale);
-  tuft(-2.9,.3,1.4,-5.5,6.6,pale);tuft(-2.4,2,1.3,-4.3,7.3,cool);
-  tuft(7,-4.8,1.1,9.4,.5,pale);tuft(7.7,-2,1,9,4,cool);
-  tuft(6.9,.2,1.2,8.1,5.2,pale);
-  tuft(-2.1,-6.5,2.5,-4.8,-1.7,pale);tuft(1,-6.3,2,-1.5,-2.6,pale);
-  tuft(4.4,-6.3,1.9,6.9,-2.2,pale);tuft(1.7,-7.1,1.6,2.1,-2.2,'#d2e5f1');
-  tuft(.4,-8,1.3,2,-4.1,pale);
-  for(const s of [-1,1]){
-    tuft(2.2+s*2.7,1.2,1.2,2.2+s*4.2,4.5,pale);
-    tuft(2.2+s*1.6,2.6,1.4,2.2+s*3.1,5.7,'#f3faff99');
-    tuft(2.2+s*4,4.2,1.4,2.2+s*4.7,8.6,pale);
+    poly([[x-2.5,-2.2],[x-1.6,-3.1],[x-.4,-3.4],[x+1.4,-2.9],[x+2.35,-1.8],
+      [x+2.25,.25],[x+1.2,1.1],[x-.8,.9],[x-2.2,.1]],'#4e6882');
   }
   const b=(time%3.7)<.12?.4:1.9;for(const x of[-.2,4.6]){
     if(down&&fallTime>.42){g.strokeStyle='#182437';g.lineWidth=1.1;g.beginPath();g.moveTo(x-1.6,-1);g.quadraticCurveTo(x,0,x+1.6,-1);g.stroke();continue}

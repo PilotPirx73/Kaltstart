@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.22
+
+- In der Trauerszene hängt die Zunge des Yetis nach unten.
+
 ## v0.2.21
 
 - Vor lokalen Partien zeigt eine Übersicht Spielart, Ziel und Schwierigkeit. Mit „Zurück“ lässt sich die Auswahl ändern.

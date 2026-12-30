@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.16
+
+- Im Titelbild feuert der Panzer wieder mit Mündungsfeuer, Rückstoß und Leuchtspur. Die Satellitenschüssel des Forschungsfahrzeugs schwenkt langsam hin und her.
+
 ## v0.2.15
 
 - Zentrierter Text in der Trauerszene. Der Yeti liegt reglos auf dem Rücken. Hinter ihm weinen seine Frau und die beiden Kinder.

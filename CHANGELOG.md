@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.2.41
+
+- Die geschwungenen Hörner des Yetis sind halb so groß und ihre Ringe folgen der Hornkrümmung; Kopfform und Fellfarben bleiben unverändert.
+
 ## v0.2.40
 
 - Der Yeti hat eine höhere, konisch zulaufende Stirn, flächig gefärbtes Kopffell und leicht nach innen gebogene Hörner mit Rillen. Das Titelbild und die Vorschau zeigen das neue Motiv.

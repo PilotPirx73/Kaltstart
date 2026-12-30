@@ -3,7 +3,7 @@
 <title>Kaltstart</title>
 <meta name="description" content="Fahre Panzerduelle oder erkunde im Forschungsfahrzeug das Eis. Löse das Rätsel der acht Stationen und sammle Eisproben. Allein oder zu zweit im Browser.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Kaltstart"><meta property="og:locale" content="de_DE"><meta property="og:title" content="Kaltstart – Panzerduell und Expedition im Eis"><meta property="og:description" content="Fahre Panzerduelle oder erkunde im Forschungsfahrzeug das Eis. Löse das Rätsel der acht Stationen und sammle Eisproben. Allein oder zu zweit im Browser."><meta property="og:url" content="https://pilotpirx73.github.io/Kaltstart/">
-<meta property="og:image" content="https://pilotpirx73.github.io/Kaltstart/vorschau.jpg?v=0.2.40"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Panzer und Forschungsfahrzeug unter dem Nordlicht, dahinter ein Yeti"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://pilotpirx73.github.io/Kaltstart/vorschau.jpg?v=0.2.41"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Panzer und Forschungsfahrzeug unter dem Nordlicht, dahinter ein Yeti"><meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c1826;color:#e8f2f8;font:16px/1.5 "Avenir Next",system-ui,sans-serif;overflow:hidden}
 canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.40</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.41</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -3310,28 +3310,55 @@ function ammoDepot(d,full){
 }
 /* Leicht nach innen gebogene, quer gerillte Hörner. Die Farbfelder und Rillen
    bleiben auch bei kleiner Darstellung klar; keine Verläufe. */
+const YETI_HORN_OUTER=[
+  [[6.2,-7.2],[10.2,-7.8],[12,-10.3],[12.3,-13]],
+  [[12.3,-13],[12.55,-15.6],[12.15,-17.1],[10.6,-18.5]]
+],YETI_HORN_INNER=[
+  [[5.7,-10.7],[7.3,-11.1],[8.7,-11.9],[9.5,-13.2]],
+  [[9.5,-13.2],[10.6,-14.7],[10.9,-16.7],[10.6,-18.5]]
+];
+// Ringquerschnitte einmal aus denselben Konturen berechnen, die das Horn zeichnen.
+const YETI_HORN_RINGS=(()=>{
+  const edge=(curves,t)=>{
+    const seg=t<1?0:1,u=t-seg,v=1-u,[a,b,c,d]=curves[seg];
+    return [v*v*v*a[0]+3*v*v*u*b[0]+3*v*u*u*c[0]+u*u*u*d[0],
+            v*v*v*a[1]+3*v*v*u*b[1]+3*v*u*u*c[1]+u*u*u*d[1]];
+  };
+  const middle=t=>{const a=edge(YETI_HORN_OUTER,t),b=edge(YETI_HORN_INNER,t);return [(a[0]+b[0])/2,(a[1]+b[1])/2]};
+  const lengths=[0],samples=40;
+  for(let i=1;i<=samples;i++){
+    const a=middle(2*(i-1)/samples),b=middle(2*i/samples);
+    lengths.push(lengths[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1]));
+  }
+  const atFraction=f=>{
+    const target=f*lengths[samples];let n=1;
+    while(n<samples&&lengths[n]<target)n++;
+    return 2*(n-1+(target-lengths[n-1])/(lengths[n]-lengths[n-1]))/samples;
+  };
+  return [.20,.37,.54,.70,.84].map((f,i)=>{
+    const t=atFraction(f),a=edge(YETI_HORN_OUTER,t),b=edge(YETI_HORN_INNER,t),c=middle(t);
+    const before=middle(Math.max(0,t-.02)),after=middle(Math.min(2,t+.02));
+    const dx=after[0]-before[0],dy=after[1]-before[1],d=Math.hypot(dx,dy)||1;
+    const bow=.20*Math.hypot(a[0]-b[0],a[1]-b[1]);
+    return [a,[c[0]+bow*dx/d,c[1]+bow*dy/d],b,.72-i*.065];
+  });
+})();
 function yetiHorns(){
   for(const k of [-1,1]){
     g.save();g.scale(k,1);
-    g.beginPath();g.moveTo(6.2,-7.2);
-    g.bezierCurveTo(10.2,-7.8,12.0,-10.3,12.3,-13);
-    g.bezierCurveTo(12.55,-15.6,12.15,-17.1,10.6,-18.5);
-    g.bezierCurveTo(10.9,-16.7,10.6,-14.7,9.5,-13.2);
-    g.bezierCurveTo(8.7,-11.9,7.3,-11.1,5.7,-10.7);
+    g.translate(6.7,-9.6);g.scale(.5,.5);g.translate(-6.7,9.6);
+    g.beginPath();g.moveTo(...YETI_HORN_OUTER[0][0]);
+    for(const [a,b,c,d] of YETI_HORN_OUTER)g.bezierCurveTo(...b,...c,...d);
+    for(let i=YETI_HORN_INNER.length-1;i>=0;i--){
+      const [a,b,c,d]=YETI_HORN_INNER[i];g.bezierCurveTo(...c,...b,...a);
+    }
     g.closePath();g.fillStyle='#dbc39a';g.fill();g.clip();
     poly([[4.8,-7],[10.5,-8.2],[13,-12.4],[12.35,-16.5],[10.6,-18.5],[11.3,-15.8],[11.1,-12.8],[9.6,-10.7],[6.6,-9.1]],'#b39a74');
     poly([[5.1,-10.6],[8.6,-12.1],[9.6,-14.1],[10.6,-16.3],[10.6,-18.5],[11.5,-16.7],[11.5,-15],[10.7,-13.2],[9.4,-11.5],[6.9,-9.8]],'#f0dcb5');
-    const rings=[
-      [5.4,-9.9,8.3,-8.2,11.3,-9.8],
-      [7.6,-12.3,10.2,-10.8,12.5,-11.5],
-      [9.25,-14.6,11.1,-13.3,12.7,-13.5],
-      [9.6,-16.5,11.2,-15.6,12.6,-15.7],
-      [10,-17.9,10.8,-17.1,12,-17.2]
-    ];
     g.lineCap='round';g.strokeStyle='#917a58';
-    rings.forEach(([x,y,a,b,u,v],i)=>{
-      g.lineWidth=.68-i*.07;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(a,b,u,v);g.stroke();
-    });
+    for(const [a,c,b,w] of YETI_HORN_RINGS){
+      g.lineWidth=w;g.beginPath();g.moveTo(...a);g.quadraticCurveTo(...c,...b);g.stroke();
+    }
     g.restore();
   }
 }

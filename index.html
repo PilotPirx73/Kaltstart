@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #brief button:focus-visible{outline:3px solid white;outline-offset:2px}
 #version{display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:10;pointer-events:none;background:#071727bf;color:#e3eff7;border-radius:4px;padding:3px 6px;font:500 11px/1.3 system-ui}
 body.intro #version,body:has(#menu:not([hidden])) #version{display:block}
-</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.2.41</span><div id="titel"><button id="los">Spielen</button></div>
+</style></head><body class="intro"><canvas id="c"></canvas><span id="version">v0.3.0</span><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
 <button id="nb" aria-label="Notizen" title="Notizen (N)" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2h12v16H4zM7 7h6M7 10h6M7 13h4"/></svg></button>
@@ -184,6 +184,7 @@ const SOUND={
   hai:k=>{for(const[a,f]of[[0,41],[.55,44],[1,41],[1.35,44],[1.62,41]])k.tone(a,f*1.5,.3,.3,'sawtooth',f*1.4,.03);k.hiss(0,1.9,.25,160,'lowpass',1,320,.6)}, // Herzschlag aus der Tiefe
   knacken:k=>{for(let i=0;i<9;i++)k.hiss(i*.11+Math.random()*.05,.05,.3,1500+Math.random()*3000,'bandpass',3);k.tone(0,900,.5,.06,'triangle',160)},
   biss:k=>{k.hiss(0,.9,.7,420,'lowpass',.8,1400,.02);k.tone(0,95,.8,.34,'sawtooth',38);for(const a of[.32,.36])k.hiss(a,.06,.6,1900,'bandpass',1);k.hiss(.5,1.1,.22,2600,'highpass')},
+  beben:k=>{k.hiss(0,1.8,.6,170,'lowpass',.8,80,.15);k.tone(0,48,1.7,.26,'sawtooth',31);for(let i=0;i<4;i++)k.hiss(.2+Math.random()*1.3,.1,.22,500+Math.random()*900,'bandpass',2)},
   klirr:k=>{[2100,2750,3300].forEach((f,i)=>k.tone(i*.04,f,.22,.06,'triangle',f*.8));k.hiss(0,.12,.12,5000,'highpass')},
   verlust:k=>{k.hiss(0,.12,.35,700,'lowpass');[330,277,220].forEach((f,i)=>k.tone(.1+i*.2,f,.32,.13,'triangle',f*.94))},
   falsch:k=>{k.tone(0,196,.18,.12,'triangle',180);k.tone(.16,147,.3,.12,'triangle',135)},
@@ -318,73 +319,105 @@ function goals(dt){
 const person=(x,y)=>({x,y,per:1,look:Math.floor(Math.random()*4),a:0,walk:0});
 function newPlayer(i,b){return{i,x:b.x,y:b.y,a:b.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mines:MINE_MAX,mineRest:0,cd:0,mcd:0,ucd:0,chill:0,ket:0,iso:0,gear:0,gn:0,eq:0,speedBoost:0,dead:0,eagle:0,kills:0,ammo:AMMO,aboard:0,looks:[],fell:0,gw:0,safe:{x:b.x,y:b.y},saved:0,yw:0,load:false,seen:new Uint8Array(W*H),
   note:`Hol ${NEED} Kerne und rette ${CREW} Techniker`,noteT:5,path:null,pt:0,stuck:0,back:0,shake:0,mx:b.x,my:b.y,wave:0,wx:b.x,wy:b.y,blip:null}}
-// Zufälliges, aber aus dem Höhlensaatwert reproduzierbares Labyrinth.
-function makeCave(seed){
-  const cols=12,rows=9,w=Array.from({length:rows*2+1},()=>Array(cols*2+1).fill(1));let s=seed||1;
-  const rnd=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s%n};
-  const seen=new Set(),stack=[[0,0]];w[1][1]=0;seen.add('0,0');
-  while(stack.length){const [x,y]=stack[stack.length-1],opts=[[x+1,y,1,0],[x-1,y,-1,0],[x,y+1,0,1],[x,y-1,0,-1]].filter(([a,b])=>a>=0&&b>=0&&a<cols&&b<rows&&!seen.has(a+','+b));if(!opts.length){stack.pop();continue}const [a,b,dx,dy]=opts[rnd(opts.length)];seen.add(a+','+b);w[y*2+1+dy][x*2+1+dx]=0;w[b*2+1][a*2+1]=0;stack.push([a,b])}
-  // Vom Einstieg aus ist die erste Abzweigung direkt sichtbar.
-  if(!w[1][2])w[1][4]=w[2][3]=0;
-  else w[4][1]=w[3][2]=0;
-  // Zusätzliche Querverbindungen erzeugen Abzweige und Rundwege.
-  for(let y=1;y<w.length-1;y+=2)for(let x=1;x<w[0].length-1;x+=2){
-    if(x+y<5||hash(x+seed,y)>.18)continue;
-    if(x+2<w[0].length&&w[y][x+1])w[y][x+1]=0;
-    else if(y+2<w.length)w[y+1][x]=0;
-  }
-  return w;
+/* Höhle: eine Kette besonderer Räume, aus dem Saatwert reproduzierbar. Räume (kind): 1 gefrorener See, 2 Kristallhalle,
+   3 Bärenlager, 4 altes Lager, 5 Herzkammer, 6 Spalte, die erst das Beben aufreißt. In der Karte heißt 0 frei, 1 Fels, 2 verschüttet. */
+const caveShapes=new Map(),CAVE_FINDS=['loewe','herz','ei'];
+function caveShape(seed){
+  let Q=caveShapes.get(seed);if(Q)return Q;
+  let s=(seed>>>0)||1;const rnd=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return(s>>>8)%n},flip=rnd(2),any=(a,b)=>rnd(2)?a:b;
+  const C=flip?23:36,R=flip?36:23,grid=v=>Array.from({length:R},()=>Array(C).fill(v)),at=(x,y)=>flip?[y,x]:[x,y];
+  const maze=grid(1),kind=grid(0),safe=grid(0),crack=[];
+  const dig=(x,y,k,up)=>{const[a,b]=at(x,y);if(!maze[b][a])return;maze[b][a]=0;kind[b][a]=k;safe[b][a]=up;if(k===6)crack.push([a,b])};
+  const tunnel=(pts,k=0,up=0)=>pts.forEach(([x,y],i)=>{if(!i)return dig(x,y,k,up);let[a,b]=pts[i-1];while(a!==x||b!==y){a+=Math.sign(x-a);b+=Math.sign(y-b);dig(a,b,k,up)}});
+  const room=(x,y,k,up=0)=>{for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)if(Math.abs(i)+Math.abs(j)<4&&!(k===2&&!i&&!j))dig(x+i,y+j,k,up)};
+  const row=()=>4+rnd(3),first=any(2,3),slot={[first]:18,[5-first]:30};
+  room(6,5,1,1);room(18,5,first);room(30,5,5-first);room(30,17,4);room(18,17,5);
+  tunnel([[1,1],[1,9],[6,9],[6,7]],0,1);
+  for(const x of[8,20]){const a=row(),b=row(),m=any(1,9);tunnel([[x+1,a],[x+3,a],[x+3,m],[x+5,m],[x+5,b],[x+7,b]])}
+  {const a=29+rnd(3),b=29+rnd(3),m=any(26,34);tunnel([[a,8],[a,10],[m,10],[m,12],[b,12],[b,14]])}
+  {const a=12+row(),b=12+row(),m=any(13,21);tunnel([[27,a],[25,a],[25,m],[23,m],[23,b],[21,b]])}
+  // drei kurze Abstecher mit je einem Fund
+  const ends=[any(3,9),any(15,21),any(27,33)];tunnel([[6,2],[6,1],[ends[0],1]],0,1);tunnel([[18,8],[18,10],[ends[1],10]]);tunnel([[30,20],[30,21],[ends[2],21]]);
+  // Fluchtweg: wird gegraben, vermessen und dann wieder verschlossen
+  {const a=12+row(),b=12+row(),m=any(13,21);tunnel([[15,a],[13,a],[13,m],[11,m],[11,b],[6,b]],6);Q={gate:at(6,b)}}
+  const spread=from=>{const d=grid(-1),q=[...from];for(const[x,y]of q)d[y][x]=0;for(const[x,y]of q)for(const[a,b]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(maze[b]?.[a]===0&&d[b][a]<0){d[b][a]=d[y][x]+1;q.push([a,b])}return d};
+  const heart=at(18,17),far=spread([heart]),deep=spread([[1,1]]),top=deep[heart[1]][heart[0]],len=far[Q.gate[1]][Q.gate[0]],all=[];
+  for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(!maze[y][x])all.push([x,y]);
+  const out=spread([Q.gate,...all.filter(([x,y])=>safe[y][x])]),cold=grid(0);
+  for(const[x,y]of all)cold[y][x]=kind[y][x]===6?1-.7*far[y][x]/len:Math.min(1,deep[y][x]/top);
+  // Weggeschmolzene Wände erben die Werte des nächsten Gangs
+  for(const[x,y]of all)for(const[a,b]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(b>0&&a>0&&b<R-1&&a<C-1&&far[b][a]<0){far[b][a]=far[y][x]+1;safe[b][a]=safe[y][x];cold[b][a]=cold[y][x];out[b][a]=out[y][x]+1;all.push([a,b])}
+  for(const[x,y]of crack)maze[y][x]=1;
+  const pos=(x,y)=>{const[a,b]=at(x,y);return{x:(a+.5)*T,y:(b+.5)*T}},mid=slot[2],bear=slot[3];
+  Object.assign(Q,{maze,kind,safe,crack,far,out,cold,len,end:Math.max(...far.flat()),top,heart:pos(18,17),stove:pos(30,17),exit:pos(6,flip?Q.gate[0]:Q.gate[1]),start:{x:1.5*T,y:1.5*T},
+    bear:pos(bear,5),bats:[pos(6,5),pos(mid+1,4),pos(1,7)],fish:[pos(5,4),pos(7,6),pos(7,4)],bones:[pos(bear-1,3),pos(bear-2,6),pos(bear+2,4)],tent:pos(32,16),crates:pos(28,18),
+    items:[{...pos(ends[0],1),type:3},{...pos(ends[1],10),type:any(4,1)},{...pos(bear+1,3),type:'heat'},{...pos(ends[2],21),type:5}],find:CAVE_FINDS[(seed>>>3)%3]});
+  caveShapes.set(seed,Q);return Q;
 }
+// big: 0 Fund liegt noch da, 1 Beben läuft, 2 geborgen. by: wer ihn trägt, q: Sekunden seit dem Beben, dig und oven: Fortschritt
 function populateCave(c){
-  const maze=makeCave(c.seed),items=[];
-  // Vom Eingang aus nach Weglänge sortieren, damit auch kurze Ausflüge lohnen.
-  const queue=[[1,1,0]],seen=new Set(['1,1']),rooms=[],steps=new Map();
-  for(const [x,y,n] of queue){
-    steps.set(y*maze[0].length+x,n);
-    if(x%2&&y%2&&x+y>2)rooms.push([x,y]);
-    for(const [i,j] of [[x+1,y],[x,y+1],[x-1,y],[x,y-1]]){
-      const key=i+','+j;
-      if(maze[j]?.[i]===0&&!seen.has(key)){seen.add(key);queue.push([i,j,n+1])}
-    }
+  const seed=c.seed||1,Q=caveShape(seed);
+  return{...c,seed,gen:2,maze:Q.maze.map(l=>[...l]),items:Q.items.map(o=>({...o})),bats:Q.bats.map(o=>({...o})),bear:{...Q.bear},exit:{...Q.exit},big:0,by:-1,q:0,v:0,dig:0,oven:0,seen:[0,0].map(()=>Array(23*36).fill(0))};
+}
+const caveSpot=p=>{const c=S.caves[p.cave-1],x=p.x-CAVE_OFF-p.cave*3000;return{c,Q:caveShape(c.seed),x,cx:Math.floor(x/T),cy:Math.floor(p.y/T)}};
+const caveFront=c=>(c.q-6)*c.v; // sechs Sekunden Vorsprung
+// Bringt die Gänge auf den Stand des Bebens, bei Gastgeber und Gast gleich
+function caveShift(c){
+  const Q=caveShape(c.seed),m=c.maze;
+  if((c.was||0)!==c.big){
+    if(c.big===0)for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(m[y][x]===2||Q.kind[y][x]===6)m[y][x]=Q.maze[y][x];
+    if(c.big>=1&&!c.was)for(const[x,y]of Q.crack)m[y][x]=0;
+    c.was=c.big;
   }
-  const east=!maze[1][2],first=east?[5,1]:[1,5];
-  const place=([x,y])=>({x:(x+.5)*T,y:(y+.5)*T});
-  const free=rooms.filter(([x,y])=>x!==first[0]||y!==first[1]);
-  const loot=[5,'heat',1,3,'heat',4,5,'heat',1,3];
-  loot.forEach((type,i)=>items.push({...place(free[Math.floor(i*(free.length-1)/(loot.length-1))]),type}));
-  const available=free.map(place).filter(v=>!items.some(a=>a.x===v.x&&a.y===v.y));
-  const bats=[place(first),available[30],available[66]];
-  // Nur erreichbare, freie Räume. Eine Sackgasse verhindert versehentliches
-  // Ausfahren auf dem Weg zu einem anderen Raum.
-  const choices=available.filter(v=>!bats.includes(v)&&Math.hypot(v.x/T-1.5,v.y/T-1.5)>=8);
-  const ends=choices.filter(v=>{
-    const i=Math.floor(v.x/T),j=Math.floor(v.y/T);
-    return maze[j][i-1]+maze[j][i+1]+maze[j-1][i]+maze[j+1][i]===3;
+  const f=c.q<0?1e9:c.q>0?caveFront(c):-1;
+  if(f>=0)for(let y=0;y<m.length;y++)for(let x=0;x<m[0].length;x++)if(!m[y][x]&&!Q.safe[y][x]&&Q.far[y][x]<=f)m[y][x]=2;
+}
+// Was die Scheinwerfer erreichen, kommt auf die Karte. Auf Expedition teilt sich das Team eine Karte
+function caveLook(p,R=4.6){
+  if(!p.cave||p.dead>0||!S.caves[p.cave-1])return;const{c,cx,cy}=caveSpot(p),m=c.maze,C=m[0].length,key=cx+cy*C;if(R<5&&p.look0===key+p.cave*9999)return;p.look0=key+p.cave*9999;
+  const s=c.seen[S.ex?0:p.i],r=Math.ceil(R);
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){const d=Math.hypot(x-cx,y-cy);if(d>R||m[y]?.[x]!==0||s[y*C+x])continue;
+    let ok=1;if(R<5)for(let i=1;i<d*3;i++){const u=i/(d*3);if(m[Math.floor(cy+.5+(y-cy)*u)][Math.floor(cx+.5+(x-cx)*u)]){ok=0;break}}if(ok)s[y*C+x]=1}
+}
+const ROOMS=[0,'Der gefrorene See: Hier rutscht dein Fahrzeug','Die Kristallhalle','Das Bärenlager: Halte Abstand, am Rand kommst du vorbei','Ein altes Lager! Halte am Ofen an, dort kannst du dich aufwärmen','Die Herzkammer: Etwas Großes steckt im Eis. Halte an, um es freizulegen'];
+function caveTick(dt){
+  S.caves.forEach((c,i)=>{
+    const l=S.players.filter(p=>p.cave===i+1&&!(p.dead>0));if(!l.length&&!(c.q>0))return;
+    const Q=caveShape(c.seed),slow=p=>Math.hypot(p.vx,p.vy)<28,by=(p,o)=>Math.hypot(caveSpot(p).x-o.x,p.y-o.y);
+    for(const p of l){
+      caveLook(p);const{cx,cy}=caveSpot(p),k=c.maze[cy]?.[cx]===0?Q.kind[cy][cx]:0;
+      if(ROOMS[k]&&!((p.rooms||0)>>k&1)){p.rooms=(p.rooms||0)|1<<k;if(!(c.q>0)&&!(k===5&&c.big))say(p,ROOMS[k])}
+    }
+    const warm=l.filter(p=>by(p,Q.stove)<85&&slow(p));
+    if(c.oven<1&&warm.length){const o=c.oven;c.oven=Math.min(1,o+dt/1.6);if(Math.floor(o*6)!==Math.floor(c.oven*6))snd('crank',Math.floor(c.oven*6));
+      if(c.oven>=1){snd('strom');if(S.ex){record('lager');snd('seite')}for(const p of l)say(p,S.ex?'Der Ofen brennt. Im Tagebuch: Das Lager unter dem Eis':'Der Ofen brennt. Hier wärmst du dich auf')}}
+    if(c.big===0){
+      const n=l.filter(p=>by(p,Q.heart)<88&&slow(p));
+      if(n.length){const o=c.dig;c.dig+=n.length*dt/4;if(Math.floor(o*8)!==Math.floor(c.dig*8))snd('chip',Math.floor(c.dig*8));
+        if(c.dig>=1){Object.assign(c,{dig:1,big:1,by:n[0].i,q:.01,v:Q.len/[31,26,22][LEVELS.indexOf(L)],bear:null});snd('knacken');snd('beben');caveShift(c);for(const p of l)say(p,'Die Höhle stürzt ein! Folge dem Pfeil nach draußen!')}}
+    }
+    if(!(c.q>0))return;
+    const old=c.q;c.q+=dt;caveShift(c);const f=caveFront(c);if(Math.floor(old/1.9)!==Math.floor(c.q/1.9))snd('beben');
+    for(const p of l){p.shake=Math.max(p.shake,3);const{cx,cy}=caveSpot(p);if(c.maze[cy]?.[cx]===2){p.hp=0;p.fell=7;snd('boom');perish(p,-1)}}
+    const p=S.players[c.by];
+    if(p&&p.dead>0)c.by=-1;
+    else if(p&&c.big===1&&(p.cave!==i+1||(q=>Q.safe[q.cy][q.cx])(caveSpot(p))))caveWin(c,Q,p);
+    // Sobald niemand mehr unten ist, kommt der Berg zur Ruhe
+    if(f<Q.end&&S.players.some(p=>p.cave===i+1&&!(p.dead>0)&&(q=>!Q.safe[q.cy][q.cx])(caveSpot(p))))return;
+    if(c.big===2){c.q=-1;caveShift(c)}
+    else{Object.assign(c,{big:0,by:-1,q:0,dig:0,bear:{...Q.bear}});caveShift(c);for(const p of S.players)say(p,'Der Fund blieb in der Tiefe. Die Höhle ist wieder begehbar')}
   });
-  const distance=v=>steps.get(Math.floor(v.y/T)*maze[0].length+Math.floor(v.x/T));
-  const short=ends.filter(v=>distance(v)<=34);
-  // Bei langen Stichgängen nur Räume wählen, die man auch umfahren kann.
-  function bypass(v,gate){
-    const skip=Math.floor(v.y/T)*maze[0].length+Math.floor(v.x/T);
-    const path=[[1,1]],visited=new Set([maze[0].length+1]);
-    for(const [x,y] of path)for(const [i,j] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
-      const key=j*maze[0].length+i;
-      if(!maze[j][i]&&key!==skip&&key!==gate&&!visited.has(key)){visited.add(key);path.push([i,j])}
-    }
-    return visited.size===steps.size-(gate?2:1);
-  }
-  if(!short.length)for(const v of choices){
-    if(distance(v)>34)break;
-    if(bypass(v))short.push(v);
-  }
-  const exit=short.length?short[Math.floor(short.length*.6)]:ends[0]||choices[0];
-  // Der Bär darf den einzigen Weg zum Ausgang oder zu Funden nie versperren.
-  const bear=ends.find(v=>v!==exit)||available.find(v=>{
-    if(v===exit||bats.includes(v))return false;
-    const i=Math.floor(v.x/T),j=Math.floor(v.y/T);
-    return maze[j][i-1]+maze[j][i+1]+maze[j-1][i]+maze[j+1][i]===3;
-  })||choices.find(v=>v!==exit&&bypass(v,Math.floor(exit.y/T)*maze[0].length+Math.floor(exit.x/T)));
-  return {...c,maze,items,bats,bear,exit};
+}
+function caveWin(c,Q,p){
+  c.big=2;c.by=-1;p.hp=p.heat=100;snd('fund');
+  if(S.ex){record(Q.find);tell('Fund geborgen! Ins Tagebuch: '+titleOf(Q.find))}
+  else{Object.assign(p,{ammo:AMMO,mines:MINE_MAX,boost:BOOST});snd('full');say(p,'Fund geborgen: alles voll und Stahlgranaten!')}
+}
+// Je tiefer, desto kälter. Am brennenden Ofen wird es warm
+function caveCold(p,dt){
+  const{c,Q,x,cx,cy}=caveSpot(p);
+  if(c.oven>=1&&!(c.q>0)&&Math.hypot(x-Q.stove.x,p.y-Q.stove.y)<150){p.heat=Math.min(100,p.heat+26*dt);p.hp=Math.min(100,p.hp+8*dt);return}
+  p.heat=Math.max(0,p.heat-(.5+1.9*(Q.cold[cy]?.[cx]||0))*L.cold*(p.chill>0?3.5:1)*(p.iso?.5:1)*dt);
 }
 function animalOrder(){
   return S.ex?.orders?.find(o=>o.k==='tiere');
@@ -404,7 +437,7 @@ function netAction(p){
   if(!b)return say(p,'Näher heranfahren und die Fledermaus ins Blickfeld bringen.');
   b.caught=true;p.netTime=.55;p.netHigh=true;p.batTime=0;
   snd('kit');advance('tiere');
-  tell('Fledermaus erfasst und freigelassen. Zum türkisen Ausgang!');
+  tell('Fledermaus erfasst und freigelassen. Umkehren oder tiefer hinein?');
 }
 function caveEncounters(p,c,off,dt){
   p.batTime=Math.max(0,(p.batTime||0)-dt);
@@ -425,7 +458,7 @@ function caveEncounters(p,c,off,dt){
       p.note='Höhlenbär! Abstand halten und umkehren.';p.noteT=.45;
     }
   }
-  if(!p.batRest&&speed>38&&c.bats.some(a=>!a.caught&&Math.hypot(x-a.x,p.y-a.y)<1.9*T&&animalVisible(p,c,a))){
+  if(!(c.q>0)&&!p.batRest&&speed>38&&c.bats.some(a=>!a.caught&&Math.hypot(x-a.x,p.y-a.y)<1.9*T&&animalVisible(p,c,a))){
     p.batTime=1.6;p.batRest=5;p.vx*=.38;p.vy*=.38;
     p.note='Fledermäuse vor der Scheibe! Du wirst langsamer.';p.noteT=1.6;
   }
@@ -468,7 +501,7 @@ function tutorial(){
   tour=[
     [ex?'Fahrzeug':'Panzerung','Der grüne Balken zeigt, wie viel Schaden du noch aushältst. Ist er leer, startest du wieder an der Basis. Im Basiskreis wirst du repariert.',[12,12,162,28]],
     ['Wärme und Kälte','Draußen verlierst du Wärme, im Sturm und nachts schneller. Der Balken wird blau. Ist er leer, kostet dich die Kälte jede Sekunde fünf Punkte. Kehre rechtzeitig zur Basis zurück.',[12,40,162,28]],
-    ...(ex?[[ex.st?'Dein nächstes Ziel':'Forschungsaufträge',ex.st?'Hier steht dein aktuelles Ziel. Der pulsierende Punkt auf der Karte führt dich hin. Mit N öffnest du die Notizen.':'Der gelbe Pfeil zeigt zur Höhle. Halte vor einer Fledermaus an und drücke die Kamerataste zum Einfangen. Den Bären lässt du schlafen. Erledige auch die beiden anderen Aufträge.',[12,68,164,94]]]:[
+    ...(ex?[[ex.st?'Dein nächstes Ziel':'Forschungsaufträge',ex.st?'Hier steht dein aktuelles Ziel. Der pulsierende Punkt auf der Karte führt dich hin. Mit N öffnest du die Notizen.':'Der gelbe Pfeil zeigt zur Höhle. Halte dort vor einer Fledermaus an und drücke die Kamerataste zum Einfangen. Danach entscheidest du: umkehren oder tiefer hinein? Erledige auch die beiden anderen Aufträge.',[12,68,164,94]]]:[
       ['Minen','Mit Q oder „Mine“ legst du eine Mine. Auch eigene Minen sind gefährlich. Die Basis lädt alle zwölf Sekunden eine nach, bis du drei hast.',[12,69,82,32]],
       ['Duellziel',GOALS[S.goal].note,res?[12,131,162,30]:[94,69,80,32]],
       ['Schuss','Die Zahl zeigt deine restlichen Schüsse. Jeder volle Strich steht für zwei Schüsse. Zum Nachladen bleibst du im gelben Kreis eines Munitionsdepots.',[12,101,162,30]],
@@ -581,7 +614,7 @@ function tutorialEvent(key){
     crevasse:['Gletscherspalte voraus','Das blinkende Warndreieck steht auf der Fahrbahn vor dir. Bremse und lenke weg. Wenn du über blankes Eis fährst, rutschst du weiter, bevor du zum Stehen kommst.','<span class="warning">⚠</span><span class="tv">Warndreieck = Gefahr in Fahrtrichtung</span>'],
     drop:['Versorgungsabwurf','Das Flugzeug markiert den Landeplatz. Fahr zum gelben Kreis und sammle die Kiste zuerst ein. Sie füllt Vorräte auf; im Duell gibt es außerdem vorübergehend stärkere Stahlgranaten.','<span class="tv">✈ Flugzeug</span><span class="tv">▣ gelber Kreis = Landeplatz</span>'],
     lawine:['Lawinenwarnung','Die roten Felder zeigen den betroffenen Streifen. Fahr sofort ganz aus dem Bereich. Nach dem Rutschen bleibt ein Eiswall liegen; den kannst du anschließend ebenfalls zerschießen.','<span class="warning">⚠</span><span class="tv">Rote Felder meiden</span><span class="tv">Eiswall danach beschießen</span>'],
-    mammut:['Mammutherde','Die Herde folgt der angezeigten Route. Das Mammut-Symbol am Rand zeigt die Richtung. Fahre seitlich aus dem Weg, nicht auf die Herde zu; eine Kollision zerstört dein Fahrzeug.','<span class="tv">🐘 Herde</span><span class="tv">Seitlich ausweichen</span>'],
+    mammut:['Mammutherde','Welchen Weg die Herde nimmt, verrät niemand. Kommt sie näher, zeigt das Mammut-Symbol am Rand ihre Richtung. Fahre seitlich aus dem Weg, nicht auf die Herde zu; eine Kollision zerstört dein Fahrzeug.','<span class="tv">🐘 Herde</span><span class="tv">Seitlich ausweichen</span>'],
     eagle:['Riesenadler','Schüsse und Raketen können ihn nicht verletzen. Drücke E für Ultraschall, um ihn zu vertreiben. Ein Nebelwerfer macht dich für ihn unsichtbar.','<span class="tv">))) Ultraschall = vertreibt ihn</span><span class="tv">◉ Nebel = er verliert die Spur</span>'],
     queen:['Eiskönigin','Wenn ihr Stab aufleuchtet, kommt gleich ein Eisblitz. Fahre quer aus der Schusslinie. In der Expedition verschwindet sie nach einem Kamerablitz.','<span class="tv">✨ Stab leuchtet</span><span class="tv">↗ quer ausweichen</span>'],
     hai:['Urzeit-Hai unter dem Eis','Achte auf den dunklen Schatten. Der rote Kreis markiert den Durchbruch, nicht den Hai selbst. Bleib in Bewegung und verlasse den Kreis, bevor das Eis aufbricht.','<span class="tv">◌ Schatten = Hai darunter</span><span class="warning">● roter Kreis = Einschlag</span>']
@@ -688,6 +721,8 @@ function hurt(p,d,by){
   burst(p.x,p.y,45,COL[p.i]);burst(p.x,p.y,25,'#fff3c4');snd('boom');scar(p.x,p.y);if(p.fell!==4)p.fell=0;perish(p,by);
 }
 function perish(p,by){
+  // Aus der Höhle kommt alles, was an Bord war, an die Oberfläche
+  if(p.cave&&p.surface){p.x=p.surface.x;p.y=p.surface.y;p.cave=0;p.surface=null;p.vx=p.vy=p.batTime=p.netTime=0}
   if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks();
   p.dead=3;p.eagle=0;if(!S.ex)p.iso=0;p.chill=p.boost=p.ket=p.gear=p.gn=p.eq=p.speedBoost=0;
   for(const c of S.cores)if(c.by===p.i){c.by=-1;c.x=p.x;c.y=p.y}
@@ -932,7 +967,7 @@ function useGear(p){
   p.ucd=.8;if(!p.gn)return;p.gn--;
   if(p.gear===5){p.speedBoost=SPEEDT;say(p,'Tempo-Schub! Acht Sekunden schneller');snd('montage')}
   else if(p.gear===1){S.fog.push({x:p.x,y:p.y,t:FOGT,by:p.i});snd('nebel');say(p,S.ev.cur&&S.ev.cur.k==='adler'?'Nebel: der Riesenadler verliert deine Spur':'Nebel ausgebracht')}
-  else if(p.gear===3){for(const c of S.caves)if(dist(p,c)<900)c.revealed=15;for(const m of S.mines)if(dist(p,m)<520)m.seen=8;burst(p.x,p.y,14,'#5de9ff');S.fx.push({x:p.x,y:p.y,vx:0,vy:0,t:.8,m:.8,k:'pulse',r:520});snd('sonar');const bird=S.ev.cur&&S.ev.cur.k==='adler'&&dist(p,S.ev.cur)<650?S.ev.cur:null;if(bird){if(bird.carry!==undefined){const q=S.players[bird.carry];q.eagle=0;q.x=bird.x;q.y=bird.y;q.vx=q.vy=0;say(q,'Der Riesenadler lässt dich los!')}S.ev.cur=null;S.ev.path=null;S.ev.t=S.ex?80+Math.random()*60:40+Math.random()*30;say(p,'Ultraschall vertreibt den Riesenadler!')}else say(p,'Ultraschall: Höhlen und Minen aufgedeckt')}
+  else if(p.gear===3){if(p.cave){p.look0=0;caveLook(p,9)}for(const c of S.caves)if(dist(p,c)<900)c.revealed=15;for(const m of S.mines)if(dist(p,m)<520)m.seen=8;burst(p.x,p.y,14,'#5de9ff');S.fx.push({x:p.x,y:p.y,vx:0,vy:0,t:.8,m:.8,k:'pulse',r:520});snd('sonar');const bird=S.ev.cur&&S.ev.cur.k==='adler'&&dist(p,S.ev.cur)<650?S.ev.cur:null;if(bird){if(bird.carry!==undefined){const q=S.players[bird.carry];q.eagle=0;q.x=bird.x;q.y=bird.y;q.vx=q.vy=0;say(q,'Der Riesenadler lässt dich los!')}S.ev.cur=null;S.ev.path=null;S.ev.t=S.ex?80+Math.random()*60:40+Math.random()*30;say(p,'Ultraschall vertreibt den Riesenadler!')}else say(p,p.cave?'Ultraschall: Gänge ringsum auf der Karte':'Ultraschall: Höhlen und Minen aufgedeckt')}
   else if(p.gear===4){const a=p.a+p.ta,ca=Math.cos(a),sa=Math.sin(a);
     if(p.cave){const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,gx=(p.x-off)/T|0,gy=p.y/T|0;for(let d=2;d<=6;d++){const x=gx+Math.round(ca*d),y=gy+Math.round(sa*d);if(y>0&&y<c.maze.length-1&&x>0&&x<c.maze[0].length-1&&c.maze[y][x]){c.maze[y][x]=0;emit({k:'cw',c:p.cave-1,x,y})}}}
     else for(let y=Math.max(0,(p.y-240)/T|0);y<Math.min(H,(p.y+240)/T+1);y++)for(let x=Math.max(0,(p.x-240)/T|0);x<Math.min(W,(p.x+240)/T+1);x++){const X=(x+.5)*T-p.x,Y=(y+.5)*T-p.y,d=Math.hypot(X,Y),front=X*ca+Y*sa;if(d<245&&front>0&&Math.abs(X*sa-Y*ca)<front*.55){const n=idx(x,y);if(map[n]===ICE||map[n]===DEEP){map[n]=SNOW;wallHp[n]=0;dirty(x,y);emit({k:'w',n,h:0,t:SNOW})}}}
@@ -1263,7 +1298,8 @@ function sonar(p,dt){
 /* ---------- Simulation ---------- */
 function enterCave(p,i){
   caveMotion.delete(p);
-  p.surface={x:p.x,y:p.y};p.cave=i+1;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;say(p,'Blaues Quadrat: Eingang. Fahre zum türkisen Ring, um die Höhle zu verlassen.');
+  p.surface={x:p.x,y:p.y};p.cave=i+1;const off=CAVE_OFF+p.cave*3000;p.x=off+1.5*T;p.y=1.5*T;p.vx=p.vy=0;p.a=S.caves[i].maze[1][2]?Math.PI/2:0;p.ta=0;p.arm=p.rooms=p.look0=0;
+  say(p,S.caves[i].big===2?'Der tiefe Teil ist verschüttet. Der See ist noch erreichbar':'Je tiefer, desto kälter. Durch das blaue Tor geht es jederzeit zurück');
 }
 $('tutcave').onclick=()=>{
   if(!extraAvailable||$('tutcave').hidden||$('tut').hidden)return;
@@ -1277,10 +1313,11 @@ function drive(p,o,carry,dt){
       const c=S.caves[p.cave-1],off=CAVE_OFF+p.cave*3000,maze=c.maze,cell=(x,y)=>{const a=Math.floor((x-off)/T),b=Math.floor(y/T);return b<0||b>=maze.length||a<0||a>=maze[0].length||maze[b][a]};
       const before=p.a;if(o.dir!==null){p.a=turnTo(p.a,o.dir,4.2*dt);o.go*=Math.max(0,Math.cos(angd(p.a,o.dir)))}else p.a+=o.turn*2.1*dt;
       if(o.aim!==null){p.ta-=p.a-before;p.ta=turnTo(p.a+p.ta,o.aim,4.5*dt)-p.a}else p.ta+=o.tur*2.8*dt;
-      const sp=(p.batTime>0 ? .38 : 1)*(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-12*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
+      const Q=caveShape(c.seed),glide=!p.ket&&Q.kind[Math.floor(p.y/T)]?.[Math.floor((p.x-off)/T)]===1,sp=(p.batTime>0 ? .38 : 1)*(carry?69:84)*o.go*(p.speedBoost>0?1.48:1),k=1-Math.exp(-(glide?1.7:12)*dt);p.vx+=(Math.cos(p.a)*sp-p.vx)*k;p.vy+=(Math.sin(p.a)*sp-p.vy)*k;
       if(caveEncounters(p,c,off,dt))return;
       const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;if(!cell(nx,p.y)&&!cell(nx+Math.sign(p.vx)*14,p.y))p.x=nx;else p.vx=0;if(!cell(p.x,ny)&&!cell(p.x,ny+Math.sign(p.vy)*14))p.y=ny;else p.vy=0;
-      if(Math.hypot(p.x-off-c.exit.x,p.y-c.exit.y)<22){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.batTime=p.batRest=0;p.caveLock=1;p.vx=p.vy=0;say(p,'Du bist wieder draußen')}
+      const home=Math.hypot(p.x-off-Q.start.x,p.y-Q.start.y),gate=Math.hypot(p.x-off-c.exit.x,p.y-c.exit.y)<24;if(home>70)p.arm=1;
+      if(gate||p.arm&&home<22){p.x=p.surface.x;p.y=p.surface.y;p.surface=null;p.cave=0;p.batTime=p.batRest=0;p.caveLock=1;p.vx=p.vy=0;say(p,gate?'Geschafft! Durch die Spalte ins Freie':'Du bist wieder draußen')}
       return;
     }
     const before=p.a;
@@ -1291,7 +1328,7 @@ function drive(p,o,carry,dt){
     if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;else p.vx=0;
     if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt;else p.vy=0;
     const b=bump(p,15);if(b&&b.crate&&!S.ex&&!(p.noteT>0))say(p,'Vorratskiste: aufschießen und einsammeln');
-    if(!p.caveLock)for(let i=0;i<S.caves.length;i++){const c=S.caves[i];if(dist(p,c)<23){enterCave(p,i);break}}
+    if(!p.caveLock&&!isBot(p))for(let i=0;i<S.caves.length;i++){const c=S.caves[i];if(dist(p,c)<23){enterCave(p,i);break}}
     if(p.caveLock&&S.caves.every(c=>dist(p,c)>70))p.caveLock=0;
 }
 // Am Ufer eines Thermalsees ist es warm
@@ -1317,6 +1354,7 @@ function step(dt){
     const p=S.players[0];p.noteT-=dt;
     const o=input(p);drive(p,o,null,dt);p.cd-=dt;
     if(p.cave&&animalOrder()&&o.fire&&p.cd<=0){p.cd=.7;netAction(p)}
+    caveTick(dt);sparks(dt);
     if(p.cave)collectCaveItems(p);
     else{S.caveTrial=false;guideAfter=time+3;clearSticks()}
     return;
@@ -1325,10 +1363,10 @@ function step(dt){
   if(S.sad){mourn(dt);if(S.sad.t>=SADT)lose(S.sad.i,'überfahren','einen Techniker');return}
   if(S.ex&&S.ex.st){if(S.ex.pz)return pzTick(dt);S.ex.st.sec+=dt} // beim Rätseln steht die Welt still
   const d0=dark();time+=dt;const d1=dark();if(!d0&&d1)S.players.forEach(p=>say(p,'Es wird Nacht. Scheinwerfer an!'));if(d0===1&&d1<1)S.players.forEach(p=>say(p,'Der Morgen dämmert'));
-  think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);
+  think();radioTick(dt);weather(dt);for(const p of S.players)sonar(p,dt);for(const e of S.patrols)patrol(e,dt);S.patrols=S.patrols.filter(e=>!e.gone);yeti(dt);if(S.ex)survey(dt);else{outposts(dt);goals(dt)}events(dt);shark(dt);insulate(dt);crew(dt);caveTick(dt);
   for(const p of S.players){
     p.noteT-=dt;p.shake*=.88;if(p.speedBoost>0&&(p.speedBoost-=dt)<=0){p.speedBoost=0;say(p,'Tempo-Schub verbraucht')}const home=homeOf(p);
-      if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(p.fell===5||p.fell===6)say(p,"Zurück an der Basis – du kannst wieder fahren.");Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
+      if(p.dead>0){p.dead-=dt;if(p.dead<=0){if(p.fell>4)say(p,"Zurück an der Basis – du kannst wieder fahren.");Object.assign(p,{x:home.x,y:home.y,a:home.a||0,ta:0,vx:0,vy:0,hp:100,heat:100,mineRest:0,ammo:Math.max(p.ammo,AMMO/2),dead:0,eagle:0,fell:0,path:null,cave:0,surface:null});if(touch&&single()&&p.i===(online==='guest'?1:0))clearSticks()}continue}
     if(p.eagle){p.vx=p.vy=0;continue}
     const o=control(p,dt),carry=S.cores.find(c=>c.by===p.i);drive(p,o,carry,dt);if(p.dead>0)continue;if(!isBot(p)&&brink(p))continue;
     p.cd-=dt;p.mcd-=dt;p.ucd-=dt;if(p.chill>0)p.chill-=dt;
@@ -1350,6 +1388,7 @@ function step(dt){
     const atHome=dist(p,home)<BASER;
     if(atHome){p.heat=Math.min(100,p.heat+40*dt);p.hp=Math.min(100,p.hp+18*dt);if(p.mines<MINE_MAX){p.mineRest=(p.mineRest||0)+dt;if(p.mineRest>=MINE_SUPPLY){p.mines++;p.mineRest-=MINE_SUPPLY;say(p,'Eine Mine nachgeladen')}}else p.mineRest=0}
     else if(S.posts.some(o=>ours(o,p)&&dist(p,o)<POSTR)||S.ex&&S.ex.camps.some(o=>o.on&&dist(p,o)<YARDR+30)){p.heat=Math.min(100,p.heat+30*dt);p.hp=Math.min(100,p.hp+7*dt)}
+    else if(p.cave)caveCold(p,dt);
     else if(vents.some(v=>dist(p,v)<70)||shore(p))p.heat=Math.min(100,p.heat+28*dt);
     else p.heat=Math.max(0,p.heat-(1.1+S.storm.k+.25*dark())*(isBot(p)?1:L.cold)*(p.chill>0?3.5:1)*(p.iso?.5:1)*dt);
     if(p.heat<25&&p.noteT<0)say(p,'Zu kalt! Wärmequelle aufsuchen – Kälte kostet Leben');
@@ -1437,6 +1476,10 @@ const FINDS=[
  ['lied','Das Rätsel','Das Lied der Yetis','Vier Bruchstücke, ein Lied. Es klingt wie Wind, aber nur fast.'],
  ['ende1','Das Rätsel','Ende: Licht aus','Die Generatoren schweigen, das Eis wächst wieder zu. Am nächsten Morgen war die Dose leer und ordentlich verschlossen.'],
  ['ende2','Das Rätsel','Ende: Licht an','Die Stationen leuchten wieder, die Forschung geht weiter. Nachts singt nur noch der Wind.'],
+ ['lager','Tief im Eis','Das Lager unter dem Eis','„Es steckt in der letzten Kammer. Sobald wir es berühren, bebt der Berg. Wir lassen es, wo es ist.“'],
+ ['loewe','Tief im Eis','Höhlenlöwe','Ein Junges, seit 40.000 Jahren zusammengerollt. Sogar die Schnurrhaare sind noch da.'],
+ ['herz','Tief im Eis','Herzkristall','Er pulsiert langsam, ungefähr sechzigmal in der Minute. Niemand weiß, wofür.'],
+ ['ei','Tief im Eis','Urzeit-Ei','So groß wie ein Reifen und innen warm. Die Mannschaft hört nachts ein Klopfen.'],
  ['gruppe','Menschen','Die verschollene Gruppe','Drei Forscher, wohlauf und hungrig. Sie hatten nur falsch herum auf die Karte geschaut.']];
 const ORDERS={tiere:['Fledermaus',1],kern:['Bohrkerne',3],quelle:['Quellen',3],yeti:['Yeti-Foto',1],gruppe:['Vermisste',3],fund:['Fund im Eis',1]};
 const LONG={kern:6,quelle:5,fund:9},PING=2200; // Arbeitszeit in Sekunden, Reichweite des Sonars
@@ -1986,12 +2029,12 @@ function startOnline(){
 }
 function sendStart(old){
   evq=[];seq=0;remote=null;
-  sendE({k:'start',res:old?{seen:bits(S.players[0].seen),time,haul,fresh,last:lastRadio}:0,map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,caves:S.caves.map(c=>({x:c.x,y:c.y,revealed:c.revealed,seed:c.seed})),ex:S.ex,goal:S.goal});
+  sendE({k:'start',res:old?{seen:bits(S.players[0].seen),time,haul,fresh,last:lastRadio}:0,map:packMap(),vents,pads,bases:S.bases,turrets:S.turrets,cores:S.cores,depots:S.depots,ammo:S.ammo,posts:S.posts,people:S.people,sights:S.sights,caves:S.caves.map(c=>({x:c.x,y:c.y,revealed:c.revealed,seed:c.seed,view:old?c.seen:0})),ex:S.ex,goal:S.goal});
 }
 function snapshot(){
   const ev=evq;evq=[];if(!srv&&ev.length)sendE({k:'ev',l:ev});
   const st={q:++seq,t:time,p:S.players.map(p=>({x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,hp:p.hp,heat:p.heat,mines:p.mines,mineRest:p.mineRest,ammo:p.ammo,aboard:p.aboard,saved:p.saved,dead:p.dead,eagle:p.eagle,fell:p.fell,kills:p.kills,note:p.note,noteT:p.noteT,shake:p.shake,boost:p.boost,speedBoost:p.speedBoost,chill:p.chill,ket:p.ket,iso:p.iso,gear:p.gear,gn:p.gn,cave:p.cave,surface:p.surface,caveLock:p.caveLock,netTime:p.netTime,netHigh:p.netHigh,batTime:p.batTime,batRest:p.batRest})),v:S.ev.cur&&S.ev.cur.l?{...S.ev.cur,l:1}:S.ev.cur,
-    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items,bear:c.bear||null,exit:c.exit,bats:c.bats}))};
+    sd:S.sad||0,z:S.score,g:S.hai.on?S.hai:0,r:S.iso,n:S.fog,s:S.shells,m:S.mines,k:S.kits,c:S.cores,w:S.storm,y:{on:S.yeti.on,x:S.yeti.x,y:S.yeti.y,a:S.yeti.a,walk:S.yeti.walk},o:S.posts.map(o=>[o.side,o.cap,o.by]),h:S.people,j:S.cheer,u:S.turrets.map(t=>[t.a,t.dead>0?1:0,t.side]),d:S.depots.map(d=>d.hp),e:S.patrols.map(e=>({x:e.x,y:e.y,a:e.a,ta:e.ta,dead:e.dead,tr:e.tr})),x:S.ex,a:S.caves.map(c=>({revealed:c.revealed,items:c.items,bear:c.bear||null,bats:c.bats,big:c.big,by:c.by,q:c.q,v:c.v,dig:c.dig,oven:c.oven}))};
   if(srv)relay(ev.length?{l:ev,s:st}:{s:st});else sendS(st);
 }
 function onEvent(m){
@@ -2000,7 +2043,7 @@ function onEvent(m){
   if(m.k==='sync'){if(!S)return;if(!readMap(m))return;if(!paused&&S.over<0)setPause(true,true);$('msg').textContent='Wieder verbunden. Mit „Weiter“ geht es los.';return}
   if(m.k==='start'){
     if(srv)connected=true;if(!readMap(m))return;vents=m.vents;pads=m.pads;
-    S=blank(m);if(S.ex)team(2);solo=false;time=0;if(m.res){const q=unbits(m.res.seen);for(const p of S.players)p.seen=q;time=m.res.time;haul=m.res.haul;fresh=m.res.fresh;lastRadio=m.res.last;greet()}seen=0;paused=idle=false;$('menu').hidden=true;if(!m.res)beginLaunch();
+    S=blank(m);for(const c of S.caves)if(c.view)c.seen=c.view;if(S.ex)team(2);solo=false;time=0;if(m.res){const q=unbits(m.res.seen);for(const p of S.players)p.seen=q;time=m.res.time;haul=m.res.haul;fresh=m.res.fresh;lastRadio=m.res.last;greet()}seen=0;paused=idle=false;$('menu').hidden=true;if(!m.res)beginLaunch();
   }else if(m.k==='ev'&&S)for(const e of m.l){
     if(e.k==='b')burst(e.x,e.y,e.n,e.c);else if(e.k==='s')snd(e.v,e.n);else if(e.k==='c')scar(e.x,e.y);else if(e.k==='j')record(e.id);else if(e.k==='y')develop(e.id,e.by,e.y);else if(e.k==='t')funk(e.h,e.t,e.w,e.n);else if(e.k==='r')reveal(e.x,e.y);else if(e.k==='p')flash(e.x,e.y);else if(e.k==='f')S.falls.push({...e.f,t:0});
     else if(e.k==='l')bury(e.l);else if(e.k==='h')S.ev.route=e.l;
@@ -2014,7 +2057,7 @@ function onState(m){
     const n=m.p[i],jump=(p.dead>0)!==(n.dead>0)||Math.hypot(n.x-p.x,n.y-p.y)>130,own=i===1,old={x:p.x,y:p.y,a:p.a,ta:p.ta,vx:p.vx,vy:p.vy,shake:p.shake};Object.assign(p,n);p.shake=Math.max(n.shake,old.shake);
     if(!jump){const k=own?.12:.4;p.x=old.x+(n.x-old.x)*k;p.y=old.y+(n.y-old.y)*k;p.a=old.a+angd(old.a,n.a)*k;p.ta=old.ta+angd(old.ta,n.ta)*k;if(own){p.vx=old.vx+(n.vx-old.vx)*k;p.vy=old.vy+(n.vy-old.vy)*k}}
   });
-  {const c=m.v||null;if(c&&c.l){if(S.ev.route)c.l=S.ev.route;else delete c.l}S.ev.cur=c}if(m.x)S.ex=m.x;S.sad=m.sd||null;S.score=m.z||[0,0];S.hai=m.g||{on:0};S.iso=m.r||[];S.shells=m.s;S.fog=m.n||[];S.mines=m.m;S.kits=m.k;S.cores=m.c;S.storm=m.w;if(m.a)m.a.forEach((c,i)=>{if(S.caves[i])Object.assign(S.caves[i],c)});{const o=S.yeti,n=m.y;if(o.on&&n.on&&dist(o,n)<130){n.x=o.x+(n.x-o.x)*.4;n.y=o.y+(n.y-o.y)*.4}S.yeti=n}m.u.forEach(([a,d,e],i)=>{S.turrets[i].a=a;S.turrets[i].dead=d;S.turrets[i].side=e});m.o.forEach(([a,b,c],i)=>Object.assign(S.posts[i],{side:a,cap:b,by:c}));S.people=m.h;S.cheer=m.j;m.d.forEach((h,i)=>S.depots[i].hp=h);
+  {const c=m.v||null;if(c&&c.l){if(S.ev.route)c.l=S.ev.route;else delete c.l}S.ev.cur=c}if(m.x)S.ex=m.x;S.sad=m.sd||null;S.score=m.z||[0,0];S.hai=m.g||{on:0};S.iso=m.r||[];S.shells=m.s;S.fog=m.n||[];S.mines=m.m;S.kits=m.k;S.cores=m.c;S.storm=m.w;if(m.a)m.a.forEach((c,i)=>{if(S.caves[i]){Object.assign(S.caves[i],c);caveShift(S.caves[i])}});{const o=S.yeti,n=m.y;if(o.on&&n.on&&dist(o,n)<130){n.x=o.x+(n.x-o.x)*.4;n.y=o.y+(n.y-o.y)*.4}S.yeti=n}m.u.forEach(([a,d,e],i)=>{S.turrets[i].a=a;S.turrets[i].dead=d;S.turrets[i].side=e});m.o.forEach(([a,b,c],i)=>Object.assign(S.posts[i],{side:a,cap:b,by:c}));S.people=m.h;S.cheer=m.j;m.d.forEach((h,i)=>S.depots[i].hp=h);
   S.patrols=m.e.map((n,i)=>{const o=S.patrols[i];return o&&Math.hypot(o.x-n.x,o.y-n.y)<130?{...n,x:o.x+(n.x-o.x)*.4,y:o.y+(n.y-o.y)*.4}:n});
 }
 /* Gast: eigenes Fahrzeug sofort bewegen, alles andere bis zum nächsten Stand weiterführen */
@@ -2027,7 +2070,7 @@ function guestStep(dt){
   if(!srv||++tick%3===0){sendS({q:++seq,go:o.go,dir:o.dir,aim:o.aim,tur:o.tur,turn:o.turn,fire:held.fire,mine:held.mine,use:held.use});held.fire=held.mine=held.use=0}
   for(const p of S.players){p.noteT-=dt;p.shake*=.88;if(p.dead>0||p.eagle)continue;
     if(p===me)drive(p,o,S.cores.find(c=>c.by===1),dt);else{if(!blocked(p,p.x+p.vx*dt,p.y,15))p.x+=p.vx*dt;if(!blocked(p,p.x,p.y+p.vy*dt,15))p.y+=p.vy*dt}
-    track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
+    caveLook(p);track(p);for(const c of S.cores)if(c.by===p.i){c.x=p.x;c.y=p.y}}
   for(const p of S.ex?S.players:[me])if(!(p.dead>0))explore(p);sonar(me,dt);
   for(const f of S.fog)f.t-=dt;S.fog=S.fog.filter(f=>f.t>0);
   for(const s of S.shells){if(s.rk)exhaust(s);s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}S.shells=S.shells.filter(s=>s.t>0&&!hard(tile(s.x,s.y)));
@@ -2083,23 +2126,14 @@ function greet(){radio=[];if(S.ex.st)radio.push({h:'Funkspruch der Basis',w:.8,s
 // Weiter mit n Fahrzeugen, auch wenn es beim Speichern mehr oder weniger waren
 function restore(n,net){
   const d=readSave();if(!d)return false;if(!net)hangup();solo=n===1;if(!readMap(d))return false;
-  tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);if(d.world.caves)S.caves=d.world.caves.map((c,i)=>{
-    if(!('hares' in c))return c;
-    // Ältere Spielstände behalten Funde, Ausgang und bereits erfasste Fledermäuse.
-    const {hares,...old}=c;
-    const exit=c.exit||S.caves[i].exit;
-    const bear=[c.bear,S.caves[i].bear].find(b=>{
-      if(!b||[exit,...c.items,...c.bats].some(v=>v.x===b.x&&v.y===b.y))return false;
-      const i=Math.floor(b.x/T),j=Math.floor(b.y/T),m=c.maze;
-      return m[j][i-1]+m[j][i+1]+m[j-1][i]+m[j+1][i]===3;
-    });
-    return {...old,exit,bear};
-  });
+  tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);// Höhlen aus älteren Spielständen bekommen die neuen Räume
+  const olden=(d.world.caves||[]).map(c=>c.gen!==2);S.caves=(d.world.caves||[]).map(c=>c.gen===2?c:populateCave({x:c.x,y:c.y,seed:c.seed,revealed:c.revealed}));
   const task=animalOrder();
   if(task&&task.n===2){task.n=1;task.have=task.bat?1:0;delete task.hare}
   saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
   const b=S.bases[0],seen=unbits(d.seen);
   S.players=upTo(n).map(i=>({...newPlayer(i,{x:b.x,y:b.y+(i?40:-40)}),a:b.a,...d.pl[i],i,seen,path:null}));
+  for(const p of S.players)if(p.cave&&olden[p.cave-1]&&p.surface)Object.assign(p,{cave:0,x:p.surface.x,y:p.surface.y,vx:0,vy:0,surface:null,caveLock:1});
   for(const p of S.players)if(p.cave&&!S.caves[p.cave-1])Object.assign(p,{cave:0,x:b.x,y:b.y,vx:0,vy:0,surface:null});
   for(const p of d.pl.slice(n)){S.players[0].aboard+=p.aboard;S.players[0].looks.push(...p.looks)} // Mitfahrer steigen um
   paused=idle=false;$('menu').hidden=true;time=d.time;pic=null;plans.length=0;haul=d.haul;fresh=d.fresh;lastRadio=d.last;saveT=0;S.reach=field(b.x/T|0,b.y/T|0,false);greet();audio();return true;
@@ -2464,7 +2498,7 @@ const HELP=[['Das Ziel',[
   [()=>gearIcon(0,0,0,2),'Schneeketten','Tiefschnee bremst dich nicht mehr, und auf Eis rutschst du nicht.'],
   [()=>gearIcon(1,0,0,2),'Nebelwerfer','Drei Ladungen. Im Nebel verlieren dich Geschütze, Patrouillen, Gegner und Sonar aus den Augen.'],
   [()=>gearIcon(2,0,0,2),'Raketen','Vier Stück. Sie fliegen weit, drehen auf Ziele vor dir ein und sprengen auch Eiswände und Bäume im Umkreis weg.'],
-  [()=>gearIcon(3,0,0,2),'Ultraschallgranaten','Zwei Ladungen. Der Impuls macht versteckte Höhleneingänge und gegnerische Minen sichtbar.'],
+  [()=>gearIcon(3,0,0,2),'Ultraschallgranaten','Zwei Ladungen. Der Impuls macht versteckte Höhleneingänge und gegnerische Minen sichtbar. In einer Höhle zeigt er die Gänge ringsum auf der Karte.'],
   [()=>gearIcon(4,0,0,2),'Mikrowellen','Zwei Ladungen. Der Strahl schmilzt Schnee und Eis vor dir und wärmt dein Fahrzeug.'],
   [()=>gearIcon(5,0,0,2),'Tempo-Schub','Eine Ladung. E drücken oder den Ausbau-Knopf antippen: Acht Sekunden lang fährt dein Fahrzeug deutlich schneller. Die Anzeige läuft ab, danach ist die Ladung verbraucht.'],
   [()=>isoRoll(0,0,1.35),'Isolierschicht','Du kühlst nur noch halb so schnell aus. Die rosa Rollen liegen in manchen der bewachten Stationen, einfach darüberfahren. Nach gut einer Minute liegt dort eine neue.'],
@@ -2497,6 +2531,14 @@ HELP.push(['Auf Expedition',[
   [()=>{circ(0,0,17,'#0c1826');circ(0,0,14,'#ffd23f');g.fillStyle='#0c1826';g.font='800 21px system-ui';g.textAlign='center';g.fillText('?',0,7.5);g.textAlign='left'},'Sonar-Fund','Dein Sonar meldet Ziele im weiten Umkreis auf der Karte. Der gelbe Pfeil zeigt zum nächsten. Im Schneesturm ist es gestört.'],
   [spin(()=>art('yetiruhe'),1),'Yeti fotografieren','Langsam nähern, die Kamera auf ihn richten und auslösen. Wer schnell heranfährt, verscheucht ihn.'],
   [spin(()=>iceQueen({x:-2,y:9,u:2,n:1}),.68),'Ereignisse unterwegs','Auch hier gibt es Lawinen, Mammutherden, Versorgungsabwürfe, die Eiskönigin und den Riesenadler. Die Königin verschwindet, wenn du sie mit der Kamera blitzt. Der Adler ist kugel- und raketensicher: Ultraschall vertreibt ihn, im Nebel verliert er dich. Der Abwurf wärmt und repariert alle. Unter blankem Eis lauert der Urzeit-Hai: Reißt das Eis vor dir, weich aus. An Unterkünften mit Strom und in der Basis bist du vor Mammuts und Königin sicher.']]]);
+HELP.push(['In der Eishöhle',[
+  [()=>{g.translate(0,26);g.scale(.62,.62);caveGate(GATES[0],'EINGANG')},'Ins Dunkel','Die Karte zeichnet sich erst beim Fahren. Je tiefer du kommst, desto kälter wird es. Durch das blaue Tor kannst du jederzeit umkehren.'],
+  [()=>{box(-36,-36,72,72,'#8fd3ea');g.translate(-5,0);g.scale(.4,1.1);caveFish(0)},'Gefrorener See','Auf dem blanken Eis rutscht dein Fahrzeug. Mit Schneeketten fährst du auch hier sicher.'],
+  [()=>{g.translate(0,14);drawCaveBat(true,.6)},'Fledermäuse','Wer schnell heranfährt, scheucht sie auf und wird langsamer. Bei der freien Erkundung fängst du eine mit der Kamerataste ein: vorher anhalten.'],
+  [()=>{circ(0,2,20,'#9b6041');circ(0,9,10,'#ddb28a');circ(0,5,4,'#261917');for(const x of[-14,14]){circ(x,-13,7,'#75432e');circ(x,-13,3.6,'#c58258')}},'Höhlenbär','Er schläft mitten im Raum. Am Rand kommst du vorbei. Wer ihn berührt, verliert sein Fahrzeug.'],
+  [()=>{g.translate(4,30);g.scale(.62,.62);caveOven(1,.3)},'Altes Lager','Halte am Ofen an, dann brennt er und wärmt dich für den letzten Abschnitt auf.'],
+  [()=>{g.translate(0,32);g.scale(.6,.6);caveFind('herz',.4)},'Der große Fund','Ganz unten steckt er im Eis. Anhalten legt ihn frei, zu zweit geht es schneller. Auf Expedition kommt er ins Tagebuch, im Duell gibt es volle Vorräte und Stahlgranaten.'],
+  [()=>{circ(0,0,30,'#071522');poly([[0,-24],[19,3],[8,3],[8,21],[-8,21],[-8,3],[-19,3]],'#7dfff0')},'Das Beben','Sobald der Fund frei ist, stürzt die Höhle von unten her ein, und eine Spalte reißt auf. Folge dem Pfeil ins Freie. Wer verschüttet wird, startet in der Basis neu und kann es noch einmal versuchen.']]]);
 function buildHelp(){
   const main=g,t0=time,px=2;time=1.3;
   for(const[title,items,small]of HELP){
@@ -2563,7 +2605,7 @@ const NETS=[false,'story','frei','save'];
 function setNet(v){netEx=v===true?'frei':v;$('nmode').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i]===netEx))}
 // Expedition: Geschichte oder freie Erkundung
 let exKind='story';
-function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bring die Generatoren in Gang, such die Schnipsel eines Luftbilds im Schnee und finde heraus, wer hier draußen singt. Landschaft, Rätsel und Lösung sind jedes Mal neu, die Schwierigkeit wählst du im Startmenü.':'Fange in der markierten Höhle eine Fledermaus ein. Halte Abstand zum Bären. Zwei weitere Forschungsaufträge wechseln von Runde zu Runde.'}
+function setKind(v){exKind=v;$('ekind').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',NETS[i+1]===v));$('etext').textContent=v==='story'?'Acht Forschungsstationen sind verstummt, die Mannschaft ist fort. Bring die Generatoren in Gang, such die Schnipsel eines Luftbilds im Schnee und finde heraus, wer hier draußen singt. Landschaft, Rätsel und Lösung sind jedes Mal neu, die Schwierigkeit wählst du im Startmenü.':'Fange in der markierten Höhle eine Fledermaus ein und entscheide, wie tief du dich hineinwagst. Zwei weitere Forschungsaufträge wechseln von Runde zu Runde.'}
 setKind('story');$('ekind').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setKind(NETS[i+1]));
 $('nmode').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>setNet(NETS[i]));setNet(false);
 // Auswahl zur Expedition: solange sie offen ist, verschwinden die übrigen Knöpfe
@@ -2963,6 +3005,15 @@ function art(id){
     el(3,0,22,15,'#573620');el(3,-1.5,21,13.5,'#7d5233');el(9,-7,12,8,'#8f6140');for(let i=0;i<9;i++)poly([[-15+i*4.4,9],[-11+i*4.4,9],[-13.5+i*4.4,16+i%2*3]],'#6b452b');
     el(-16,-8,11,12,'#573620');el(-16,-9,10,11,'#7d5233');el(-15,-18,6.5,5,'#573620');el(-8,-7,4.5,7,'#6b452b',.2);g.lineWidth=6;g.strokeStyle='#6b452b';g.beginPath();g.moveTo(-23,-3);g.quadraticCurveTo(-28,10,-24,18);g.stroke();
     g.strokeStyle='#17212b';g.lineWidth=5;g.beginPath();g.moveTo(-20,1);g.quadraticCurveTo(-23,17,-33,8);g.stroke();g.strokeStyle='#fff6e0';g.lineWidth=3.2;g.stroke();circ(-20,-10,1.6,'#17212b');
+  }else if(id==='lager'){
+    el(0,20,28,5,'#2b4a6450');glow(14,8,24,'255,190,90',.7);g.save();g.translate(-5,20);g.scale(.52,.52);caveTent();g.restore();box(12,3,10,15,'#17212b');box(14,6,6,9,'#ffe08a');ln([[13,3],[17,-3],[21,3]],'#17212b',2);
+  }else if(id==='loewe'){
+    el(2,20,28,5,'#2b4a6450');g.strokeStyle='#17212b';g.lineWidth=8;g.beginPath();g.arc(4,4,20,.2,2.5);g.stroke();el(4,4,23,16,'#17212b');el(4,4,21.5,14.5,'#c79a5b');el(9,-1,15,8,'#dcb57a');g.strokeStyle='#c79a5b';g.lineWidth=5.5;g.beginPath();g.arc(4,4,20,.2,2.5);g.stroke();circ(-13,18,4,'#7a4f28');
+    for(const x of[-23,-6]){circ(x,-9,5.6,'#17212b');circ(x,-9,4.2,'#dcb57a');circ(x,-9,2.2,'#a86c4a')}circ(-14.5,1,12.6,'#17212b');circ(-14.5,1,11.2,'#dcb57a');el(-14.5,6,6,4.6,'#f5e3c2');poly([[-17,3],[-12,3],[-14.5,6]],'#7a4033');for(const x of[-20,-9]){g.strokeStyle='#17212b';g.lineWidth=1.8;g.beginPath();g.arc(x,-1,2.6,.3,2.8);g.stroke()}
+  }else if(id==='herz'){
+    glow(0,0,38,'255,70,120',.8);const o=[[0,-28],[17,-13],[19,8],[0,28],[-19,8],[-17,-13]];poly(o.map(([x,y])=>[x*1.1,y*1.08]),'#4a0f28');poly(o,'#d23a68');poly([[0,-28],[-17,-13],[-6,-7]],'#ffc2d2');poly([[0,-28],[17,-13],[6,-7]],'#f58aa6');poly([[-17,-13],[-19,8],[-6,-7]],'#f0708f');poly([[-6,-7],[6,-7],[8,9],[0,28],[-8,9]],'#ff5f8a');poly([[17,-13],[19,8],[8,9],[6,-7]],'#a82450');poly([[-3,-3],[3,-3],[4,7],[0,15],[-4,7]],'#fff0f4');
+  }else if(id==='ei'){
+    glow(0,4,36,'255,190,90',.5);el(0,22,27,6,'#17212b');el(0,21,25,4.6,'#7d5b38');for(let i=0;i<9;i++)ln([[-22+i*5.5,24],[-19+i*5.5,16+i%2*3]],'#b98d5a',2.4);el(0,-2,18.5,24.5,'#17212b');el(0,-2,17,23,'#d8e6cf');el(-4,-8,9,12,'#f1f7ea');for(const[x,y,q]of[[7,-13,2.6],[10,2,3.4],[-9,6,3],[1,11,2.4],[-3,-18,2],[-11,-7,2.2]])circ(x,y,q,'#6f9a78');ln([[-2,-3],[3,1],[1,5],[6,9]],'#ffb04a',2.2);
   }else if(id==='flugzeug'){
     g.rotate(-.35);poly([[-5,-31],[6,-31],[5,31],[-6,31]],'#17212b');poly([[-3.5,-29.5],[4.5,-29.5],[3.5,29.5],[-4.5,29.5]],'#d9542b');poly([[-3.5,-29.5],[0,-29.5],[-1,29.5],[-4.5,29.5]],'#f0813a');for(const y of[-20,20]){circ(0,y,4.2,'#fff');circ(0,y,2.2,'#2b4a66')}
     el(3,0,27,6.6,'#17212b');el(3,0,25.5,5.2,'#e9eef1');el(3,-1.5,24,2.6,'#fff');poly([[-22,-10],[-15,-10],[-14,10],[-21,10]],'#17212b');poly([[-20.8,-8.6],[-16,-8.6],[-15.2,8.6],[-20,8.6]],'#d9542b');el(9,0,5,3.4,'#2b4a66');el(8,-1,2.6,1.4,'#8fd8ff');circ(29,0,3.4,'#17212b');ln([[31,-11],[31,11]],'#5b4632',2.6);el(-10,8,9,4,'#f8fcfe',.3);el(6,-17,7,4,'#f8fcfe');
@@ -3644,38 +3695,43 @@ function iceBuffer(w,h){
   }
   return b;
 }
-function icePassage(m,x,y,a,W,H){
+// Farbstich je Raum: Gang, See, Kristallhalle, Bärenlager, Lager, Herzkammer, Spalte
+const TINT=[[1,1,1],[.82,1.2,1.12],[1.35,.92,1.4],[1.7,1.25,.92],[2.5,1.55,.82],[2.1,.9,1.2],[.95,1.18,1.12]];
+function icePassage(m,x,y,a,W,H,kind,dim=.18){
   const w=Math.min(800,Math.ceil(W)),h=Math.ceil(w*H/W),f=Math.min(w*.63,h*.95),mid=h*.415;
   const {canvas,ctx,rock,frame,depth}=iceBuffer(w,h),pixels=frame.data;
   const dx=Math.cos(a),dy=Math.sin(a);
   for(let i=0;i<w;i++){
     const u=(i+.5-w/2)/f,rx=dx-dy*u,ry=dy+dx*u;
-    let X=Math.floor(x),Y=Math.floor(y),side,d;
+    let X=Math.floor(x),Y=Math.floor(y),side,d,px=X,py=Y;
     const sx=rx<0?-1:1,sy=ry<0?-1:1,tx=1/Math.max(1e-8,Math.abs(rx)),ty=1/Math.max(1e-8,Math.abs(ry));
     let ax=(rx<0?x-X:X+1-x)*tx,ay=(ry<0?y-Y:Y+1-y)*ty;
     do{
       side=ax<ay;
       if(side){X+=sx;d=ax;ax+=tx}else{Y+=sy;d=ay;ay+=ty}
-    }while(m[Y]?.[X]===0);
-    depth[i]=d;
+      if(m[Y]?.[X]!==0)break;px=X;py=Y;
+    }while(1);
+    depth[i]=d;const tw=TINT[kind[py]?.[px]||0],rub=m[Y]?.[X]===2;
     const wallU=(side?y+ry*d:x+rx*d),col=Math.floor(wallU*155)&255;
     const shard=wallU*14,edge=Math.abs(shard-Math.floor(shard)-.5);
     const length=.05+.29*hash(Math.floor(shard),side?X:Y);
     const snow=.045+.037*Math.sin(wallU*9)+.016*Math.sin(wallU*24);
-    const beam=1/(1+u*u*3),light=(.65+beam*.84)*(side?.82:1)/(1+.18*d*d);
+    const beam=1/(1+u*u*3),light=(.65+beam*.84)*(side?.82:1)/(1+dim*d*d);
     for(let j=0,k=i*4;j<h;j++,k+=4*w){
       const v=(j-mid)/f,z=.41-v*d;
-      let l,blue;
+      let l,blue,tn=tw;
       if(z<0||z>1){
         const floor=z<0,r=(floor?.41:-.59)/v;
-        const A=Math.floor((x+r*rx)*135),B=Math.floor((y+r*ry)*135);
-        l=rock[((B&255)<<8)+(A&255)]*(floor?.49+.79*beam:.34)/(1+.19*r*r);
+        const fx=x+r*rx,fy=y+r*ry,A=Math.floor(fx*135),B=Math.floor(fy*135),k=kind[Math.floor(fy)]?.[Math.floor(fx)]||0;tn=TINT[k];
+        l=rock[((B&255)<<8)+(A&255)];
+        if(floor){if(k===1)l=74+l*.42}else if(k&&k<6)l*=.4; // blankes Eis unten, hohe dunkle Decke oben
+        l*=(floor?.49+.79*beam:.34)/(1+(dim+.01)*r*r);
         l*=.58+.42*Math.min(1,(d-r)*5);blue=floor?1.12:1;
       }else{
         const t=rock[((Math.floor(z*218)&255)<<8)+col];
         const rim=Math.max(0,1-Math.abs(z-.06)*14);
         l=(t+rim*52)*light*(.42+.58*Math.min(1,z*6,(1-z)*4));
-        blue=1.28;
+        blue=1.28;if(rub){l*=.55+.75*hash(Math.floor(wallU*5),Math.floor(z*5)+X);blue=.8}
         if(z<snow)l+=65*light*(1-z/snow);
         const point=length*(1-edge*2.35);
         if(1-z<point){
@@ -3684,7 +3740,7 @@ function icePassage(m,x,y,a,W,H){
         }
         if(z>.68)l*=1-.56*(z-.68)/.32;
       }
-      pixels[k]=6+l*.54;pixels[k+1]=15+l*.91;pixels[k+2]=27+l*blue;pixels[k+3]=255;
+      pixels[k]=6+l*(rub?.8:.54)*tn[0];pixels[k+1]=15+l*.91*tn[1];pixels[k+2]=27+l*blue*tn[2];pixels[k+3]=255;
     }
   }
   ctx.putImageData(frame,0,0);g.drawImage(canvas,0,0,W,H);
@@ -3808,15 +3864,52 @@ function drawCaveBat(fly,phase){
     circ(0,3,7,'#291d42');circ(0,-5,8,'#513a6a');
     for(const s of [-1,1]){poly([[s*2,-10],[s*9,-17],[s*7,-6]],'#805789');circ(s*3,-6,1.5,'#ffcb78')}
 }
+function caveGate(c,label){
+  const[a,b,d]=c;glow(0,-38,88,a,.88);box(-29,-81,58,81,'#143b4a');box(-25,-77,50,77,b);box(-21,-73,42,73,'#f1ffff');
+  poly([[0,-65],[16,-44],[6,-44],[6,-23],[-6,-23],[-6,-44],[-16,-44]],d);
+  box(-29,-96,58,15,'#143b4a');g.fillStyle='#e6fbff';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(label,0,-85,54);g.textAlign='left';
+}
+const GATES=[['80,150,255','#6fb0ff','#2160c8'],['94,255,255','#79fff0','#008b91']];
+function caveCrystal(k,big){
+  const c=k===2?(big?['#7a3fd0','#d3a6ff','#f8eeff','185,90,255']:['#2f7fe0','#9fd8ff','#f2fbff','80,160,255']):k===5?['#c22f5c','#ff9db5','#fff0f4','255,80,130']:['#33bfe0','#8ef6ff','#efffff','30,215,255'];
+  glow(0,-12,big?70:41,c[3],.5);g.save();if(big)g.scale(1.9,2);
+  for(const[a,h]of[[-.48,26],[.16,40],[.63,19]]){g.save();g.rotate(a);poly([[-5,0],[-5,9-h],[0,-h],[6,9-h],[5,0]],c[0]);poly([[-5,0],[-5,9-h],[0,-h],[1,0]],c[1]);poly([[-5,9-h],[0,-h],[6,9-h],[0,6-h]],c[2]);g.restore()}
+  g.restore();
+}
+function caveOven(q,clock){
+  if(q>=1)glow(0,-20,150,'255,150,50',.75+.08*Math.sin(clock*9));
+  box(5,-92,9,50,'#17212b');box(7,-92,5,50,'#5a6872');box(-24,-46,48,42,'#17212b');box(-21,-43,42,36,'#47545e');box(-21,-43,42,6,'#6d7d88');
+  for(const x of[-19,13])box(x,-6,6,7,'#17212b');box(-13,-32,26,19,'#17212b');box(-11,-30,22,15,q>=1?'#ff8a2b':'#0c1420');
+  if(q>=1)for(let i=0;i<4;i++){const h=8+4*Math.sin(clock*11+i*2);poly([[-10+i*5,-15],[-7.5+i*5,-15-h],[-5+i*5,-15]],i%2?'#ffe07a':'#ffb63d')}
+  else if(q>0){g.strokeStyle='#ffd23f';g.lineWidth=5;g.beginPath();g.arc(0,-70,14,-Math.PI/2,-Math.PI/2+q*TAU);g.stroke()}
+}
+function caveTent(){
+  g.fillStyle='#06132288';g.beginPath();g.ellipse(0,0,62,8,0,0,TAU);g.fill();poly([[-58,0],[0,-78],[58,0]],'#17212b');poly([[-53,-3],[0,-73],[0,-3]],'#d9702b');poly([[0,-3],[0,-73],[53,-3]],'#b35420');
+  poly([[-15,-3],[0,-52],[15,-3]],'#2a1a14');poly([[-24,-26],[0,-57],[24,-26],[14,-22],[0,-42],[-14,-22]],'#f3f8fb');circ(0,-80,3,'#17212b');
+}
+function caveCrates(){
+  for(const[x,y,w,c]of[[-34,0,34,'#a86c38'],[2,0,30,'#8f5a2c'],[-20,-29,28,'#b97b43']]){box(x-2,y-w+4,w+4,w-2,'#17212b');box(x,y-w+6,w,w-6,c);box(x,y-w/2,w,3,'#653b1a')}
+  glow(20,-36,34,'255,205,110',.7);box(14,-46,12,17,'#17212b');box(16,-43,8,11,'#ffe08a');
+}
+// Der große Fund, eingeschlossen in Eis, das beim Freilegen Risse bekommt
+function caveFind(id,dig,gone){
+  if(gone){poly([[-46,0],[-40,-22],[-22,-10],[-8,-26],[8,-9],[26,-24],[44,0]],'#17324c');poly([[-42,-2],[-37,-18],[-21,-7],[-8,-21],[8,-6],[25,-19],[39,-2]],'#9fdcf2');return}
+  glow(0,-48,130,'255,150,190',.55);const ice=[[-46,0],[-54,-44],[-34,-92],[8,-104],[42,-86],[54,-40],[46,0]];
+  poly(ice.map(([x,y])=>[x*1.05,y*1.03]),'#17324c');poly(ice,'#6fb6d8');g.save();g.translate(0,-48);g.scale(1.35,1.35);art(id);g.restore();
+  g.globalAlpha=.42*(1-dig*.7);poly(ice,'#c9f2ff');g.globalAlpha=1;poly([[-46,-44],[-29,-86],[-18,-90],[-34,-40]],'#ffffff70');
+  g.strokeStyle='#fff';g.lineWidth=2.5;for(let i=0;i<Math.ceil(dig*9);i++){const a=i*2.4,l=50;g.beginPath();g.moveTo(Math.cos(a)*8,-48+Math.sin(a)*8);g.lineTo(Math.cos(a+.3)*l*.55,-48+Math.sin(a+.3)*l*.5);g.lineTo(Math.cos(a)*l*.9,-48+Math.sin(a)*l*.85);g.stroke()}
+}
+function caveBones(){for(const[x,y,a]of[[-12,-3,.2],[10,-5,-.5],[0,-9,1]]){g.save();g.translate(x,y);g.rotate(a);box(-13,-2,26,4,'#e8dcc4');for(const e of[-13,13]){circ(e,-2.5,3.4,'#e8dcc4');circ(e,2.5,3.4,'#e8dcc4')}g.restore()}}
+function caveFish(i){g.scale(i%2?-1:1,.3);g.globalAlpha=.62;g.fillStyle='#0d3350';g.beginPath();g.ellipse(0,0,58,24,0,0,TAU);g.fill();poly([[48,0],[84,-26],[76,0],[84,26]],'#0d3350');poly([[-6,-20],[16,-44],[24,-18]],'#0d3350');g.globalAlpha=1;circ(-38,-6,4,'#9fe6ff')}
 function caveView(p,vx,vw,vh){
-  const c=S.caves[p.cave-1],m=c.maze,off=CAVE_OFF+p.cave*3000;
-  const pose=trackPose(p),heading=p.a-pose.yaw;
-  const px=(p.x-off)/T,py=p.y/T,dx=Math.cos(heading),dy=Math.sin(heading);
+  const{c,Q}=caveSpot(p),m=c.maze,off=CAVE_OFF+p.cave*3000;
+  const pose=trackPose(p),heading=p.a-pose.yaw,wild=c.q>0,clock=performance.now()/1000,jolt=wild&&!calm&&!paused?p.shake:0;
+  const px=(p.x-off)/T,py=p.y/T,dx=Math.cos(heading),dy=Math.sin(heading),cx=Math.floor(px),cy=Math.floor(py),cold=Q.cold[cy]?.[cx]||0;
   let back=.32;
   while(back>0&&m[Math.floor(py-dy*back)]?.[Math.floor(px-dx*back)]!==0)back=Math.max(0,back-.04);
   const x=px-dx*back,y=py-dy*back;
-  g.save();g.translate(vx,0);
-  const {depth,f,mid}=icePassage(m,x,y,heading,vw,vh);
+  g.save();g.translate(vx,0);g.save();if(jolt)g.translate(vw/2,vh/2),g.scale(1.03,1.03),g.translate(-vw/2+(Math.random()-.5)*jolt*2.4,-vh/2+(Math.random()-.5)*jolt*2.4);
+  const {depth,f,mid}=icePassage(m,x,y,heading,vw,vh,Q.kind,.14+.08*cold);
   const objects=[];
   function project(X,Y,draw){
     const a=X/T-x,b=Y/T-y,d=a*dx+b*dy;
@@ -3826,24 +3919,19 @@ function caveView(p,vx,vw,vh){
     objects.push({d,sx,draw});
   }
   // Kristalle stehen an offenen Gangrändern, fest in der Spielwelt verankert.
-  for(let j=Math.max(1,Math.floor(y)-5);j<=Math.min(m.length-2,y+5);j++)
-    for(let i=Math.max(1,Math.floor(x)-5);i<=Math.min(m[0].length-2,x+5);i++){
-      if(m[j][i]||hash(i,j)>.48)continue;
+  for(let j=Math.max(1,Math.floor(y)-6);j<=Math.min(m.length-2,y+6);j++)
+    for(let i=Math.max(1,Math.floor(x)-6);i<=Math.min(m[0].length-2,x+6);i++){
+      const k=Q.kind[j][i];if(m[j][i]||hash(i,j)>[.2,.2,1,0,0,.8,0][k])continue;
       const side=m[j][i-1]?-.41:m[j][i+1] ? .41 : 0;
       const edge=side?0:m[j-1][i]?-.41:m[j+1][i] ? .41 : 0;
       if(!side&&!edge)continue;
-      project((i+.5+side)*T,(j+.5+edge)*T,()=>{
-        glow(0,-12,41,'30,215,255',.5);
-        for(const [a,h] of [[-.48,26],[.16,40],[.63,19]]){
-          g.save();g.rotate(a);
-          poly([[-5,0],[-5,9-h],[0,-h],[6,9-h],[5,0]],'#33bfe0');
-          poly([[-5,0],[-5,9-h],[0,-h],[1,0]],'#8ef6ff');
-          poly([[-5,9-h],[0,-h],[6,9-h],[0,6-h]],'#efffff');g.restore();
-        }
-      });
+      project((i+.5+side)*T,(j+.5+edge)*T,()=>caveCrystal(k,k===2&&(i+j)%2));
     }
-  const order=animalOrder(),clock=performance.now()/1000;
-  for(const b of c.bats||[])if(!b.caught)project(b.x,b.y,()=>{
+  Q.fish.forEach((o,i)=>project(o.x,o.y,()=>caveFish(i)));for(const o of Q.bones)project(o.x,o.y,caveBones);
+  project(Q.tent.x,Q.tent.y,caveTent);project(Q.crates.x,Q.crates.y,caveCrates);project(Q.stove.x,Q.stove.y,()=>caveOven(c.oven,clock));
+  if(c.big<2||!m[Math.floor(Q.heart.y/T)][Math.floor(Q.heart.x/T)])project(Q.heart.x,Q.heart.y,()=>caveFind(Q.find,c.dig,c.big>0));
+  const order=animalOrder();
+  if(!wild)for(const b of c.bats||[])if(!b.caught)project(b.x,b.y,()=>{
     const fly=animalVisible(p,c,b),phase=clock*12+b.x;
     g.translate(fly?10*Math.sin(phase*.42):0,fly?-84+6*Math.cos(phase*.36):-119);
     if(!fly)g.rotate(Math.PI);
@@ -3857,12 +3945,8 @@ function caveView(p,vx,vw,vh){
     for(const s of [-1,1]){circ(-17+s*16,-9,8,'#663721');g.beginPath();g.moveTo(-20+s*8,-29);g.quadraticCurveTo(-17+s*8,-25,-14+s*8,-29);g.strokeStyle='#251919';g.lineWidth=2;g.stroke()}
     g.fillStyle='#fff';g.font='bold 14px system-ui';g.fillText('z Z',3,-46+2*Math.sin(clock*2));
   });
-  project(c.exit.x,c.exit.y,()=>{
-    glow(0,-38,88,'94,255,255',.88);
-    box(-29,-81,58,81,'#143b4a');box(-25,-77,50,77,'#79fff0');box(-21,-73,42,73,'#f1ffff');
-    poly([[0,-65],[16,-44],[6,-44],[6,-23],[-6,-23],[-6,-44],[-16,-44]],'#008b91');
-    box(-29,-96,58,15,'#143b4a');g.fillStyle='#befff8';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('AUSGANG',0,-85,54);
-  });
+  project(Q.start.x,Q.start.y,()=>caveGate(GATES[0],'EINGANG'));
+  if(c.big===1)project(c.exit.x,c.exit.y,()=>caveGate(GATES[1],'INS FREIE'));
   for(const it of c.items)if(!it.taken)project(it.x,it.y,()=>{
     glow(0,-20,53,'255,202,65',.65);box(-21,-32,42,32,'#172334');box(-18,-29,36,26,'#e9ad39');
     if(it.type==='heat'){box(-3,-25,6,18,'white');box(-9,-19,18,6,'white')}else gearIcon(it.type,0,-16,.84);
@@ -3872,6 +3956,13 @@ function caveView(p,vx,vw,vh){
   for(const o of objects.sort((a,b)=>b.d-a.d)){
     g.save();g.translate(o.sx,mid+.41*f/o.d);g.scale(f/o.d/145,f/o.d/145);o.draw();g.restore();
   }
+  // Steinschlag und Staub, solange die Höhle einstürzt
+  if(wild)for(let i=0;i<(calm?6:20);i++){
+    const u=clock*(.75+hash(i,3)*.6)+hash(i,5),n=Math.floor(u),v=u-n,X=hash(i,n&255)*vw,q=(.5+hash(i+9,n&255))*vh/75;
+    if(i%4===3){g.globalAlpha=.16*(1-v);circ(X,vh*(.25+.5*v),q*9*(.5+v),'#cfe0ea');g.globalAlpha=1;continue}
+    g.save();g.translate(X,vh*(v*v*1.05-.05));g.rotate(u*3+i);poly([[-q,-q*.6],[q*.4,-q],[q,q*.3],[-q*.3,q]],'#0c1826');poly([[-q*.75,-q*.45],[q*.3,-q*.75],[q*.7,q*.2],[-q*.2,q*.7]],i%2?'#6f8796':'#a9d3e6');g.restore();
+  }
+  g.restore();
   if(p.netTime>0){
     const t=clamp(1-p.netTime/.55,0,1),reach=Math.sin(t*Math.PI);
     g.save();g.translate(vw/2,vh*.81-(p.netHigh ? .56 : .29)*vh*reach);
@@ -3885,6 +3976,7 @@ function caveView(p,vx,vw,vh){
   }
   const shade=g.createRadialGradient(vw/2,mid,vh*.16,vw/2,mid,Math.hypot(vw,vh)*.59);
   shade.addColorStop(0,'#06101b00');shade.addColorStop(1,'#020a16b8');g.fillStyle=shade;g.fillRect(0,0,vw,vh);
+  if(p.heat<35){const q=(35-p.heat)/35,gr=g.createRadialGradient(vw/2,vh/2,vh*.25,vw/2,vh/2,vh*.75);gr.addColorStop(0,'#bfe9ff00');gr.addColorStop(1,`rgba(140,212,246,${q*.75})`);g.fillStyle=gr;g.fillRect(0,0,vw,vh)}
   caveRear(p,Math.min(vw/580,vh/420),vw/2,vh*.925,pose);
   if(p.batTime>0){
     const t=1-p.batTime/1.6;
@@ -3894,48 +3986,55 @@ function caveView(p,vx,vw,vh){
       g.scale(k,k);drawCaveBat(true,u*34+i);g.restore();
     }
   }
-  // Nordfeste Karte mit Blickrichtung, Ausgang und Funden
-  const s=Math.min(vw*.32/m[0].length,vh*.31/m.length,11),mw=s*m[0].length,mh=s*m.length,left=vw-mw-16;
+  // Karte: Sie zeigt nur, was die Scheinwerfer schon erreicht haben
+  const C=m[0].length,known=c.seen[S.ex?0:p.i],seen=(X,Y)=>known[Math.floor(Y/T)*C+Math.floor(X/T)];
+  const s=Math.min(vw*.32/C,vh*.31/m.length,11),mw=s*C,mh=s*m.length,left=vw-mw-16;
   g.save();g.translate(left,16);box(-7,-7,mw+14,mh+14,'#071522ef');
-  for(let j=0;j<m.length;j++)for(let i=0;i<m[j].length;i++)if(!m[j][i])box(i*s,j*s,s+.45,s+.45,'#7395a9');
-  const mark=(a,b,color,r)=>{circ(a*s,b*s,r+1,'#081622');circ(a*s,b*s,r,color)};
-  box(1.5*s-7,1.5*s-7,14,14,'#438aff');box(1.5*s-5,1.5*s-5,10,10,'#132e58');
-  for(const b of c.bats||[])if(!b.caught)mark(b.x/T,b.y/T,'#d58aff',3);
-  if(c.bear)mark(c.bear.x/T,c.bear.y/T,'#ff7352',4);
-  for(const it of c.items)if(!it.taken)mark(it.x/T,it.y/T,'#ffce57',3);
-  for(const n of S.mines)if(!n.off&&n.cave===p.cave)mark((n.x-off)/T,n.y/T,'#ff6247',3);
-  for(const q of S.players)if(q.cave===p.cave&&q!==p)mark((q.x-off)/T,q.y/T,COL[q.i],4);
-  const ex=c.exit.x/T,ey=c.exit.y/T;
-  mark(ex,ey,'#77ffff',3);g.strokeStyle='#77ffff';g.lineWidth=2;g.beginPath();g.arc(ex*s,ey*s,7,0,TAU);g.stroke();
+  const FLOOR=['#7395a9','#5fc3da','#a98be0','#b08f6d','#e0a45c','#e0708f','#6fd6c8'];
+  for(let j=0;j<m.length;j++)for(let i=0;i<C;i++)if(known[j*C+i]&&m[j][i]!==1)box(i*s,j*s,s+.45,s+.45,m[j][i]===2?'#5b4a40':FLOOR[Q.kind[j][i]]);
+  const mark=(o,color,r)=>{circ(o.x/T*s,o.y/T*s,r+1,'#081622');circ(o.x/T*s,o.y/T*s,r,color)},ring=(o,color)=>{mark(o,color,3);g.strokeStyle=color;g.lineWidth=2;g.beginPath();g.arc(o.x/T*s,o.y/T*s,7,0,TAU);g.stroke()};
+  box(1.5*s-6,1.5*s-6,12,12,'#438aff');box(1.5*s-4,1.5*s-4,8,8,'#132e58');
+  for(const b of c.bats||[])if(!b.caught&&!wild&&seen(b.x,b.y))mark(b,'#d58aff',3);
+  if(c.bear&&seen(c.bear.x,c.bear.y))mark(c.bear,'#ff7352',4);
+  for(const it of c.items)if(!it.taken&&seen(it.x,it.y))mark(it,'#ffce57',3);
+  if(c.oven>=1&&!wild)mark(Q.stove,'#ff9a3d',3);if(!c.big&&seen(Q.heart.x,Q.heart.y))mark(Q.heart,'#ff8fb0',4);
+  for(const n of S.mines)if(!n.off&&n.cave===p.cave)mark({x:n.x-off,y:n.y},'#ff6247',3);
+  for(const q of S.players)if(q.cave===p.cave&&q!==p&&!(q.dead>0))mark({x:q.x-off,y:q.y},COL[q.i],4);
+  if(c.big===1)ring(c.exit,'#77ffff');
   g.translate(px*s,py*s);g.rotate(p.a);poly([[11,0],[-7,-7],[-5,0],[-7,7]],'#081624');poly([[8,0],[-5,-5],[-3,0],[-5,5]],'#fff');g.restore();
-  g.textAlign='left';box(10,10,left-32>300?300:left-32,68,'#071522df');
-  const label=(str,y,color,size=13)=>{g.fillStyle=color;g.font='700 '+size+'px system-ui';g.fillText(str,20,y,Math.min(280,left-54))};
-  label(S.caveTrial?'HÖHLENTEST':'EISLABYRINTH',30,'#eefaff',16);
-  box(10,78,Math.min(300,left-32),order?84:44,'#071522df');
-  label('Violett · Fledermaus    Rot · Bär',94,'#e1bbff');
-  label('Gold · Fund',114,'#ffde88');
-  if(order){
-    label((order.have?'✓ ':'○ ')+'Fledermaus',134,'#a5ffe9');
-    const key=touch?'Netz':p.i&&!online?'Enter':'Leertaste';
-    label(order.have?'Erfasst · zum Ausgang': 'Anhalten · '+key+' zum Einfangen',154,'#ffdc87');
+  // Anzeigen links
+  const bw=Math.min(250,left-32),lines=[];
+  if(order)lines.push([order.have?'✓ Fledermaus erfasst':`○ Fledermaus: anhalten, ${touch?'Netz':p.i&&!online?'Enter':'Leertaste'}`,'#a5ffe9']);
+  lines.push([c.big===2?'✓ Großer Fund geborgen':wild?'Raus hier!':'○ Ganz unten wartet ein großer Fund',wild?'#ffad71':'#ffb8cc']);
+  box(10,10,bw,84+lines.length*18,'#071522df');g.textAlign='left';
+  const label=(str,y,color,size=13)=>{g.fillStyle=color;g.font='700 '+size+'px system-ui';g.fillText(str,20,y,bw-20)};
+  label(S.caveTrial?'HÖHLENTEST':'EISHÖHLE',31,'#eefaff',16);g.textAlign='right';g.fillStyle='#8de7ff';g.font='700 13px system-ui';g.fillText(`${Math.round(cold*120)} m tief`,bw,31);
+  bar(22,42,Math.min(150,bw-24),p.heat,p.heat<30?'#3d8fd0':'#d9642b',p.iso?'Wärme · isoliert':'Wärme');bar(22,66,Math.min(150,bw-24),p.hp,'#3f9b57',S.ex?'Fahrzeug':'Panzerung');
+  lines.forEach(([t,c],i)=>label(t,102+i*18,c));
+  if(wild&&!Q.safe[cy]?.[cx]){
+    // Pfeil entlang des kürzesten Wegs ins Freie, darunter der Vorsprung vor dem Einsturz
+    let a=cx,b=cy;for(let i=0;i<2;i++)for(const[u,v]of[[a+1,b],[a-1,b],[a,b+1],[a,b-1]])if(m[v]?.[u]===0&&Q.out[v][u]>=0&&Q.out[v][u]<Q.out[b][a]){a=u;b=v;break}
+    const w=Math.atan2(b+.5-py,a+.5-px)-p.a,gap=Math.max(0,Q.far[cy][cx]-caveFront(c)),hot=gap<4,X=vw/2,Y=vh*.2,k=Math.min(1,vh/520);
+    g.save();g.translate(X,Y);g.scale(k,k);circ(0,0,37,'#071522e8');g.rotate(w);poly([[0,-29],[23,3],[9,3],[9,25],[-9,25],[-9,3],[-23,3]],hot&&Math.sin(clock*14)>0?'#ff6a4d':'#7dfff0');g.restore();
+    g.textAlign='center';g.font=`800 ${Math.round(16*k)}px system-ui`;const t=`Einsturz ${Math.round(gap*4)} m hinter dir`,n=g.measureText(t).width;box(X-n/2-10,Y+42*k,n+20,25*k,'#071522df');g.fillStyle=hot?'#ff9a80':'#fff';g.fillText(t,X,Y+60*k);
   }
-  label('Blau · Eingang    Türkis · Ausgang',50,'#8de7ff');
-  label(p.heat<25?'Kälte! Suche Wärme.':touch?'Stick · fahren und lenken':'↑ ↓  Fahren     ← →  Lenken',69,p.heat<25?'#ffad71':'#bcd3de');
-  const ready=order&&!order.have&&!(p.netTime>0)&&c.bats.some(a=>!a.caught&&animalVisible(p,c,a));
+  if(c.dig>0&&!c.big&&Q.kind[cy]?.[cx]===5){g.strokeStyle='#071522';g.lineWidth=13;g.beginPath();g.arc(vw/2,vh*.24,26,0,TAU);g.stroke();g.strokeStyle='#ff9dbb';g.lineWidth=8;g.beginPath();g.arc(vw/2,vh*.24,26,-Math.PI/2,-Math.PI/2+c.dig*TAU);g.stroke()}
+  const ready=!wild&&order&&!order.have&&!(p.netTime>0)&&c.bats.some(a=>!a.caught&&animalVisible(p,c,a));
   if(ready){g.textAlign='center';g.fillStyle='#081626e8';g.fillRect(vw*.28,vh*.52,vw*.44,26);g.fillStyle='#ffde88';g.font='bold 14px system-ui';g.fillText(Math.hypot(p.vx,p.vy)>12?'Anhalten!':'Jetzt Netz einsetzen',vw/2,vh*.52+18,vw*.42)}
   if(p.noteT>0){g.textAlign='center';g.font='bold 14px system-ui';box(vw*.12,vh-25,vw*.76,25,'#071522dc');g.fillStyle='#fff';g.fillText(p.note,vw/2,vh-7,vw*.74)}
-  g.restore();
+  g.textAlign='left';g.restore();
 }
 function view(p,vx,vw,vh,near0){
   g.save();g.beginPath();g.rect(vx,0,vw,vh);g.clip();
-  if(p.dead>0&&p.fell===6){
+  if(p.dead>0&&(p.fell===6||p.fell===7)){
     box(vx,0,vw,vh,'#0c1928');g.translate(vx+vw/2,vh*.42);
     const k=Math.min(vw/240,vh/200);g.save();g.scale(k,k);
+    if(p.fell===7){for(const[x,y,q]of[[-34,14,19],[2,18,23],[36,13,18],[-18,-10,20],[19,-12,19],[0,-34,15]]){poly([[x-q,y+q*.5],[x-q*.8,y-q*.5],[x-q*.1,y-q],[x+q*.8,y-q*.6],[x+q,y+q*.4],[x+q*.2,y+q*.8]],'#0a121b');poly([[x-q*.85,y+q*.4],[x-q*.68,y-q*.42],[x-q*.1,y-q*.85],[x+q*.3,y],[x+q*.1,y+q*.65]],'#8fb3c6');poly([[x+q*.3,y],[x-q*.1,y-q*.85],[x+q*.68,y-q*.5],[x+q*.85,y+q*.32],[x+q*.1,y+q*.65]],'#56798e')}}else{
     for(const s of [-1,1]){circ(s*29,-36,14,'#75432e');circ(s*29,-36,8,'#be8058')}
     circ(0,-11,39,'#9b6041');circ(0,2,20,'#d7a375');circ(0,-6,9,'#261917');
     for(const s of [-1,1]){circ(16*s,-20,4,'#29170f');poly([[s*12,9],[s*6,10],[s*9,19]],'#fff')}
-    g.restore();g.textAlign='center';g.fillStyle='#ffb271';g.font='bold 22px system-ui';
-    g.fillText('Höhlenbär · Fahrzeug verloren',0,vh*.24,vw*.9);
+    }g.restore();g.textAlign='center';g.fillStyle='#ffb271';g.font='bold 22px system-ui';
+    g.fillText(p.fell===7?'Verschüttet · Fahrzeug verloren':'Höhlenbär · Fahrzeug verloren',0,vh*.24,vw*.9);
     g.fillStyle='white';g.font='16px system-ui';g.fillText('Neustart an der Basis in '+Math.ceil(p.dead)+' s',0,vh*.34,vw*.9);
     return g.restore();
   }
@@ -4076,7 +4175,7 @@ function prepareMission(one,ex=null,learn=false){
   $('mission').textContent=ex?(ex==='story'?'Das Rätsel der acht Stationen':'Freie Erkundung'):goalNames[goal];
   const players=one?(ex?'Allein':'Gegen den Computer'):'Zu zweit am Bildschirm';
   $('params').textContent=players+' · '+['Leicht','Mittel','Schwer'][LEVELS.indexOf(L)]+(!ex&&aim===3?' · Zufallsziel':'');
-  $('taskText').textContent=ex?(ex==='story'?'Finde heraus, warum die acht Forschungsstationen verstummt sind. Folge dem pulsierenden Punkt auf der Karte.':'Folge dem gelben Pfeil zur Höhle. Halte vor einer Fledermaus an und nutze die Kamerataste als Netz. Erledige zwei weitere Aufträge und kehre zur Basis zurück.'):GOALS[goal].note;
+  $('taskText').textContent=ex?(ex==='story'?'Finde heraus, warum die acht Forschungsstationen verstummt sind. Folge dem pulsierenden Punkt auf der Karte.':'Folge dem gelben Pfeil zur Höhle. Halte vor einer Fledermaus an und nutze die Kamerataste als Netz. Wer sich tiefer hineinwagt, findet mehr. Erledige zwei weitere Aufträge und kehre zur Basis zurück.'):GOALS[goal].note;
   $('depart').onclick=()=>{
     $('brief').close();start(one,false,ex,goal);beginLaunch(learn);
   };

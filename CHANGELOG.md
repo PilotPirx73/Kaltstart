@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## v0.3.0
+
+- Die Eishöhlen sind neu: Statt eines Labyrinths führt der Weg durch besondere Räume in die Tiefe, vom gefrorenen See über Kristallhalle, Bärenlager und altes Forscherlager bis zur Herzkammer.
+- Die Höhlenkarte zeichnet sich erst beim Fahren. Je tiefer, desto kälter wird es; der Ofen im Lager wärmt auf. Durch das blaue Tor geht es jederzeit zurück.
+- In der Herzkammer steckt ein großer Fund im Eis. Wer ihn freilegt, löst ein Beben aus und muss durch eine aufgerissene Spalte fliehen, bevor die Höhle einstürzt.
+- Vier neue Einträge im Tagebuch und ein neuer Abschnitt „In der Eishöhle“ in der Hilfe.
+- Ältere Spielstände laufen weiter. Ihre Höhlen bekommen die neuen Räume, wer gerade in einer Höhle war, steht wieder davor.
+- Wer in einer Höhle sein Fahrzeug verliert, verliert dort keine Mitfahrer und keine Kerne mehr; sie warten vor dem Eingang. Der Computergegner fährt nicht mehr versehentlich in Höhlen.
+- Der Hinweis zur Mammutherde im Tutorial widerspricht der Hilfe nicht mehr.
+
 ## v0.2.41
 
 - Die geschwungenen Hörner des Yetis sind halb so groß und ihre Ringe folgen der Hornkrümmung; Kopfform und Fellfarben bleiben unverändert.

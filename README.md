@@ -46,7 +46,7 @@ Neutrale und gegnerische Außenposten zeigen auf einem gelben Schild, welchen Au
 - **Schneeketten:** Tiefschnee bremst nicht mehr, Eis ist nicht mehr rutschig.
 - **Nebelwerfer:** Drei Ladungen. Im Nebel verlieren Geschütze, Patrouillen, Gegner, der Riesenadler und das Sonar das Fahrzeug aus den Augen.
 - **Raketen:** Vier Stück. Sie lenken auf Ziele vor dem Fahrzeug ein und sprengen Eiswände und Bäume im Umkreis weg.
-- **Ultraschallgranaten:** Zwei Ladungen. Der Impuls macht Minen im Umkreis sichtbar und vertreibt den Riesenadler.
+- **Ultraschallgranaten:** Zwei Ladungen. Der Impuls macht Minen und Höhleneingänge im Umkreis sichtbar und vertreibt den Riesenadler. In einer Höhle zeigt er die Gänge ringsum.
 - **Mikrowellen:** Zwei Ladungen. Der Strahl schmilzt Schnee und Eis und wärmt das Fahrzeug.
 - **Tempo-Schub:** Eine Ladung, acht Sekunden schneller fahren.
 
@@ -78,6 +78,15 @@ Jede Runde entsteht eine neue Welt von 208 mal 152 Feldern. Auch die Basen liege
 - **Zugefrorene Flüsse:** rutschig, führen dafür über Gletscherspalten hinweg.
 - **Nacht:** Etwa alle vier Minuten wird es für gut eine Minute dunkel. Dann sieht man nur, was Scheinwerfer, Basen, Quellen und andere Lichter beleuchten. Felsen, Eiswände und Tannen halten das Scheinwerferlicht auf. Gegenstände leuchten nachts und im Schneesturm nicht von selbst.
 - **Landmarken:** Schiffswrack, Walskelett, Funkstation, Eisbogen, Eisnadeln und Steinmännchen. Auf der Karte hellblau.
+
+## Eishöhlen
+
+Eishöhlen gibt es im Duell und auf Expedition. Im Duell sind die Eingänge versteckt, Ultraschall macht sie sichtbar. Bei der freien Erkundung zeigt ein gelber Pfeil zu einer Höhle.
+
+- **Ins Dunkel:** Die Karte zeichnet sich erst beim Fahren. Je tiefer es geht, desto kälter wird es. Durch das blaue Tor kann man jederzeit umkehren.
+- **Räume:** Ein gefrorener See, eine Kristallhalle, ein Bärenlager und ein altes Forscherlager. Dessen Ofen wärmt für den letzten Abschnitt auf. Lage, Gänge und Funde sind in jeder Höhle anders.
+- **Der große Fund:** Er steckt ganz unten im Eis und lässt sich durch Anhalten freilegen. Auf Expedition kommt er ins Tagebuch, im Duell gibt es volle Vorräte und 45 Sekunden Stahlgranaten.
+- **Das Beben:** Danach stürzt die Höhle von unten her ein, und eine Spalte reißt als Fluchtweg auf. Ein Pfeil zeigt den Weg. Wer verschüttet wird, startet in der Basis neu und kann es noch einmal versuchen. See und Eingang bleiben immer befahrbar.
 
 ## Expedition
 

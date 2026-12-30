@@ -37,6 +37,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 #titel{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding-bottom:max(3.2vh,10px);cursor:pointer}#titel[hidden]{display:none}#titel button{margin:0;padding:clamp(7px,1.8vh,14px) 34px;font-size:18px;box-shadow:0 0 0 4px #0a1828cc}.intro #menu{display:none}
 #tut{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:18px;background:#07111ddd}#tut[hidden]{display:none}#tutbox{width:min(560px,94vw);padding:24px;background:#13263a;border:1px solid #42627c;border-radius:12px;box-shadow:0 14px 50px #0009}#tutbox h2{margin:0 0 8px}#tutbox p{min-height:76px;margin:0 0 18px;font-size:17px}#tutvisual{min-height:78px;margin:0 0 16px;padding:12px;border:1px solid #34516a;border-radius:9px;background:#0b1a28;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;color:#dcebf4}#tutvisual .tv{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;background:#1a3043;font-size:13px}#tutvisual .dot{width:16px;height:16px;border-radius:50%;display:inline-block}#tutvisual .square{width:16px;height:16px;display:inline-block}#tutvisual .tri{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:17px solid #f2c230}#tutvisual .warning{font-size:30px;color:#ffae45}#tutvisual .mapmini{position:relative;width:210px;height:74px;border-radius:7px;background:linear-gradient(135deg,#354957,#879ca6 45%,#425765);overflow:hidden}#tutvisual .mapmini:after{content:"";position:absolute;left:48%;top:0;width:18px;height:100%;background:#c9e6ef;border-left:2px solid #e8faff;border-right:2px solid #e8faff;transform:rotate(12deg)}#tutvisual .mapmini i{position:absolute;z-index:1;font-style:normal;font-size:14px}#tutvisual .boost{font-size:13px;color:#dcebf4;font-weight:600}#tutstep{color:#8fe3ff;font-size:13px;font-weight:700;margin-bottom:8px}
 #tutbox{max-height:90vh;overflow:auto}#tutvisual .lessonpic{width:min(230px,100%);height:92px;border-radius:7px;display:block}#tutback[hidden]{display:none}
+#tut.guide{background:transparent;overflow:hidden;padding:0}
+#tut.guide:before{content:"";position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:12px;outline:3px solid #ffda61;box-shadow:0 0 0 6px #10253c,0 0 0 200vmax #041220ad}
+.guide #tutbox{position:absolute;width:min(380px,94vw);padding:14px;max-height:92%;touch-action:pan-y}
+.guide #tutvisual{display:none}
+.guide #tutbox p{font-size:15px;min-height:0;margin-bottom:10px}
+.guide #tutbox h2{font-size:20px;margin-bottom:4px}
+.guide #tutbox button{padding:9px 11px;font-size:14px;margin:3px}
+#tutbox button:focus-visible{outline:3px solid white;outline-offset:2px}
 </style></head><body class="intro"><canvas id="c"></canvas><div id="titel"><button id="los">Spielen</button></div>
 <div id="pad" hidden><button id="tp" aria-label="Pause"><svg viewBox="0 0 18 18"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button><button id="tm">Mine</button><button id="tx" hidden>Rakete</button></div>
 <button id="hb" aria-label="Hilfe" title="Hilfe (H)" hidden>?</button>
@@ -318,39 +326,95 @@ function start(one,net,ex){
   audio();
 }
 function menu(msg){if(show)show.on=false;$('bgo').disabled=false;$('msg').textContent=msg;helpAuto=false;$('bquit').hidden=true;$('menu').hidden=false;$('lev').hidden=online==='guest';$('ziel').hidden=online==='guest'||!!S&&!idle&&S.over<0;paused=true;for(const b of['b1','b2','b3','b5','b6','b7'])$(b).hidden=connected;pick(false);$('bsw').hidden=!(online==='host'&&connected&&S.over>=0);$('bsw').textContent=netEx?'Lieber ein Duell':'Lieber eine Expedition';for(const b of['bgo','bend'])$(b).hidden=!connected;$('bgo').textContent=S&&S.over>=0?'Nächste Runde':'Weiter';if(connected)$('net').hidden=true}
-let tutPages=[],tutIndex=0,tutMode='duel',tutGame=false,tutFlash=false,tutSeen={};
+let tutGame=false,tutFlash=false,tutSeen={},tour=[],tourIndex=0,focusArea=null,readyAt=0;
 function tutorial(mode){
-  tutMode=mode;tutIndex=0;const ex=mode==='story'||mode==='frei',objective=ex?(mode==='story'?'Acht Stationen, Luftbildschnipsel und Fotos des Yetis führen durch die Geschichte. Folge den Hinweisen auf der Karte.':'Erkunde das Eis, finde drei Forschungsaufträge und bring ihre Ergebnisse zurück.'):(aim===0?'Reaktorkerne und Techniker sichern den Sieg.':aim===1?'Die gegnerische Flagge holen und in die eigene Basis bringen. Das zweimal schaffen.':aim===2?'Den Funkturm in der Mitte erobern und 150 Sekunden halten.':aim===RETTEN?'Sechs Techniker zuerst retten. Einen zu überfahren beendet die Runde sofort.':'Das Duellziel ist zufällig: Reaktor, Flaggenraub, Funkturm oder Technikerrettung.');
-  const controls=mode==='frei'?'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Kamera drehen. Leertaste fotografiert. Q startet an einer Bohrstelle die Probenbergung. E löst den gefundenen Ausbau aus.':'Links ziehen oder WASD / Pfeiltasten: fahren. Rechts ziehen oder F/G und Komma/Punkt: Turm oder Kamera drehen. Leertaste schießt bzw. fotografiert. Q legt eine Mine oder startet die Probenbergung. E nutzt den Ausbau.';
-  const hud=(label,value,color)=>'<span class="tv" style="border-left:6px solid '+color+'">'+label+' '+value+'</span>';
-  const scene=(kind)=>{const art={
-    spalte:'<path d="M0 45L52 37 81 48 108 34 150 42 220 30V90H0Z" fill="#d5eaf4"/><path d="M45 39L75 49 103 43 90 61 113 88 77 70 63 55Z" fill="#173750"/><path d="M75 49L90 61 113 88 88 73Z" fill="#4896bc"/>',
-    lawine:'<path d="M0 68L90 8 220 64V90H0Z" fill="#7397b1"/><path d="M15 58L90 8 149 34 110 30 88 38 60 41Z" fill="#edf8ff"/><path d="M95 25Q119 28 148 45T205 69L178 79 125 57Z" fill="#fff"/><path d="M115 33L151 57 184 68" fill="none" stroke="#ef7654" stroke-width="3"/><path d="M174 58L186 69 169 68" fill="#ef7654"/>',
-    kiste:'<path d="M0 68Q60 57 120 68T220 65V90H0" fill="#d7eaf3"/><rect x="69" y="29" width="82" height="43" rx="4" fill="#a96c31" stroke="#352719" stroke-width="3"/><path d="M69 40H151M83 29V72M137 29V72" stroke="#593719" stroke-width="5"/><rect x="99" y="43" width="23" height="19" rx="3" fill="#e1ae59"/>',
-    quelle:'<path d="M0 62Q50 53 100 61T220 58V90H0" fill="#d7eaf3"/><ellipse cx="110" cy="65" rx="63" ry="15" fill="#4a8398"/><ellipse cx="110" cy="63" rx="52" ry="10" fill="#62d8df"/><g fill="none" stroke="#d6f6ff" stroke-width="4" opacity=".8"><path d="M83 50Q74 39 85 29T84 9"/><path d="M111 49Q100 36 113 24T111 5"/><path d="M138 51Q129 40 141 29T140 12"/></g>'
-  };return '<svg class="lessonpic" viewBox="0 0 220 90" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="90" fill="#315876"/>'+art[kind]+'</svg>'};
-  tutPages=[
-    ['Steuerung ausprobieren',controls,'<span class="tv">⬆ WASD / Pfeile = fahren</span><span class="tv">Leertaste = Aktion</span><span class="tv">E = Ausbau</span>'],
-    ['Die Karte lesen','Oben rechts ist die Übersicht. Das farbige Quadrat ist deine Basis. Dreiecke markieren Außenposten: weiß ist neutral, die Farbe zeigt den Besitzer. Kreise stehen für entdeckte Ziele und Vorräte. Der helle Fleck wächst mit deinem Sonar; im Sturm ist es gestört.','<div class="mapmini"><i style="left:18px;top:17px;color:#ff9b55">■</i><i style="left:84px;top:45px;color:#fff">▲</i><i style="right:28px;top:18px;color:#f07cc4">●</i><i style="right:52px;bottom:9px;color:#ffd23f">●</i></div><span class="tv">■ Basis</span><span class="tv">▲ Außenposten</span><span class="tv">● Fund / Ziel</span>'],
-    ['Auf die Landschaft achten','Tiefschnee bremst. Blankes Eis lässt dich rutschen und kann Spalten verdecken. Das blinkende Warndreieck zeigt eine Spalte vor dir. Rote Felder kündigen eine Lawine an: rechtzeitig herausfahren. An heißen Quellen und in deiner Basis wärmst du dich auf.','<span class="tv">❄ Tiefschnee: langsam</span><span class="tv">🧊 Eis: rutschig</span><span class="warning">⚠ Spalte / Lawine</span>'],
-    ['Funde und Symbole','Kisten erst aufschießen, dann über die Vorräte fahren. Das jeweilige Symbol zeigt den Ausbau: Nebel verbirgt dich, Ultraschall vertreibt den Adler und macht Höhlen sichtbar, Mikrowellen schmelzen Eis. Das neue Tempo-Gadget gibt dir kurz einen kräftigen Schub.','<span class="tv">◉ Nebel</span><span class="tv">))) Ultraschall</span><span class="tv">▤ Mikrowelle</span><span class="tv boost">➤ Tempo</span>'],
-    ['Dein Ziel und deine nächsten Schritte',objective+' Lies die kurze Meldung oben auf dem Spielfeld. Fahre zuerst zu einem nahen Symbol, halte bei Techniker:innen an und schau nach jedem Fund auf die Karte. Deine Basis repariert dich; Minen werden dort nachgeladen, nicht beim Respawn.','<span class="tv">1 · Karte ansehen</span><span class="tv">2 · Ziel anfahren</span><span class="tv">3 · Fund / Auftrag erledigen</span>']
+  start(true,false,mode==='duel'?null:mode);
+  tutGame=true;paused=true;tourIndex=0;
+  const ex=S.ex,res=S.goal===RETTEN;
+  tour=[
+    [ex?'Fahrzeug':'Panzerung','Der grüne Balken zeigt, wie viel Schaden du noch aushältst. Ist er leer, startest du wieder an der Basis. Im Basiskreis wirst du repariert.',[12,12,162,28]],
+    ['Wärme und Kälte','Draußen verlierst du Wärme, im Sturm und nachts schneller. Der Balken wird blau. Ist er leer, kostet dich die Kälte jede Sekunde fünf Punkte. Kehre rechtzeitig zur Basis zurück.',[12,40,162,28]],
+    ...(ex?[[ex.st?'Dein nächstes Ziel':'Forschungsaufträge',ex.st?'Hier steht dein aktuelles Ziel. Der pulsierende Punkt auf der Karte führt dich hin. Mit N öffnest du die Notizen.':'Hier siehst du deine drei Aufträge. Grüne Haken markieren erledigte Aufgaben. Bring deine Ergebnisse zur Basis.',[12,68,164,94]]]:[
+      ['Minen','Mit Q oder „Mine“ legst du eine Mine. Auch eigene Minen sind gefährlich. Die Basis lädt alle zwölf Sekunden eine nach, bis du drei hast.',[12,69,82,32]],
+      ['Duellziel',GOALS[S.goal].note,res?[12,131,162,30]:[94,69,80,32]],
+      ['Schuss','Die Zahl zeigt deine restlichen Schüsse. Jeder volle Strich steht für zwei Schüsse. Zum Nachladen bleibst du im gelben Kreis eines Munitionsdepots.',[12,101,162,30]],
+      ['Team','Hier zählen die Techniker, die du schon zur Basis oder zu einem eigenen Außenposten gebracht hast.',[12,131,res?162:90,30]],
+      ['Bord','Diese Personen fahren noch mit. Halte neben Technikern an und bring sie sicher zurück. Beim Überfahren können sie sterben.',[102,res?69:131,72,30]]]),
+    ['Minikarte','Das farbige Quadrat ist deine Basis. Die Spitze am Fahrzeug zeigt deine Richtung. Beim Fahren deckt das Sonar die Umgebung auf. Im Sturm ist seine Reichweite eingeschränkt.','map'],
+    ['Zeichen auf der Karte','Rot markiert Wärmequellen, Rosa Techniker und hellblaue Rauten Landmarken. '+(ex?'Gelbe Punkte zeigen Forschungsziele.':'Gelb steht für Munition, Grün für Reaktorkerne. Dreiecke markieren Außenposten.'),'map'],
+    ['Deine Basis','Hier bekommst du Wärme und Reparaturen. Fahre mit WASD, Pfeiltasten oder dem linken Stick. '+(ex?'Drehe die Kamera mit F/G und fotografiere mit der Leertaste.':'Drehe den Turm mit F/G und schieße mit der Leertaste.')+' H öffnet die Hilfe, P pausiert.','base']
   ];
-  tutPages.splice(1,0,
-    ['Oben links · Panzerung und Wärme','Die Panzerung zeigt deine Fahrzeuggesundheit. Treffer und Gefahren beschädigen sie. Die Wärme sinkt draußen in der Kälte, bei Sturm oder Vereisung schneller. Bei null Wärme verliert das Fahrzeug laufend Panzerung. Fahre zur Basis oder zu einer heißen Quelle.',hud('Panzerung','100','#3f9b57')+hud('Wärme','100','#d9642b')],
-    ['Oben links · Vorräte','Minen zeigt die verfügbaren Minen. Mit Q legst du eine Mine; auch eigene Minen lösen aus. Schuss zeigt deine Munition. Leertaste feuert. In der Basis werden Vorräte aufgefüllt.',hud('Minen','3','#8faac1')+hud('Schuss','20','#ffd23f')],
-    ['Oben links · Team und Bord','Team zeigt deinen Fortschritt beim Retten von Technikern. Bord zählt die Techniker, die gerade mitfahren. Halte bei Technikern an und bringe sie zur eigenen Basis oder zu einem sicheren Außenposten.',hud('Team','0','#4dffcf')+hud('Bord','0','#f2c230')]);
-  tutPages.splice(5,0,
-    ['Vorratskoffer','Vorratskoffer enthalten Wärme und Ersatzteile. Fahre darüber, um sie aufzunehmen. Bei verschlossenen Ausrüstungskisten zeigt das Symbol den Inhalt. Schieße sie auf und fahre über den Fund.',scene('kiste')],
-    ['Wärmequellen','An einer heißen Quelle steigt deine Wärme wieder. Halte dich in ihrer Nähe auf. Auch die eigene Basis wärmt auf und repariert dein Fahrzeug. Achte auf die roten Markierungen der Quellen auf der Karte.',scene('quelle')]);
-  tutPages[7][2]=scene('spalte')+'<span class="tv">Gletscherspalte</span>'+scene('lawine')+'<span class="tv">Lawine</span>';
-  $('tuttitle').textContent=ex?'Expeditions-Tutorial':'Duell-Tutorial';$('tut').hidden=false;showTutorialPage();
+  showTutorialPage();
 }
-function showTutorialPage(){const q=tutPages[tutIndex];$('tutstep').textContent=`SCHRITT ${tutIndex+1} VON ${tutPages.length}`;$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutback').hidden=tutIndex===0;$('tutnext').textContent=tutIndex===tutPages.length-1?'Los geht’s':'Weiter'}
-function tutorialGo(){const mode=tutMode;$('tut').hidden=true;start(true,false,mode==='duel'?null:mode);tutGame=true;tutFlash=false;tutSeen={};say(S.players[0],'Tutorial bereit: Folge den Erklärungen im Spiel.');tutorialEvent('map')}
+function guideCard(title,info,area,opening=false){
+  tutFlash=paused=true;focusArea=area;readyAt=performance.now()+(opening?0:450);
+  clearSticks();for(const k in keys)keys[k]=false;
+  const dialog=$('tut');dialog.classList.add('guide');dialog.hidden=false;
+  $('tutstep').textContent=opening?'SPIEL PAUSIERT · '+(tourIndex+1)+' / '+tour.length:'ENTDECKT · SPIEL PAUSIERT';
+  $('tuttitle').textContent=title;$('tuttext').textContent=info;
+  $('tutback').hidden=!opening||tourIndex===0;
+  $('tutnext').textContent=opening&&tourIndex<tour.length-1?'Weiter':'Weiter spielen';
+  $('tutcancel').textContent='Tutorial beenden';
+  $('tutnext').focus({preventScroll:true});$('tutbox').scrollTop=0;
+}
+function showTutorialPage(){guideCard(...tour[tourIndex],true)}
+function guideView(p,w,h,cx,cy,z,mx,my,mw,mh){
+  const dialog=$('tut'),card=$('tutbox');
+  if(!paused&&!(p.dead>0)&&!(S.ex&&S.ex.pz)&&!pic&&S.over<0)discover(p,w,h,cx,cy,z,mx,my,mh);
+  if(!focusArea||dialog.hidden)return;
+  const bounds=cv.getBoundingClientRect(),u=bounds.width/w;
+  let rect=focusArea;
+  if(rect==='map')rect=[mx-5,my-5,mw+10,mh+10];
+  else if(rect==='base')rect=[w/2-57,h/2-57,114,114];
+  else if(rect.o){const {o,r}=rect;rect=[(o.x-cx-r)*z,(o.y-cy-r)*z,2*r*z,2*r*z]}
+  const [x,y,a,b]=rect.map(n=>n*u),left=x+bounds.left,top=y+bounds.top;
+  const signature=[left,top,a,b,innerWidth,innerHeight,tourIndex].join(',');
+  if(dialog.dataset.pos===signature)return;
+  dialog.dataset.pos=signature;
+  for(const [k,v] of Object.entries({x:left,y:top,w:a,h:b}))dialog.style.setProperty('--'+k,v+'px');
+  const below=innerHeight-top-b,above=top,side=Math.max(left,innerWidth-left-a);
+  const horizontal=side>300&&Math.max(above,below)<270;
+  card.style.width=Math.min(380,horizontal?side-24:innerWidth-24)+'px';
+  card.style.maxHeight=(horizontal?innerHeight-20:Math.max(above,below)-22)+'px';
+  card.style.left=(horizontal?(left>innerWidth-left-a?12:innerWidth-card.offsetWidth-12):(innerWidth-card.offsetWidth)/2)+'px';
+  card.style.top=(horizontal?(innerHeight-card.offsetHeight)/2:below>=above?innerHeight-card.offsetHeight-10:10)+'px';
+}
+function discover(p,w,h,cx,cy,z,mx,my,mh){
+  function find(key,list,r,title,info,active=()=>true){
+    if(tutFlash||tutSeen[key])return;
+    for(const o of list){
+      const x=(o.x-cx)*z,y=(o.y-cy)*z,m=r*z;
+      if(x<m||y<m||x>w-m||y>h-m||x<175+m&&y<165+m||x>mx-m&&y<my+mh+m||!active(o))continue;
+      if(dark()>.4&&dist(p,o)>170)continue;
+      tutSeen[key]=true;guideCard(title,info,{o,r});return;
+    }
+  }
+  find('patrol',S.patrols,35,'Rote Eispatrouille','Der rote Motorschlitten schießt auf beide Seiten. Weiche quer aus. Zwei Treffer oder eine Mine stoppen ihn.',o=>!o.tr&&!(o.dead>0));
+  for(const side of [-1,0,1])find('gun'+side,S.turrets,33,['Rotes Geschütz','Oranges Geschütz','Violettes Geschütz'][side+1],(side<0?'Rot feuert auf beide Seiten.':side===p.i?'Orange ist deine Farbe. Dieses Geschütz schützt dich.':'Violett gehört deinem Gegner. Dieses Geschütz feuert auf dich.')+(side===p.i?'':' Geh in Deckung oder zerstöre es mit drei Treffern.'),o=>o.side===side&&!(o.dead>0));
+  find('vent',vents,54,'Heiße Quelle','Achte auf den grauen Steinring mit der orange glühenden Mitte. Halte im warmen Kreis an und beobachte den Wärmebalken. Auf der Karte ist die Quelle ein roter Punkt.');
+  find('kit',S.kits,26,'Vorratskoffer','Fahre über den weißen Koffer. Du bekommst bis zu 40 Punkte Panzerung, 40 Wärme und eine Mine.');
+  find('box',S.depots,32,'Vorratskiste',S.ex?'Fahre an die Kiste heran. Tee wärmt dich und Ersatzteile reparieren dein Fahrzeug.':'Schieße zweimal auf die Holzkiste. Fahre dann über den Vorratskoffer.',o=>o.hp>0);
+  find('person',S.people,24,'Techniker','Bremse und halte daneben. Bring deine Fahrgäste sicher zur Basis. Vermeide Zusammenstöße und Schüsse auf Menschen.');
+  find('ammo',S.ammo,42,'Munitionsdepot','Bleib im gelben Kreis, bis deine Munition aufgefüllt ist. Ein gelber Punkt markiert das Depot auf der Karte.');
+  find('post',S.posts,50,'Außenposten','Bleibe vier Sekunden allein im Kreis, um ihn zu übernehmen. Eigene Außenposten wärmen und reparieren dich.');
+  find('core',S.cores,26,S.goal===1?'Flagge':'Reaktorkern',S.goal===1?'Fahre über die gegnerische Flagge und bring sie zur eigenen Basis.':'Fahre über den Kern und bring ihn zur Basis.',o=>o.by<0&&o.home<0);
+  find('iso',S.iso,25,'Isolierung','Sammle die Rolle ein. Mit Isolierung verlierst du nur halb so schnell Wärme.',o=>!(o.t>0));
+  if(S.ex){
+    find('camp',S.ex.camps,60,'Unterkunft','Ist der Strom an, kannst du dich hier aufwärmen und dein Fahrzeug reparieren.');
+    find('site',S.ex.sites,36,'Forschungsstelle','Fahre heran und beachte den Auftrag. Für eine Kernbohrung hältst du an und drückst Q oder „Probe“.');
+  }
+  if(!tutSeen.lake&&!tutFlash){
+    for(let j=Math.max(1,Math.floor(cy/T));j<Math.min(H-1,(cy+h/z)/T);j++)
+      for(let i=Math.max(1,Math.floor(cx/T));i<Math.min(W-1,(cx+w/z)/T);i++){
+        const n=idx(i,j);
+        if(map[n]!==LAKE||[1,-1,W,-W].every(d=>map[n+d]===LAKE))continue;
+        find('lake',[{x:(i+.5)*T,y:(j+.5)*T}],48,'Thermalsee','Das Wasser ist zu tief zum Durchfahren. Fahre am Ufer entlang und halte auf dem warmen Rand an. Dort steigt deine Wärme wieder.');
+        if(tutFlash)return;
+      }
+  }
+}
 function tutorialEvent(key){
-  if(!tutGame||tutSeen[key]||tutFlash)return;const lessons={
-    map:['Minikarte oben rechts','Das Quadrat zeigt deine Basis. Dreiecke sind Außenposten: Weiß ist neutral, Orange oder Violett zeigt den Besitzer. Grüne Punkte stehen für Reaktorkerne, Rosa für Techniker, Gelb für Munition und Rot für heiße Quellen. Hellblaue Rauten markieren Landmarken. Dein Fahrzeug ist der helle Punkt mit Richtungsspitze. Sonar deckt Umgebung auf; bei Sturm ist es gestört.','<div class="mapmini"><i style="left:18px;top:17px;color:#ff9b55">■</i><i style="left:84px;top:45px;color:#fff">▲</i><i style="right:28px;top:18px;color:#f07cc4">●</i><i style="right:52px;bottom:9px;color:#ffd23f">●</i></div><span class="tv">■ Basis</span><span class="tv">▲ Außenposten</span><span class="tv" style="color:#4dffcf">● Kern</span><span class="tv" style="color:#f07cc4">● Techniker</span><span class="tv" style="color:#f2c230">● Munition</span><span class="tv" style="color:#8fe3ff">◆ Landmarke</span>'],
+  if(!tutGame||tutSeen[key]||tutFlash||paused)return;const lessons={
     iceWall:['Eisblöcke sind zerstörbar','Richte den Turm auf den hellblauen Eisblock und schieße mehrmals. Treffer splittern sichtbar ab; nach genug Treffern ist der Weg frei. Felsen bleiben undurchdringlich.','<span class="tv">🎯 Eisblock</span><span class="tv">Leertaste = schießen</span><span class="tv">Treffer → Risse → Durchfahrt</span>'],
     crevasse:['Gletscherspalte voraus','Das blinkende Warndreieck steht auf der Fahrbahn vor dir. Bremse und lenke weg. Wenn du über blankes Eis fährst, rutschst du weiter, bevor du zum Stehen kommst.','<span class="warning">⚠</span><span class="tv">Warndreieck = Gefahr in Fahrtrichtung</span>'],
     drop:['Versorgungsabwurf','Das Flugzeug markiert den Landeplatz. Fahr zum gelben Kreis und sammle die Kiste zuerst ein. Sie füllt Vorräte auf; im Duell gibt es außerdem vorübergehend stärkere Stahlgranaten.','<span class="tv">✈ Flugzeug</span><span class="tv">▣ gelber Kreis = Landeplatz</span>'],
@@ -359,10 +423,20 @@ function tutorialEvent(key){
     eagle:['Riesenadler','Schüsse und Raketen können ihn nicht verletzen. Drücke E für Ultraschall, um ihn zu vertreiben. Ein Nebelwerfer macht dich für ihn unsichtbar.','<span class="tv">))) Ultraschall = vertreibt ihn</span><span class="tv">◉ Nebel = er verliert die Spur</span>'],
     queen:['Eiskönigin','Wenn ihr Stab aufleuchtet, kommt gleich ein Eisblitz. Fahre quer aus der Schusslinie. In der Expedition verschwindet sie nach einem Kamerablitz.','<span class="tv">✨ Stab leuchtet</span><span class="tv">↗ quer ausweichen</span>'],
     hai:['Urzeit-Hai unter dem Eis','Achte auf den dunklen Schatten. Der rote Kreis markiert den Durchbruch, nicht den Hai selbst. Bleib in Bewegung und verlasse den Kreis, bevor das Eis aufbricht.','<span class="tv">◌ Schatten = Hai darunter</span><span class="warning">● roter Kreis = Einschlag</span>']
-  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;$('tutback').hidden=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;
+  };const q=lessons[key];if(!q)return;tutSeen[key]=1;tutFlash=true;paused=true;readyAt=performance.now()+450;clearSticks();for(const k in keys)keys[k]=false;$('tutback').hidden=true;$('tutstep').textContent='LERNHINWEIS · SPIEL PAUSIERT';$('tuttitle').textContent=q[0];$('tuttext').textContent=q[1];$('tutvisual').innerHTML=q[2];$('tutnext').textContent='Weiter spielen';$('tutcancel').textContent='Tutorial beenden';$('tut').hidden=false;$('tutnext').focus({preventScroll:true});$('tutbox').scrollTop=0;
 }
-function tutorialAdvance(){if(tutFlash){tutFlash=false;$('tut').hidden=true;$('tutcancel').textContent='Abbrechen';paused=false;return}if(tutIndex<tutPages.length-1){tutIndex++;showTutorialPage()}else tutorialGo()}
-function tutorialCancel(){if(tutGame){tutGame=false;tutFlash=false;$('tut').hidden=true;menu('Tutorial beendet. Wähle einen Spielmodus oder schließe das Menü.');return}$('tut').hidden=true;menu('Tutorial abgebrochen. Wähle einen Spielmodus oder schließe das Menü.')}
+function closeGuide(){
+  $('tut').hidden=true;$('tut').classList.remove('guide');$('tutbox').removeAttribute('style');
+  delete $('tut').dataset.pos;focusArea=null;tutFlash=false;
+}
+function tutorialAdvance(){
+  if(performance.now()<readyAt)return;
+  if(tourIndex<tour.length-1){tourIndex++;showTutorialPage();return}
+  closeGuide();paused=false;
+}
+function tutorialCancel(){
+  closeGuide();tutGame=false;menu('Tutorial beendet. Wähle einen Spielmodus.');
+}
 // Auf Expedition teilen sich alle eine Basis und die Unterkünfte
 const homeOf=p=>S.bases[p.i]||S.bases[0],ours=(o,p)=>S.ex||o.side===p.i;
 const say=(p,t)=>{p.note=t;p.noteT=3.5};
@@ -1709,7 +1783,7 @@ function guestStep(dt){
 }
 const IDLE={go:0,turn:0,tur:0,fire:0,mine:0,use:0,dir:null,aim:null};
 const control=(p,dt)=>p.i===1&&solo?bot(p,dt):p.i===1&&online?(remote&&performance.now()-remoteAt<500?{...remote}:{...IDLE}):input(p);
-function setPause(v,far){if(!S||S.over>=0||idle)return;if(v){if(!paused)store();menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:'')+(S.ex?'':` Dein Ziel: ${GOALS[S.goal].note}.`)+(S.ex&&online!=='guest'?saved?' Dein Stand ist gespeichert, du kannst jederzeit aufhören und unter „Expedition“ weiterspielen.':' Achtung: Dieser Browser lässt kein Speichern zu.':''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
+function setPause(v,far){if(tutFlash)return;if(!S||S.over>=0||idle)return;if(v){if(!paused)store();menu((touch?'Pause.':'Pause. Mit P geht es weiter, H öffnet die Hilfe.')+(S.ex&&S.ex.st&&!S.ex.st.end?` Dein Ziel: ${STORY[S.ex.st.n].goal}. ${lastRadio}`:'')+(S.ex?'':` Dein Ziel: ${GOALS[S.goal].note}.`)+(S.ex&&online!=='guest'?saved?' Dein Stand ist gespeichert, du kannst jederzeit aufhören und unter „Expedition“ weiterspielen.':' Achtung: Dieser Browser lässt kein Speichern zu.':''));$('bgo').hidden=false;if(!connected){$('bquit').hidden=false;$('net').hidden=true;for(const b of['b1','b2','b3','b5','b6'])$(b).hidden=true}stick.l=stick.r=null}else{paused=false;$('menu').hidden=$('help').hidden=true;audio()}if(connected&&!far)sendE({k:'pause',v})}
 function finish(){
   if(S.ex&&online!=='guest')dropSave();
   if(S.ex&&S.ex.st){
@@ -1754,7 +1828,7 @@ function greet(){radio=[];if(S.ex.st)radio.push({h:'Funkspruch der Basis',w:.8,s
 // Weiter mit n Fahrzeugen, auch wenn es beim Speichern mehr oder weniger waren
 function restore(n,net){
   const d=readSave();if(!d)return false;if(!net)hangup();solo=n===1;if(!readMap(d))return false;
-  vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
+  tutGame=false;vents=d.vents;pads=d.pads;setLevel(d.lv);S=blank(d.world);saveMap={S,t:d.map};Object.assign(S.storm,d.storm);Object.assign(S.yeti,d.yeti);stashIso();
   const b=S.bases[0],seen=unbits(d.seen);
   S.players=upTo(n).map(i=>({...newPlayer(i,{x:b.x,y:b.y+(i?40:-40)}),a:b.a,...d.pl[i],i,seen,path:null}));
   for(const p of d.pl.slice(n)){S.players[0].aboard+=p.aboard;S.players[0].looks.push(...p.looks)} // Mitfahrer steigen um
@@ -3049,6 +3123,7 @@ function view(p,vx,vw,vh,near0){
   }
   // Karte: zeigt nur, was dieser Spieler schon erkundet hat
   const ms=clamp((vw-205)/W,.4,272/W),mx=vx+vw-W*ms-14,my=14;g.fillStyle='#0c1826';g.fillRect(mx-4,my-4,W*ms+8,H*ms+8);
+  if(tutGame&&!near0&&p.i===0)guideView(p,vw,vh,cx,cy,z,mx,my,W*ms,H*ms);
   g.imageSmoothingEnabled=false;g.drawImage(chart(p),mx,my,W*ms,H*ms);g.imageSmoothingEnabled=true;
   const dot=(o,c,r)=>{g.fillStyle=c;g.beginPath();g.arc(mx+o.x/T*ms,my+o.y/T*ms,r,0,TAU);g.fill()},known=o=>p.seen[idx(o.x/T|0,o.y/T|0)];
   S.bases.forEach((b,i)=>{const q=5;g.fillStyle='#0c1826';g.fillRect(mx+b.x/T*ms-q-1,my+b.y/T*ms-q-1,q*2+2,q*2+2);g.fillStyle=COL[i];g.fillRect(mx+b.x/T*ms-q,my+b.y/T*ms-q,q*2,q*2)});vents.forEach(v=>known(v)&&dot(v,'#d9542b',2.5));S.ammo.forEach(v=>known(v)&&(dot(v,'#0c1826',4.5),dot(v,'#f2c230',3.3)));S.iso.forEach(o=>{if(!(o.t>0)&&known(o)){const X=mx+o.x/T*ms,Y=my+o.y/T*ms;box(X-5,Y-4,10,8,'#0c1826');box(X-3.8,Y-2.8,7.6,5.6,'#ff9ecb');box(X-3.8,Y-.6,7.6,1.2,'#fff')}});S.cores.forEach(c=>{if(c.f!==undefined){if(c.by>=0||c.home>=0)return;const X=mx+c.x/T*ms,Y=my+c.y/T*ms;box(X-1.5,Y-9,2.5,12,'#fff');box(X+1,Y-9,9,6.5,COL[c.f])}else c.by<0&&known(c)&&dot(c,'#0aa883',3.5)});S.people.forEach(h=>(S.goal===RETTEN||known(h))&&(dot(h,'#0c1826',3.6),dot(h,'#f07cc4',2.6)));
@@ -3107,7 +3182,7 @@ addEventListener('keydown',e=>{
   if(!paused&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
   if(touch&&KEY.some(k=>Object.values(k).includes(e.code)))setTouch(false);
   const menuOpen=!$('menu').hidden&&$('tut').hidden;
-  if(!$('tut').hidden){if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
+  if(!$('tut').hidden){if(['Space','Enter'].includes(e.code)&&e.repeat){e.preventDefault();return}if(e.code==='Escape'){tutorialCancel();return}const nav=['ArrowRight','ArrowDown','KeyD','KeyS','ArrowLeft','ArrowUp','KeyA','KeyW'];if(nav.includes(e.code)){e.preventDefault();const items=[...$('tutbox').querySelectorAll('button:not([disabled])')].filter(b=>!b.hidden);let i=items.indexOf(document.activeElement);if(i<0)i=0;const step=['ArrowLeft','ArrowUp','KeyA','KeyW'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}if(['Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();(document.activeElement.closest('#tutbox button')||$('tutnext')).click()}return}
   if(menuOpen&&['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(e.code)){
     const items=[...$('menu').querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled])')].filter(el=>el.offsetParent!==null);
     if(items.length){let i=items.indexOf(document.activeElement);if(i<0)i=0;if(['Space','Enter'].includes(e.code)){e.preventDefault();items[i].click();return}e.preventDefault();const step=['ArrowLeft','ArrowUp','KeyW','KeyA'].includes(e.code)?-1:1;items[(i+step+items.length)%items.length].focus();return}
@@ -3131,7 +3206,7 @@ function setGoal(i){aim=GOALS[i]||i===3?i:0;[...$('ziel').querySelectorAll('butt
 [...$('lev').querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{b.blur();setLevel(i)});
 {let i=0;try{i=+localStorage.getItem('kaltstart-stufe')||0}catch(e){}setLevel(i)}
 $('b2').onclick=e=>{e.target.blur();start(false)};$('b1').onclick=e=>{e.target.blur();start(true)};
-$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutback').onclick=()=>{if(!tutFlash&&tutIndex>0){tutIndex--;showTutorialPage()}};$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
+$('b7').onclick=()=>tutorial('duel');$('b8').onclick=()=>tutorial(exKind);$('tutback').onclick=()=>{if(focusArea&&tourIndex>0){tourIndex--;showTutorialPage()}};$('tutnext').onclick=tutorialAdvance;$('tutcancel').onclick=tutorialCancel;
 let last=0,acc=0,was=[];
 /* Gerechnet wird in festen Schritten von 1/60 s, das Display zeigt aber nie genau in diesem Takt an. Mal fiele sonst ein Bild
    auf keinen, mal auf zwei Schritte, und das ruckelt. Deshalb zeigt jedes Bild den Stand zwischen den letzten beiden Schritten. */

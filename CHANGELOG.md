@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## v0.2.14
+
+- Das Tutorial erklärt die Anzeigen direkt im pausierten Spielfeld.
+- Bei der ersten Sichtung werden unter anderem heiße Quellen, Thermalseen, Patrouillen, Geschütze und Vorräte hervorgehoben.
+
 ## v0.2.13
 
 - Auf dem Titelbild stehen ein Panzer und ein Forschungsfahrzeug in Seitenansicht vor dem Yeti.

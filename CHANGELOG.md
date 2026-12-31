@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## v0.3.1
+
+- Ein Tastenkürzel im Tutorial stört nicht mehr die Tastenbelegung des Systems.
+
 ## v0.3.0
 
 - Die Eishöhlen sind neu: Statt eines Labyrinths führt der Weg durch besondere Räume in die Tiefe, vom gefrorenen See über Kristallhalle, Bärenlager und altes Forscherlager bis zur Herzkammer.
